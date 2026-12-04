@@ -1,0 +1,245 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body style="margin:0"><title>פורטל הלומדות A⁺-Hub</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
+<style>
+/* Layout: one column of search over a grid of lesson cards, on the brand's deep blue (the
+   same world as the lesson videos). Single dark brand look by choice; every color is a token. */
+/* Layout: a journey per subject. Each lesson is a station on a path, marked by the plus of the
+   logo with its number; the card sits beside it. Palette: src/config/palette.json (night lab). */
+:root {
+	--edge: #070D3D;
+	--bg: #0A1356;
+	--brand: #0F1C77;
+	--glow: #18288C;
+	--surface: #13207A;
+	--chip: #1A2A8F;
+	--body: #24369F;
+	--line: #26348A;
+	--ink: #FFFFFF;
+	--muted: #C9D2F2;
+	--dim: #8E9AD6;
+	--yellow: #FFC928;
+	--plus: #FFC928;
+	--info: #8FD3FF;
+	--success: #5EE0C0;
+	--almost: #FF8FA3;
+	--focus: #FFC928;
+	--good: #5EE0C0;
+	--good-bg: rgba(94, 224, 192, 0.14);
+	--bad: #FF8FA3;
+	--bad-bg: rgba(255, 143, 163, 0.14);
+	--hint-bg: rgba(255, 201, 40, 0.12);
+	--hint-ink: #FFE08A;
+	--fig-line: #FFFFFF;
+	--fig-fill: rgba(255, 255, 255, 0.06);
+	--fig-hl: #FFC928;
+	--fig-hl-ink: #FFC928;
+	--fig-grid: #26348A;
+	--f1: #FFC928;
+	--f2: #FF8FA3;
+	--f3: #5EE0C0;
+	--shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
+	--btn-bg: #FFC928;
+	--btn-ink: #0A1356;
+	--font: "Heebo", "Arial Hebrew", "Segoe UI", Arial, sans-serif;
+	color-scheme: dark;
+}
+:root { --band: var(--edge); --card: var(--surface); --soft: var(--muted); --accent: var(--plus); --accent-ink: var(--bg); --sky: var(--info); --math: var(--info); --phys: var(--success); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 17px; line-height: 1.5; direction: rtl; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--band); }
+.wrap { max-width: 1040px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.top { background: var(--band); margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; }
+header.top img { height: 44px; width: auto; display: block; }
+header.top .tag { color: var(--soft); font-weight: 700; font-size: 15px; }
+.hero .wrap { display: grid; gap: 14px; padding-block: 34px 18px; }
+.hero h1 { margin: 0; font-size: clamp(28px, 5vw, 44px); font-weight: 900; line-height: 1.15; text-wrap: balance; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.search { position: relative; max-width: 640px; }
+.search input { width: 100%; font: inherit; font-size: 22px; font-weight: 700; padding: 16px 56px 16px 18px; border-radius: 18px; border: 3px solid var(--line); background: var(--card); color: var(--ink); }
+.search input::placeholder { color: var(--dim); font-weight: 500; }
+.search input:focus { outline: none; border-color: var(--accent); }
+.search svg { position: absolute; top: 50%; right: 18px; transform: translateY(-50%); width: 24px; height: 24px; stroke: var(--soft); fill: none; stroke-width: 2.5; pointer-events: none; }
+.hint { margin: 0; color: var(--soft); font-size: 15px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { font: inherit; font-size: 15px; font-weight: 700; padding: 6px 16px; border-radius: 999px; border: 2px solid var(--line); background: transparent; color: var(--soft); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chip:focus-visible, .go:focus-visible, .search input:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+.count { color: var(--dim); font-size: 15px; margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+main .wrap { padding-block: 8px 40px; }
+.grid { display: grid; gap: 28px; }
+.journey { display: grid; gap: 10px; }
+.journey > h2 { margin: 0; font-size: 22px; font-weight: 900; display: flex; align-items: center; gap: 10px; }
+.journey > h2 .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--c); }
+.path { position: relative; display: grid; gap: 14px; }
+.path::before { content: ""; position: absolute; top: 20px; bottom: 20px; inset-inline-start: 31px; border-inline-start: 3px dashed var(--line); }
+.stop { position: relative; display: grid; grid-template-columns: 66px minmax(0, 1fr); gap: 12px; align-items: start; }
+.node { position: relative; z-index: 1; width: 66px; height: 66px; display: grid; place-items: center; }
+.node::before, .node::after { content: ""; position: absolute; background: var(--accent); border-radius: 10px; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); }
+.node::before { inset: 20px 0; }
+.node::after { inset: 0 20px; }
+.node span { position: relative; z-index: 1; font-size: 26px; font-weight: 900; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
+.stop.match .node::before, .stop.match .node::after { box-shadow: 0 0 0 4px rgba(255, 201, 40, 0.35), 0 4px 0 rgba(0, 0, 0, 0.3); }
+@media (min-width: 820px) {
+	.path::before { inset-inline-start: calc(50% - 1.5px); }
+	.stop { grid-template-columns: minmax(0, 1fr) 66px minmax(0, 1fr); }
+	.stop .node { grid-column: 2; grid-row: 1; }
+	.stop .lesson { grid-column: 1; grid-row: 1; }
+	.stop:nth-child(even) .lesson { grid-column: 3; }
+}
+.lesson { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: grid; gap: 6px; align-content: start; }
+.lesson.match { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.num { display: none; width: 64px; height: 64px; border-radius: 18px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1; }
+.num small { display: block; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; margin-bottom: -6px; }
+.lesson h2 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.25; text-wrap: balance; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 14px; color: var(--soft); }
+.subj { font-weight: 800; }
+.subj.math { color: var(--math); }
+.subj.phys { color: var(--phys); }
+.series { font-size: 12px; font-weight: 700; color: var(--ink); border: 1px solid currentColor; border-radius: 999px; padding: 0 9px; opacity: .8; }
+.new { font-size: 12px; font-weight: 800; color: var(--accent-ink); background: var(--sky); border-radius: 999px; padding: 1px 9px; }
+.about { margin: 0; color: var(--soft); font-size: 15px; }
+.actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 10px; }
+.go { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 14px; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 18px; text-decoration: none; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3); }
+.go:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); }
+.mins { color: var(--dim); font-size: 14px; }
+details.teach { grid-column: 1 / -1; color: var(--soft); font-size: 14px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 6px; }
+details.teach summary { cursor: pointer; font-weight: 700; color: var(--dim); }
+details.teach ul { margin: 6px 0 0; padding-inline-start: 18px; display: grid; gap: 2px; }
+details.teach a { color: var(--sky); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ltr { direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.codes { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+.empty { background: var(--card); border: 2px dashed var(--line); border-radius: 20px; padding: 28px; text-align: center; color: var(--soft); }
+.empty b { display: block; color: var(--ink); font-size: 20px; margin-bottom: 4px; }
+footer .wrap { border-top: 1px solid var(--line); padding-block: 18px 28px; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; color: var(--dim); font-size: 14px; }
+footer a { color: var(--sky); }
+@media (max-width: 480px) { .search input { font-size: 19px; } }
+@media (prefers-reduced-motion: reduce) { .go:active { transform: none; } }
+</style>
+
+<header class="top"><div class="wrap">
+	<img src="brand/logo-white.svg" alt="A⁺-Hub – המרכז למתמטיקה ופיזיקה">
+	<span class="tag">פורטל הלומדות</span>
+</div></header>
+
+<section class="hero"><div class="wrap">
+	<h1>איזו לומדה <em>מחכה לכם</em> היום?</h1>
+	<form class="search" id="search-form" role="search">
+		<input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="מספר לומדה או שם, למשל 4 או ניוטון" aria-label="חיפוש לומדה לפי מספר או שם">
+		<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+	</form>
+	<p class="hint">המורה אמר/ה מספר לומדה? הקלידו אותו ולחצו על "כניסה ללומדה".</p>
+	<div class="filters" role="group" aria-label="סינון לפי מקצוע">
+		<button class="chip" type="button" data-subj="" aria-pressed="true">הכול</button>
+		<button class="chip" type="button" data-subj="מתמטיקה" aria-pressed="false">מתמטיקה</button>
+		<button class="chip" type="button" data-subj="פיזיקה" aria-pressed="false">פיזיקה</button>
+		<span class="count" id="count" aria-live="polite"></span>
+	</div>
+</div></section>
+
+<main><div class="wrap">
+	<div class="grid" id="grid"></div>
+	<div class="empty" id="empty" hidden><b>לא מצאנו לומדה כזו</b>בדקו את המספר או את השם עם המורה, ונסו שוב.</div>
+</div></main>
+
+<footer><div class="wrap">
+	<span>A⁺-Hub – המרכז למתמטיקה ופיזיקה</span>
+	<a id="library" target="_blank" rel="noopener">לספריית הסרטונים</a>
+</div></footer>
+
+<script>
+// The lessons, from curriculum/lessons.json (inlined by scripts/build-portal.mjs).
+const DATA = {"lessons":[{"num":1,"id":"bdac","title":"טנגנס וחוצה זווית: היחס BD/AC","subject":"מתמטיקה","grade":"י׳ · 4 יח\"ל","kind":"לומדה צעד אחר צעד","about":"תרגיל אחד לעומק: טריגונומטריה במשולש ישר-זווית, עם סרטון הסבר.","url":"l/bdac/","codes":["G10-4U-TRG-01"],"alsoFits":["G10-5U-TRG-02"]},{"num":2,"id":"pythagoras","unit":"pythagoras","title":"משפט פיתגורס","subject":"מתמטיקה","grade":"ח׳","kind":"לומדה מונחית וידאו · 12 תרגילים","minutes":20,"about":"בדיקת רמה, תרגילים בשלוש רמות, הסבר בווידאו לכל שאלה ועבודה במחברת.","url":"l/pythagoras/","codes":["G8-GEO-02"],"alsoFits":["G7-GEO-07","G9R-GEO-02"]},{"num":3,"id":"line-equation","unit":"line-equation","title":"משוואת ישר","subject":"מתמטיקה","grade":"ח׳","kind":"לומדה מונחית וידאו · שיעור + 12 תרגילים","minutes":20,"about":"שיעור קצר בסרטון על y = mx + b ועל שיפוע, תרגול בשלוש רמות, ולמצטיינים: ישר לפי נקודה ושיפוע.","url":"l/line-equation/","plan":"https://claude.ai/artifact/8K4t15Gy4H455LPa7nPTnY","worksheet":"https://claude.ai/artifact/K9WwNCKeRKtXNxuUL4AtCh","codes":["G8-ALG-03"],"alsoFits":["G9R-ALG-02"]},{"num":4,"id":"newton-3","unit":"newton-3","title":"החוק השלישי של ניוטון","subject":"פיזיקה","grade":"ח׳","kind":"לומדה מונחית וידאו · 4 שיעורים + 11 תרגילים","minutes":20,"about":"הדמיות של צמדי כוחות: מדי-כוח, מחליקים, התנגשות ובלון-טיל. תרגול בשלוש רמות, ולמצטיינים: צמד או לא צמד.","url":"l/newton-3/","plan":"https://claude.ai/artifact/X5Zbr5G1PUp7AfVk7g3bUK","worksheet":"https://claude.ai/artifact/3k2oHiFzhqTTUo32Vm3EA2","key":"https://claude.ai/artifact/5qZfuoTsJEkW8kMKRdoNyu","codes":["G8-PHY-FRC-03"],"alsoFits":[],"series":{"id":"forces-newton","title":"כוחות וחוקי ניוטון","part":1}},{"num":5,"id":"equipotential","unit":"equipotential","title":"קווים שווי פוטנציאל","subject":"פיזיקה","grade":"י״ב · 5 יח\"ל","kind":"לומדה מונחית וידאו · 4 שיעורים + 10 תרגילים","minutes":20,"about":"הכנה לבגרות בחשמל: מפת קווים שווי פוטנציאל, עבודה של השדה, שדה אחיד, כדור מוליך ושימור אנרגיה. בדיוק כמו שאלה 1 בבגרות קיץ תשפ\"ג.","url":"l/equipotential/","codes":["G12-PHY-ELE-04"],"alsoFits":["G12-PHY-ELE-03"],"plan":"https://claude.ai/artifact/8uymNR1rYkJvsZfvw8fzS6","worksheet":"https://claude.ai/artifact/2oKjGHMBSnw57A3jUPWJUV","key":"https://claude.ai/artifact/Vo9zr4i65tFvQe8NpVrZTp"},{"num":6,"id":"coulomb","unit":"coulomb","title":"טעינה חשמלית וחוק קולון","subject":"פיזיקה","grade":"ט׳","kind":"לומדה מונחית וידאו · 5 שיעורים + 9 תרגילים","minutes":20,"about":"לפי ספר מופ\"ת לכיתה ט׳: טעינה בשפשוף, במגע ובהשראה, שימור המטען, קיטוב מבדדים וחוק קולון, עם הדמיות של מעבר אלקטרונים.","url":"l/coulomb/","codes":["G9-PHY-ELE-02"],"alsoFits":["G9-PHY-ELE-01"],"plan":"https://claude.ai/artifact/DyxiDZZgXnQJc5MWeFYhra","worksheet":"https://claude.ai/artifact/AsoGuUarYsNTg9bhrSknrM","key":"https://claude.ai/artifact/LXm8L5i7mZUQNxd18eFbGC"},{"num":7,"id":"circuit","unit":"circuit","title":"המעגל החשמלי וזרם חשמלי","subject":"פיזיקה","grade":"ט׳","kind":"לומדה אדפטיבית מונחית וידאו · מופ״ת · 5 שיעורים + 10 תרגילים + 2 אתגרים","minutes":20,"about":"לפי ספר מופ\"ת לכיתה ט׳, עמ׳ 78–83: מעגל סגור ופתוח, נגדים וסימנים מוסכמים, אלקטרונים חופשיים, כיוון הזרם ועוצמת הזרם, עם הדמיות של אלקטרונים במעגל.","url":"l/circuit/","codes":["G9-PHY-ELE-03"],"plan":"https://claude.ai/artifact/9gexAaUP3JLHwFoEPtPbkT","worksheet":"https://claude.ai/artifact/PimbHh8TQBVsDNgu48nLYy","key":"https://claude.ai/artifact/YMiPcppp4tpzmBoTduZ2s9"},{"num":8,"id":"newton-3b","unit":"newton-3b","title":"צמד כוחות: רושמים ומציירים","subject":"פיזיקה","grade":"ח׳","series":{"id":"forces-newton","title":"כוחות וחוקי ניוטון","part":2},"kind":"לומדה אדפטיבית מונחית וידאו · המשך ללומדה 4 · 3 שיעורים + 11 תרגילים + 2 אתגרים + מבדק","minutes":32,"about":"ההמשך לחוק השלישי: אינטראקציה במגע ובלי מגע, הסימון F₁,₂ והחוק בצורה מתמטית, ציור סכמתי של צמד, צמד במדרון. 20 דקות לומדה ו-12 דקות מבדק על דף, מצולם ונשלח למורה.","url":"l/newton-3b/","codes":["G8-PHY-FRC-03"],"alsoFits":[],"plan":"https://claude.ai/artifact/LTRdAiMR6g3kadExBUWa4i","worksheet":"https://claude.ai/artifact/1dY43v5BMz8Mj7bGbE5QCi","key":"https://claude.ai/artifact/Soq4P715236QYEwjYcvE5c"}],"library":null};
+const LESSONS = DATA.lessons.slice().sort((a, b) => b.num - a.num);
+const NEWEST = Math.max(...LESSONS.map((l) => l.num));
+const grid = document.getElementById('grid');
+const q = document.getElementById('q');
+const empty = document.getElementById('empty');
+const count = document.getElementById('count');
+if (DATA.library) document.getElementById('library').href = DATA.library; else document.getElementById('library').hidden = true;
+let subject = '';
+
+const el = (tag, props = {}, kids = []) => {
+	const n = document.createElement(tag);
+	for (const [k, v] of Object.entries(props)) n[k] = v;
+	for (const k of [].concat(kids)) if (k != null) n.append(k);
+	return n;
+};
+// Search ignores niqqud, quote marks and extra spaces; "לומדה 4" finds lesson 4.
+const norm = (s) => String(s).replace(/[֑-ׇ]/g, '').replace(/["'׳״]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+// Formulas and Latin runs (y = mx + b, BD/AC) stay whole and left to right inside Hebrew text.
+const ltrRuns = (text) => String(text).split(/([A-Za-z][A-Za-z0-9 =+\-/]*[A-Za-z0-9])/).map((part, i) => (i % 2 ? el('bdi', {className: 'ltr', textContent: part}) : part));
+function card(l) {
+	const mins = l.minutes ? el('span', {className: 'mins', textContent: `כ-${l.minutes} דקות`}) : null;
+	const teacher = [];
+	if (l.plan) teacher.push(el('li', {}, el('a', {href: l.plan, target: '_blank', rel: 'noopener', textContent: 'מערך שיעור'})));
+	if (l.worksheet) teacher.push(el('li', {}, el('a', {href: l.worksheet, target: '_blank', rel: 'noopener', textContent: 'דף תרגול'})));
+	if (l.key) teacher.push(el('li', {}, el('a', {href: l.key, target: '_blank', rel: 'noopener', textContent: 'מפתח תשובות'})));
+	teacher.push(el('li', {}, ['נושא בתכנית: ', el('span', {className: 'codes', textContent: [...l.codes, ...(l.alsoFits ?? [])].join(', ')})]));
+	return el('article', {className: 'lesson', id: `lesson-${l.num}`}, [
+		el('h2', {}, [el('span', {className: 'sr', textContent: `לומדה ${l.num}: `}), ...ltrRuns(l.title)]),
+		el('div', {className: 'meta'}, [
+			el('span', {className: `subj ${l.subject === 'פיזיקה' ? 'phys' : 'math'}`, textContent: l.subject}),
+			el('span', {textContent: `כיתה ${l.grade}`}),
+			l.series ? el('span', {className: 'series', textContent: `${l.series.title} · חלק ${l.series.part}`}) : null,
+			l.num === NEWEST ? el('span', {className: 'new', textContent: 'חדש'}) : null,
+		]),
+		el('p', {className: 'about'}, ltrRuns(l.about)),
+		el('div', {className: 'actions'}, [el('a', {className: 'go', href: l.url, target: '_blank', rel: 'noopener', textContent: 'כניסה ללומדה ←'}), mins]),
+		el('details', {className: 'teach'}, [el('summary', {textContent: 'למורים'}), el('ul', {}, teacher)]),
+	]);
+}
+
+const SUBJECTS = [['פיזיקה', 'var(--phys)'], ['מתמטיקה', 'var(--math)']];
+function render() {
+	const t = norm(q.value).replace(/^לומדה\s*/, '');
+	const isNum = /^\d+$/.test(t);
+	const shown = LESSONS.filter((l) => {
+		if (subject && l.subject !== subject) return false;
+		if (!t) return true;
+		if (isNum) return l.num === Number(t);
+		return norm([l.title, l.subject, l.about, `כיתה ${l.grade}`, l.kind].join(' ')).includes(t);
+	});
+	// One journey per subject, stations in lesson order (1 first), each marked by the plus.
+	const journeys = SUBJECTS.map(([name, color]) => {
+		const stops = shown.filter((l) => l.subject === name).sort((a, b) => a.num - b.num);
+		if (!stops.length) return null;
+		const h = el('h2', {}, [el('span', {className: 'dot'}), `מסע ה${name}`]);
+		h.style.setProperty('--c', color);
+		return el('section', {className: 'journey'}, [h, el('div', {className: 'path'}, stops.map((l) => el('div', {className: `stop${isNum ? ' match' : ''}`}, [
+			el('div', {className: 'node', 'aria-hidden': 'true'}, el('span', {textContent: String(l.num)})),
+			card(l),
+		])))]);
+	}).filter(Boolean);
+	grid.replaceChildren(...journeys);
+	empty.hidden = shown.length > 0;
+	count.textContent = t || subject ? `נמצאו ${shown.length} מתוך ${LESSONS.length}` : `${LESSONS.length} לומדות`;
+}
+
+q.addEventListener('input', render);
+// Enter with one result moves to its button, so a student taps it right away.
+document.getElementById('search-form').addEventListener('submit', (e) => {
+	e.preventDefault();
+	const only = grid.querySelectorAll('.go');
+	if (only.length === 1) only[0].focus();
+});
+for (const b of document.querySelectorAll('.chip')) b.addEventListener('click', () => {
+	subject = b.dataset.subj;
+	for (const o of document.querySelectorAll('.chip')) o.setAttribute('aria-pressed', String(o === b));
+	render();
+});
+// A link to the portal can open straight on one lesson: …#lesson-4
+function fromHash() {
+	const m = /^#lesson-(\d+)$/.exec(location.hash);
+	if (m) q.value = m[1];
+	render();
+}
+window.addEventListener('hashchange', fromHash);
+fromHash();
+</script>
+</body></html>

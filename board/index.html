@@ -1,0 +1,383 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body style="margin:0"><title>לוח הכיתה · A⁺-Hub</title>
+<style>
+/* The class board (docs/MISSION.md): projected in class while students do the lesson. Today the
+   teacher enters points and codes by hand; later the same screen reads live data (FEED). */
+:root {
+	--edge: #070D3D;
+	--bg: #0A1356;
+	--brand: #0F1C77;
+	--glow: #18288C;
+	--surface: #13207A;
+	--chip: #1A2A8F;
+	--body: #24369F;
+	--line: #26348A;
+	--ink: #FFFFFF;
+	--muted: #C9D2F2;
+	--dim: #8E9AD6;
+	--yellow: #FFC928;
+	--plus: #FFC928;
+	--info: #8FD3FF;
+	--success: #5EE0C0;
+	--almost: #FF8FA3;
+	--focus: #FFC928;
+	--good: #5EE0C0;
+	--good-bg: rgba(94, 224, 192, 0.14);
+	--bad: #FF8FA3;
+	--bad-bg: rgba(255, 143, 163, 0.14);
+	--hint-bg: rgba(255, 201, 40, 0.12);
+	--hint-ink: #FFE08A;
+	--fig-line: #FFFFFF;
+	--fig-fill: rgba(255, 255, 255, 0.06);
+	--fig-hl: #FFC928;
+	--fig-hl-ink: #FFC928;
+	--fig-grid: #26348A;
+	--f1: #FFC928;
+	--f2: #FF8FA3;
+	--f3: #5EE0C0;
+	--shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
+	--btn-bg: #FFC928;
+	--btn-ink: #0A1356;
+	--font: "Heebo", "Arial Hebrew", "Segoe UI", Arial, sans-serif;
+	color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; direction: rtl; font-family: var(--font); color: var(--ink); background:
+	radial-gradient(1000px 600px at 90% -10%, rgba(143, 211, 255, .18), transparent 60%),
+	radial-gradient(900px 560px at -10% 110%, rgba(255, 143, 163, .15), transparent 60%),
+	radial-gradient(700px 500px at 50% 120%, rgba(94, 224, 192, .12), transparent 60%), var(--bg); background-attachment: fixed; }
+button, input, select { font: inherit; color: inherit; }
+.top { display: flex; align-items: center; gap: 16px; padding: 14px 24px; flex-wrap: wrap; }
+.top img { height: 46px; }
+.title { flex: 1; min-width: 200px; }
+.title input { background: none; border: 0; font-size: clamp(20px, 2.4vw, 30px); font-weight: 800; width: 100%; }
+.title span { display: block; color: var(--muted); font-size: 15px; font-weight: 700; }
+.clock { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 18px; border-radius: 999px; background: rgba(0, 0, 0, .25); border: 1px solid rgba(255, 255, 255, .12); }
+.clock b { font: 900 clamp(28px, 3.4vw, 44px)/1 ui-monospace, "SF Mono", Menlo, monospace; direction: ltr; min-width: 4ch; text-align: center; }
+.clock.low b { color: var(--almost); }
+.ibtn { border: 0; border-radius: 14px; padding: 8px 14px; background: rgba(255, 255, 255, .1); font-weight: 800; cursor: pointer; }
+.ibtn:hover { background: rgba(255, 255, 255, .18); }
+.ibtn.y { background: var(--plus); color: var(--bg); box-shadow: 0 4px 0 #B98A00; }
+.ibtn.y:active { transform: translateY(3px); box-shadow: 0 1px 0 #B98A00; }
+.grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; padding: 6px 24px 24px; }
+@media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+.panel { position: relative; background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02)), var(--surface); border: 1px solid rgba(255, 255, 255, .1); border-radius: 26px; padding: 18px 20px; display: grid; gap: 14px; align-content: start; box-shadow: 0 18px 40px rgba(0, 0, 0, .3); }
+.panel h2 { margin: 0; font-size: clamp(20px, 2vw, 26px); display: flex; align-items: center; gap: 10px; }
+.stages { display: flex; gap: 8px; flex-wrap: wrap; }
+.stg { flex: 1; min-width: 56px; display: grid; place-items: center; gap: 2px; padding: 10px 6px; border-radius: 16px; background: rgba(255, 255, 255, .06); border: 2px solid transparent; font-weight: 900; font-size: clamp(20px, 2.2vw, 30px); cursor: pointer; }
+.stg small { font-size: 12px; font-weight: 700; color: var(--muted); }
+.stg.done { background: rgba(94, 224, 192, .16); color: var(--success); }
+.stg.now { border-color: var(--plus); background: rgba(255, 201, 40, .16); box-shadow: 0 0 24px rgba(255, 201, 40, .35); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 6px rgba(255, 201, 40, .2); } }
+.goal { display: grid; gap: 8px; }
+.goal-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 800; }
+.goal-row b { font-size: clamp(26px, 3vw, 40px); color: var(--plus); }
+.meter { position: relative; height: 34px; border-radius: 999px; background: rgba(0, 0, 0, .3); overflow: hidden; border: 1px solid rgba(255, 255, 255, .12); }
+.meter i { position: absolute; inset: 0 auto 0 0; right: 0; left: auto; width: 0; border-radius: 999px; background: linear-gradient(90deg, #FF8FA3, #FFC928 50%, #5EE0C0); transition: width .8s cubic-bezier(.2, 1.2, .4, 1); box-shadow: 0 0 20px rgba(255, 201, 40, .5); }
+.meter span { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 900; text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+.goal-prize { display: flex; align-items: center; gap: 10px; color: var(--muted); font-weight: 700; }
+.goal-prize .art { width: 54px; }
+.lb { display: grid; gap: 10px; counter-reset: r; }
+.lb-row { display: grid; grid-template-columns: 52px 56px 1fr auto; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 20px; background: rgba(255, 255, 255, .06); border: 2px solid transparent; animation: rowIn .4s ease-out both; }
+@keyframes rowIn { from { transform: translateX(-30px); opacity: 0; } }
+.lb-row:nth-child(1) { border-color: #FFC928; background: linear-gradient(90deg, rgba(255, 201, 40, .22), rgba(255, 201, 40, .05)); }
+.lb-row:nth-child(2) { border-color: #C9D2F2; }
+.lb-row:nth-child(3) { border-color: #FF9F43; }
+.pos { font: 900 30px/1 var(--font); text-align: center; }
+.lb-row .art { width: 52px; height: 52px; }
+.who { min-width: 0; }
+.who b { display: block; font-size: clamp(20px, 2vw, 28px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who span { font-size: 14px; color: var(--muted); font-weight: 700; }
+.pts { font: 900 clamp(26px, 2.6vw, 36px)/1 var(--font); color: var(--plus); direction: ltr; }
+.pts.bump { animation: bump .5s ease-out; }
+@keyframes bump { 40% { transform: scale(1.35); } }
+.empty { color: var(--muted); padding: 18px; text-align: center; border: 2px dashed rgba(255, 255, 255, .15); border-radius: 20px; }
+.feed { display: grid; gap: 8px; max-height: 300px; overflow: hidden; }
+.ev { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, .07); font-size: clamp(16px, 1.5vw, 20px); font-weight: 700; animation: evIn .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes evIn { from { transform: scale(.7); opacity: 0; } }
+.ev .art { width: 40px; flex: none; }
+.ev.r3 { background: linear-gradient(90deg, rgba(255, 201, 40, .3), rgba(255, 201, 40, .06)); }
+.ev.r2 { background: linear-gradient(90deg, rgba(213, 140, 255, .3), rgba(213, 140, 255, .06)); }
+.art svg { width: 100%; height: 100%; display: block; }
+/* Teacher controls: hidden in projection mode */
+.ctl { display: grid; gap: 10px; padding: 14px; border-radius: 18px; background: rgba(0, 0, 0, .22); border: 1px dashed rgba(255, 255, 255, .2); }
+body.show .ctl, body.show .ctl-inline { display: none !important; }
+.ctl-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ctl input, .ctl select { background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .2); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.ctl input.code { direction: ltr; letter-spacing: 2px; font-weight: 800; width: 130px; text-transform: uppercase; }
+.roster { display: grid; gap: 6px; max-height: 260px; overflow: auto; }
+.rrow { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, .05); }
+.rrow .btns { display: flex; gap: 4px; }
+.rrow .btns button { padding: 4px 8px; border-radius: 10px; border: 0; background: rgba(255, 255, 255, .12); font-weight: 800; cursor: pointer; }
+.rrow .btns button.add { background: rgba(94, 224, 192, .25); }
+.note { font-size: 13px; color: var(--muted); }
+.cele { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; background: radial-gradient(circle, rgba(24, 40, 140, .95), rgba(7, 13, 61, .98)); }
+.cele h1 { margin: 0; font-size: clamp(40px, 6vw, 80px); background: linear-gradient(90deg, #FFE27A, #FFC928, #FF8FA3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cele .art { width: min(40vw, 260px); filter: drop-shadow(0 0 40px rgba(255, 201, 40, .7)); animation: float 2s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-14px) rotate(3deg); } }
+.spark { position: fixed; width: 10px; height: 10px; border-radius: 2px; background: var(--c, #FFC928); pointer-events: none; z-index: 60; animation: fall var(--d, 2s) linear forwards; }
+@keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(720deg); } }
+.mode { position: fixed; bottom: 14px; left: 14px; z-index: 40; display: flex; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<header class="top">
+	<img src="brand/logo-white.svg" alt="A⁺-Hub">
+	<div class="title"><input id="title" aria-label="כותרת"><span id="sub">לוח הכיתה · המשימה של היום</span></div>
+	<div class="clock" id="clock"><b id="time">28:00</b><button class="ibtn ctl-inline" id="t-go" type="button">▶</button><button class="ibtn ctl-inline" id="t-reset" type="button" title="איפוס">↺</button></div>
+</header>
+
+<div class="grid">
+	<section class="panel" aria-label="דירוג">
+		<h2>🏆 המובילים</h2>
+		<div class="lb" id="lb"></div>
+		<div class="ctl">
+			<b>מורה: תלמידים ונקודות</b>
+			<div class="ctl-row">
+				<input id="code" class="code" placeholder="ABC-DEFG" aria-label="קוד הישג" maxlength="8">
+				<input id="code-name" placeholder="שם התלמיד/ה" aria-label="שם לקוד">
+				<button class="ibtn y" id="code-add" type="button">הוספת קוד הישג</button>
+			</div>
+			<div class="ctl-row">
+				<input id="new-name" placeholder="שם או קבוצה" aria-label="שם חדש">
+				<button class="ibtn" id="new-add" type="button">+ הוספה ללוח</button>
+				<span class="note" id="code-msg"></span>
+			</div>
+			<div class="roster" id="roster"></div>
+		</div>
+	</section>
+	<div style="display:grid;gap:20px;align-content:start">
+		<section class="panel" aria-label="שלבים">
+			<h2>📝 איפה הכיתה במשימה</h2>
+			<div class="stages" id="stages"></div>
+			<p class="note ctl-inline">לחיצה על שלב מסמנת אותו כשלב הנוכחי.</p>
+		</section>
+		<section class="panel" aria-label="יעד כיתתי">
+			<h2>🎯 היעד של הכיתה</h2>
+			<div class="goal">
+				<div class="goal-row"><span>יחד אספנו</span><b id="goal-now">0</b></div>
+				<div class="meter"><i id="goal-bar"></i><span id="goal-txt"></span></div>
+				<div class="goal-prize"><div class="art" id="goal-art"></div><span id="goal-prize-txt"></span></div>
+			</div>
+			<div class="ctl">
+				<div class="ctl-row"><span>יעד:</span><input id="goal-target" type="number" min="100" step="100" style="width:110px"><button class="ibtn" id="gift-add" type="button">🎁 +50 לכיתה</button><button class="ibtn" id="gift-sub" type="button">−50</button></div>
+			</div>
+		</section>
+		<section class="panel" aria-label="אירועים">
+			<h2>⚡ קורה עכשיו</h2>
+			<div class="feed" id="feed"></div>
+			<div class="ctl">
+				<div class="ctl-row">
+					<select id="ev-who" aria-label="תלמיד"></select>
+					<button class="ibtn" data-ev="legend" type="button">🌟 קלף אגדי</button>
+					<button class="ibtn" data-ev="epic" type="button">💜 קלף אפי</button>
+					<button class="ibtn" data-ev="streak" type="button">🔥 רצף</button>
+					<button class="ibtn" data-ev="level" type="button">🚀 עלה מסלול</button>
+					<button class="ibtn" data-ev="submit" type="button">✅ הגיש/ה</button>
+				</div>
+				<div class="ctl-row"><input id="ev-text" placeholder="הודעה חופשית לכיתה" style="flex:1"><button class="ibtn" id="ev-send" type="button">שליחה</button></div>
+			</div>
+		</section>
+	</div>
+</div>
+<div class="mode"><button class="ibtn y" id="show" type="button">📺 מצב הקרנה</button><button class="ibtn" id="full" type="button">⛶</button><button class="ibtn ctl-inline" id="reset" type="button">איפוס הלוח</button></div>
+<div class="cele" id="cele" hidden><div class="art" id="cele-art"></div><h1 id="cele-title"></h1><p id="cele-sub" style="font-size:22px;color:var(--muted);margin:0"></p><button class="ibtn y" id="cele-ok" type="button">ממשיכים</button></div>
+
+<script>
+// Shared by the lesson player (units/mission/mission.js) and the class board (board/): the
+// Plusons (our collectible creatures), their rarity, and the achievement code with its check.
+// ---- Plusons: the collection (our own creatures; one card per finished section).
+const RARITY = [{name: 'נפוץ', cls: 'r0'}, {name: 'נדיר', cls: 'r1'}, {name: 'אפי', cls: 'r2'}, {name: 'אגדי', cls: 'r3'}];
+const PLUSONS = [
+	{id: 'pushi', name: 'פושי', r: 0, hue: 48, shape: 'round'},
+	{id: 'pulli', name: 'פולי', r: 0, hue: 195, shape: 'round'},
+	{id: 'kubi', name: 'קובי', r: 0, hue: 225, shape: 'square'},
+	{id: 'tipi', name: 'טיפי', r: 0, hue: 160, shape: 'drop'},
+	{id: 'tsamdi', name: 'צמדי', r: 1, hue: 150, shape: 'twin'},
+	{id: 'gravi', name: 'גרביטון', r: 1, hue: 265, shape: 'drop'},
+	{id: 'hikuhi', name: 'חיכוכי', r: 1, hue: 18, shape: 'square'},
+	{id: 'magneta', name: 'מגנטה', r: 1, hue: 325, shape: 'round'},
+	{id: 'kvarki', name: 'קוורקי', r: 2, hue: 285, shape: 'star'},
+	{id: 'fotoni', name: 'פוטוני', r: 2, hue: 52, shape: 'star'},
+	{id: 'neutrina', name: 'נייטרינה', r: 2, hue: 178, shape: 'drop'},
+	{id: 'newton', name: 'ניוטון הזהב', r: 3, hue: 44, shape: 'crown'},
+	{id: 'kosmo', name: 'קוסמו', r: 3, hue: 255, shape: 'crown'},
+];
+let plusonSeq = 0;
+function plusonSvg(p) {
+	const id = `pg${++plusonSeq}`, h = p.hue;
+	const body = {
+		round: '<circle cx="50" cy="58" r="30"/>',
+		square: '<rect x="20" y="28" width="60" height="58" rx="18"/>',
+		drop: '<path d="M50 20 C68 42 80 54 80 66 a30 30 0 0 1 -60 0 C20 54 32 42 50 20z"/>',
+		star: '<path d="M50 22 l9 18 20 3 -14 14 3 20 -18 -9 -18 9 3 -20 -14 -14 20 -3z" transform="translate(0 6) scale(1)"/>',
+		crown: '<path d="M20 44 l12 10 18 -22 18 22 12 -10 -4 42 H24z"/>',
+		twin: '<circle cx="34" cy="60" r="20"/><circle cx="66" cy="60" r="20"/>',
+	}[p.shape];
+	const eyes = p.shape === 'twin'
+		? '<g fill="#fff"><circle cx="29" cy="56" r="5"/><circle cx="40" cy="56" r="5"/><circle cx="61" cy="56" r="5"/><circle cx="72" cy="56" r="5"/></g><g fill="#141a3a"><circle cx="30" cy="57" r="2.4"/><circle cx="41" cy="57" r="2.4"/><circle cx="62" cy="57" r="2.4"/><circle cx="73" cy="57" r="2.4"/></g><path d="M48 66 h4" stroke="#141a3a" stroke-width="3" stroke-linecap="round"/>'
+		: '<g fill="#fff"><ellipse cx="40" cy="56" rx="7" ry="8"/><ellipse cx="60" cy="56" rx="7" ry="8"/></g><g fill="#141a3a"><circle cx="41" cy="58" r="3.6"/><circle cx="61" cy="58" r="3.6"/></g><g fill="#fff"><circle cx="42.5" cy="55.5" r="1.3"/><circle cx="62.5" cy="55.5" r="1.3"/></g><path d="M44 70 q6 6 12 0" fill="none" stroke="#141a3a" stroke-width="3" stroke-linecap="round"/><g fill="hsl(350 90% 72% / .55)"><ellipse cx="31" cy="67" rx="5" ry="3"/><ellipse cx="69" cy="67" rx="5" ry="3"/></g>';
+	return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><radialGradient id="${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="hsl(${h} 95% 78%)"/><stop offset=".6" stop-color="hsl(${h} 85% 58%)"/><stop offset="1" stop-color="hsl(${h} 75% 38%)"/></radialGradient></defs>`
+		+ `<path d="M50 6 v14 M43 13 h14" stroke="#FFC928" stroke-width="5" stroke-linecap="round"/>`
+		+ `<g fill="url(#${id})" stroke="hsl(${h} 70% 25%)" stroke-width="2.5">${body}</g>${eyes}</svg>`;
+}
+// ---- The achievement code: the result in 7 letters, with a check digit, for the class board.
+const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function achCode({num, plus, rank, secs, rare, gift}) {
+	const v = ((num & 63) * 2 ** 23) + (Math.min(plus, 2047) * 2 ** 12) + ((rank & 3) * 2 ** 10) + ((secs & 7) * 2 ** 7) + (((rare + 1) & 3) * 2 ** 5) + (Math.min(31, Math.round(gift / 10)) & 31);
+	const sum = (v % 61 + Math.floor(v / 61) % 3) & 31;
+	let n = v * 32 + sum, out = '';
+	for (let i = 0; i < 7; i++) { out = CODE_ABC[n % 32] + out; n = Math.floor(n / 32); }
+	return `${out.slice(0, 3)}-${out.slice(3)}`;
+}
+
+function decodeCode(text) {
+	const s = String(text).toUpperCase().replace(/[^A-Z0-9]/g, '');
+	if (s.length !== 7) return null;
+	let n = 0;
+	for (const ch of s) { const i = CODE_ABC.indexOf(ch); if (i < 0) return null; n = n * 32 + i; }
+	const sum = n % 32, v = Math.floor(n / 32);
+	if (((v % 61 + Math.floor(v / 61) % 3) & 31) !== sum) return null;
+	return {num: Math.floor(v / 2 ** 23) & 63, plus: Math.floor(v / 2 ** 12) & 2047, rank: (Math.floor(v / 2 ** 10) & 3) + 1, secs: Math.floor(v / 2 ** 7) & 7, rare: (Math.floor(v / 2 ** 5) & 3) - 1, gift: (v & 31) * 10};
+}
+
+// ---------------------------------------------------------------------------
+// State: kept in this browser (localStorage). Later: the same shape, filled from the database.
+// ---------------------------------------------------------------------------
+const KEY = 'ahub:board';
+const STAGES = [['א', 'מי עם מי'], ['ב', 'רושמים'], ['ג', 'גודל וכיוון'], ['ד', 'מציירים'], ['ה', 'טענה'], ['★', 'בונוס'], ['📤', 'הגשה']];
+const fresh = () => ({title: 'לומדה 8 · צמד כוחות: המשימה', students: [], gift: 0, goal: 1500, stage: -1, events: [], timer: {total: 28 * 60, left: 28 * 60, runningSince: null}, won: false});
+let S;
+try { S = {...fresh(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}')}; } catch { S = fresh(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, kids = []) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) n[k] = v; for (const c of [].concat(kids)) if (c != null) n.append(c); return n; };
+const art = (p, cls = 'art') => el('div', {className: cls, innerHTML: p ? plusonSvg(p) : ''});
+const byId = (id) => PLUSONS.find((p) => p.id === id);
+const bestOfRarity = (r) => PLUSONS.filter((p) => p.r === r)[0];
+const RANKS = {1: 'חוקר/ת צמדים', 2: 'מנתח/ת כוחות', 3: 'אלופ/ת צמדים', 4: 'מאסטר ניוטון'};
+
+// ---------------------------------------------------------------------------
+function total() { return S.students.reduce((a, s) => a + s.pts, 0) + S.gift + S.students.reduce((a, s) => a + (s.gift ?? 0), 0); }
+function render() {
+	$('title').value = S.title;
+	// Leaderboard: the top five only (never the last places).
+	const top = [...S.students].sort((a, b) => b.pts - a.pts).slice(0, 5);
+	$('lb').replaceChildren(...(top.length ? top.map((s, i) => el('div', {className: 'lb-row'}, [
+		el('div', {className: 'pos', textContent: ['🥇', '🥈', '🥉', '4', '5'][i]}),
+		art(s.card ? byId(s.card) : PLUSONS[i % 4]),
+		el('div', {className: 'who'}, [el('b', {textContent: s.name}), el('span', {textContent: s.rank ? RANKS[s.rank] : 'בדרך…'})]),
+		el('div', {className: 'pts', id: `p-${s.id}`, textContent: s.pts}),
+	])) : [el('div', {className: 'empty', textContent: 'עוד אין נקודות. הראשון שמסיים סעיף עולה ללוח!'})]));
+	// Roster (teacher)
+	$('roster').replaceChildren(...S.students.map((s) => el('div', {className: 'rrow'}, [el('span', {textContent: `${s.name} · ${s.pts}`}), el('div', {className: 'btns'}, [
+		btn('+10', () => addPts(s, 10), 'add'), btn('+50', () => addPts(s, 50), 'add'), btn('−10', () => addPts(s, -10)), btn('✕', () => { if (confirm(`להסיר את ${s.name} מהלוח?`)) { S.students = S.students.filter((x) => x !== s); save(); render(); } }),
+	])])));
+	$('ev-who').replaceChildren(el('option', {value: '', textContent: 'מישהו מהכיתה'}), ...S.students.map((s) => el('option', {value: s.id, textContent: s.name})));
+	// Stages
+	$('stages').replaceChildren(...STAGES.map(([l, t], i) => { const b = el('button', {type: 'button', className: `stg${i < S.stage ? ' done' : i === S.stage ? ' now' : ''}`}, [l, el('small', {textContent: t})]); b.addEventListener('click', () => { if (document.body.classList.contains('show')) return; S.stage = S.stage === i ? i - 1 : i; save(); render(); }); return b; }));
+	// Goal
+	const now = total(), pct = Math.min(100, Math.round((now / S.goal) * 100));
+	$('goal-now').textContent = now;
+	$('goal-bar').style.width = `${pct}%`;
+	$('goal-txt').textContent = `${now} / ${S.goal}`;
+	$('goal-target').value = S.goal;
+	$('goal-art').replaceChildren(art(byId('newton')));
+	$('goal-prize-txt').textContent = S.won ? 'הכיתה פתחה את ניוטון הזהב! 🌟' : `ב-${S.goal} הכיתה פותחת יחד את הקלף האגדי "ניוטון הזהב"`;
+	// Feed
+	$('feed').replaceChildren(...S.events.slice(-6).reverse().map((e) => el('div', {className: `ev${e.r != null ? ` r${e.r}` : ''}`}, [e.card ? art(byId(e.card)) : el('span', {textContent: e.icon ?? '⚡'}), el('span', {textContent: e.text})])));
+	if (!S.won && now >= S.goal) { S.won = true; save(); celebrate('הכיתה הגיעה ליעד!', 'פתחתם יחד את הקלף האגדי: ניוטון הזהב'); }
+}
+const btn = (t, fn, cls = '') => { const b = el('button', {type: 'button', textContent: t, className: cls}); b.addEventListener('click', fn); return b; };
+function addPts(s, n) {
+	s.pts = Math.max(0, s.pts + n);
+	save(); render();
+	const p = $(`p-${s.id}`); if (p) { p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
+}
+function event(text, {icon, card, r} = {}) { S.events.push({text, icon, card, r, t: Date.now()}); S.events = S.events.slice(-40); save(); render(); }
+function student(name) {
+	let s = S.students.find((x) => x.name === name);
+	if (!s) { s = {id: Math.random().toString(36).slice(2, 8), name, pts: 0}; S.students.push(s); }
+	return s;
+}
+function celebrate(title, sub) {
+	$('cele-title').textContent = title; $('cele-sub').textContent = sub;
+	$('cele-art').replaceChildren(el('div', {innerHTML: plusonSvg(byId('newton')), style: 'width:100%'}));
+	$('cele').hidden = false;
+	for (let i = 0; i < 120; i++) {
+		const sp = el('div', {className: 'spark'});
+		sp.style.left = `${Math.random() * innerWidth}px`; sp.style.top = '-12px';
+		sp.style.setProperty('--dx', `${(Math.random() - 0.5) * 200}px`); sp.style.setProperty('--d', `${2 + Math.random() * 2}s`);
+		sp.style.setProperty('--c', ['#FFC928', '#5EE0C0', '#FF8FA3', '#8FD3FF'][i % 4]);
+		document.body.append(sp); setTimeout(() => sp.remove(), 4200);
+	}
+}
+$('cele-ok').addEventListener('click', () => { $('cele').hidden = true; });
+
+// ---- Teacher controls
+$('title').addEventListener('input', () => { S.title = $('title').value; save(); });
+$('new-add').addEventListener('click', () => { const n = $('new-name').value.trim(); if (!n) return; student(n); $('new-name').value = ''; save(); render(); });
+$('new-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('new-add').click(); });
+$('code-add').addEventListener('click', () => {
+	const d = decodeCode($('code').value), name = $('code-name').value.trim();
+	const msg = $('code-msg');
+	if (!d) { msg.textContent = '❌ הקוד לא תקין. בדקו את האותיות.'; return; }
+	if (!name) { msg.textContent = 'כתבו שם לקוד.'; return; }
+	const s = student(name);
+	s.pts = Math.max(s.pts, d.plus); s.rank = d.rank; s.gift = d.gift;
+	if (d.rare >= 0) s.card = PLUSONS.filter((p) => p.r === d.rare).sort(() => Math.random() - 0.5)[0].id;
+	msg.textContent = `✓ ${name}: ${d.plus} פלוסים, ${RANKS[d.rank]}`;
+	$('code').value = ''; $('code-name').value = '';
+	save();
+	event(`${name}: ${RANKS[d.rank]}! ${d.plus} פלוסים`, {icon: ['', '🔭', '🧭', '🏆', '👑'][d.rank], card: s.card, r: d.rare >= 0 ? d.rare : null});
+});
+$('goal-target').addEventListener('change', () => { S.goal = Math.max(100, Number($('goal-target').value) || 1500); S.won = total() >= S.goal; save(); render(); });
+$('gift-add').addEventListener('click', () => { S.gift += 50; save(); render(); event('🎁 +50 לכל הכיתה!', {icon: '🎁'}); });
+$('gift-sub').addEventListener('click', () => { S.gift = Math.max(0, S.gift - 50); save(); render(); });
+const EV = {
+	legend: (n) => [`${n} פתח/ה קלף אגדי!`, {card: 'newton', r: 3}],
+	epic: (n) => [`${n} פתח/ה קלף אפי!`, {card: 'kvarki', r: 2}],
+	streak: (n) => [`${n} ברצף של 5 תשובות!`, {icon: '🔥'}],
+	level: (n) => [`${n} עלה/תה למסלול המתקדם!`, {icon: '🚀'}],
+	submit: (n) => [`${n} הגיש/ה את המשימה!`, {icon: '✅'}],
+};
+for (const b of document.querySelectorAll('[data-ev]')) b.addEventListener('click', () => {
+	const s = S.students.find((x) => x.id === $('ev-who').value);
+	const [t, o] = EV[b.dataset.ev](s?.name ?? 'מישהו מהכיתה');
+	if (s && b.dataset.ev === 'legend') s.card = 'newton';
+	if (s && b.dataset.ev === 'epic' && !s.card) s.card = 'kvarki';
+	event(t, o);
+});
+$('ev-send').addEventListener('click', () => { const t = $('ev-text').value.trim(); if (t) { event(t, {icon: '📣'}); $('ev-text').value = ''; } });
+$('reset').addEventListener('click', () => { if (confirm('לאפס את כל הלוח (תלמידים, נקודות ואירועים)?')) { S = fresh(); save(); render(); tick(); } });
+$('show').addEventListener('click', () => { document.body.classList.toggle('show'); $('show').textContent = document.body.classList.contains('show') ? '🛠️ מצב מורה' : '📺 מצב הקרנה'; });
+$('full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); });
+
+// ---- The clock
+const left = () => Math.max(0, S.timer.left - (S.timer.runningSince ? Math.floor((Date.now() - S.timer.runningSince) / 1000) : 0));
+function tick() {
+	const l = left();
+	$('time').textContent = `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}`;
+	$('clock').classList.toggle('low', l <= 300);
+	$('t-go').textContent = S.timer.runningSince ? '⏸' : '▶';
+	if (l === 0 && S.timer.runningSince) { S.timer.left = 0; S.timer.runningSince = null; save(); event('⏰ הזמן נגמר! מצלמים ומגישים', {icon: '⏰'}); }
+}
+$('t-go').addEventListener('click', () => { if (S.timer.runningSince) { S.timer.left = left(); S.timer.runningSince = null; } else S.timer.runningSince = Date.now(); save(); tick(); });
+$('t-reset').addEventListener('click', () => { S.timer = fresh().timer; save(); tick(); });
+setInterval(tick, 500);
+
+// ---- Live events from a lesson open in this same browser (a demo today; the database later).
+try {
+	new BroadcastChannel('ahub-class').onmessage = ({data: e}) => {
+		const n = e.who || 'תלמיד/ה';
+		const s = e.who ? student(e.who) : null;
+		if (e.type === 'section' && s) { s.pts += 30; event(`${n} סיים/ה את סעיף ${({a: 'א', b: 'ב', c: 'ג', d: 'ד', e: 'ה'})[e.section] ?? ''}`, {icon: '✏️'}); }
+		if (e.type === 'card' && e.rarity >= 2) { if (s) s.card = e.pluson; event(`${n} פתח/ה ${e.name}! (${RARITY[e.rarity].name})`, {card: e.pluson, r: e.rarity}); }
+		if (e.type === 'submit') event(`${n} הגיש/ה את המשימה!`, {icon: '✅'});
+		if (e.type === 'achievement' && s) { s.pts = Math.max(s.pts, e.plus); s.rank = e.rank; s.gift = e.gift; save(); render(); }
+	};
+} catch {}
+render();
+tick();
+</script>
+</body></html>

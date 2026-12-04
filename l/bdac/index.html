@@ -1,0 +1,1631 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body style="margin:0"><title>לומדת היחס BD/AC</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: one calm column. A sticky bar with progress and the explanation level, then a
+   stage that is either a video clip or a task card with the live diagram. */
+:root {
+	--brand: #0F1C77;
+	--brand-deep: #0A1356;
+	--yellow: #FFC928;
+	--bg: #F4F6FD;
+	--surface: #FFFFFF;
+	--ink: #0B1550;
+	--muted: #46518A;
+	--line: #D9DFF3;
+	--chip: #E8ECFA;
+	--focus: #2B47E0;
+	--good: #0E7A4B;
+	--good-bg: #E3F5EC;
+	--bad: #B4232F;
+	--bad-bg: #FBE8EA;
+	--hint-bg: #FFF6D6;
+	--hint-ink: #5A4300;
+	--fig-line: #0F1C77;
+	--fig-fill: rgba(15, 28, 119, 0.06);
+	--fig-hl: #E0A400;
+	--shadow: 0 1px 2px rgba(10, 19, 86, 0.06), 0 8px 24px rgba(10, 19, 86, 0.08);
+	--btn-bg: #0F1C77;
+	--btn-ink: #FFFFFF;
+	--font: "Heebo", "Arial Hebrew", "Segoe UI", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #070D3D; --surface: #0F1A66; --ink: #EEF1FF; --muted: #B3BDEB; --line: #26348A; --chip: #16237A;
+		--focus: #FFC928; --good: #6EE0A8; --good-bg: rgba(110, 224, 168, 0.12); --bad: #FF9AA3; --bad-bg: rgba(255, 154, 163, 0.12);
+		--hint-bg: rgba(255, 201, 40, 0.12); --hint-ink: #FFE08A; --fig-line: #EEF1FF; --fig-fill: rgba(255, 255, 255, 0.06); --fig-hl: #FFC928; --btn-bg: #FFC928; --btn-ink: #0F1C77;
+		--shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
+		color-scheme: dark;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #070D3D; --surface: #0F1A66; --ink: #EEF1FF; --muted: #B3BDEB; --line: #26348A; --chip: #16237A;
+	--focus: #FFC928; --good: #6EE0A8; --good-bg: rgba(110, 224, 168, 0.12); --bad: #FF9AA3; --bad-bg: rgba(255, 154, 163, 0.12);
+	--hint-bg: rgba(255, 201, 40, 0.12); --hint-ink: #FFE08A; --fig-line: #EEF1FF; --fig-fill: rgba(255, 255, 255, 0.06); --fig-hl: #FFC928; --btn-bg: #FFC928; --btn-ink: #0F1C77;
+	--shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
+	color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 18px; line-height: 1.6; direction: rtl; }
+.wrap { max-width: 820px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 8px; }
+.m { direction: ltr; unicode-bidi: isolate; display: inline-block; font-weight: 700; white-space: nowrap; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Top bar */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--brand); color: #FFFFFF; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--brand); }
+.bar .wrap { padding-block: 10px; display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.bar img { height: 40px; width: auto; display: block; }
+.bar a.back { color: #C9D2F2; font-size: 15px; text-decoration: none; }
+.bar a.back:hover { color: #FFFFFF; text-decoration: underline; }
+.progress { flex: 1 1 200px; display: grid; gap: 4px; min-width: 0; }
+.progress-label { font-size: 14px; color: #C9D2F2; }
+.progress-label b { color: var(--yellow); }
+.dots { display: flex; gap: 4px; }
+.dots span { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); }
+.dots span.done { background: var(--yellow); }
+.dots span.now { background: #FFFFFF; }
+.level { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #C9D2F2; }
+.level select { font: inherit; font-size: 15px; font-weight: 700; color: var(--brand); background: var(--yellow); border: 0; border-radius: 10px; padding: 5px 10px; cursor: pointer; }
+
+main .wrap { padding-block: 24px 48px; display: grid; gap: 18px; }
+
+/* Cards */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow); padding: 22px; display: grid; gap: 16px; min-width: 0; }
+.eyebrow { font-size: 14px; font-weight: 700; color: var(--muted); letter-spacing: 0.02em; }
+h1 { margin: 0; font-size: clamp(26px, 4.4vw, 36px); line-height: 1.2; font-weight: 800; text-wrap: balance; }
+h2 { margin: 0; font-size: clamp(21px, 3.2vw, 26px); line-height: 1.35; font-weight: 700; text-wrap: balance; }
+p { margin: 0; }
+.lead { color: var(--muted); max-width: 62ch; }
+.statement { padding: 14px 16px; border-radius: 14px; background: var(--chip); }
+
+.btn { justify-self: start; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; padding: 12px 24px; background: var(--btn-bg); color: var(--btn-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.btn:hover { filter: brightness(1.15); }
+.btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--line); padding: 10px 20px; font-weight: 500; }
+.btn.ghost:hover { border-color: var(--muted); filter: none; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+/* Video */
+.video-card { padding: 0; overflow: hidden; gap: 0; }
+.video-box { position: relative; aspect-ratio: 16 / 9; max-width: 100%; background: #000000; }
+.video-box video { width: 100%; height: 100%; display: block; }
+.video-start { position: absolute; inset: 0; margin: auto; width: 84px; height: 84px; border-radius: 50%; border: 0; background: var(--yellow); display: grid; place-items: center; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); }
+.video-foot { padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.video-foot .what { flex: 1 1 220px; color: var(--muted); font-size: 16px; }
+.video-time { height: 4px; background: var(--line); }
+.video-time span { display: block; height: 100%; width: 0; background: var(--yellow); }
+
+/* Task */
+.task-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 20px; align-items: start; }
+.figure { background: var(--chip); border-radius: 16px; padding: 8px; }
+/* Drawings are left-to-right: labels must not inherit the page's right-to-left anchoring. */
+.figure svg { width: 100%; height: auto; display: block; direction: ltr; }
+.fig-dot { fill: var(--fig-line); }
+.fig-tri { fill: var(--fig-fill); }
+.seg { stroke: var(--fig-line); stroke-width: 3; stroke-linecap: round; fill: none; }
+.seg.thin { stroke-width: 2; opacity: 0.75; }
+.arc { stroke: var(--fig-line); stroke-width: 2.4; fill: none; opacity: 0.85; }
+.fig-label { fill: var(--fig-line); font: 700 18px var(--font); }
+.fig-val { fill: var(--fig-line); font: 700 14px var(--font); }
+.fig-tag { font: 700 13px var(--font); fill: var(--fig-hl); }
+.hl { stroke: var(--fig-hl) !important; stroke-width: 6 !important; opacity: 1 !important; }
+.arc.hl { stroke-width: 4 !important; }
+.fig-val.hl-text { fill: var(--fig-hl); }
+.scaffold-note { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 4px 12px; border-radius: 999px; background: var(--hint-bg); color: var(--hint-ink); font-size: 15px; font-weight: 700; }
+.notebook { display: flex; gap: 10px; align-items: center; color: var(--muted); font-size: 16px; }
+.options { display: grid; gap: 10px; }
+.option { display: flex; align-items: center; gap: 12px; width: 100%; text-align: start; padding: 12px 16px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.option:hover:not(:disabled) { border-color: var(--muted); }
+.option .key { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--chip); font-weight: 800; font-size: 15px; }
+.option.wrong { border-color: var(--bad); background: var(--bad-bg); cursor: default; }
+.option.wrong .key { background: var(--bad); color: #FFFFFF; }
+.option.right { border-color: var(--good); background: var(--good-bg); }
+.option.right .key { background: var(--good); color: #FFFFFF; }
+.option:disabled { cursor: default; }
+.answer-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.answer-row input { flex: 1 1 160px; min-width: 0; font: inherit; font-size: 22px; font-weight: 700; padding: 10px 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); direction: ltr; text-align: center; }
+.answer-row input:focus { outline: none; border-color: var(--focus); }
+.unit { font-weight: 700; color: var(--muted); }
+.feedback { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; font-size: 17px; }
+.feedback svg { flex: none; margin-top: 3px; }
+.feedback.bad { background: var(--bad-bg); color: var(--ink); }
+.feedback.bad svg { color: var(--bad); }
+.feedback.good { background: var(--good-bg); color: var(--ink); }
+.feedback.good svg { color: var(--good); }
+.feedback.reveal { background: var(--chip); }
+.hints { display: grid; gap: 8px; }
+.hint { padding: 10px 14px; border-radius: 12px; background: var(--hint-bg); color: var(--hint-ink); font-size: 16px; }
+.tools { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; border-top: 1px solid var(--line); padding-top: 14px; }
+.link-btn { border: 0; background: none; padding: 4px 2px; color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.link-btn:disabled { opacity: 0.5; cursor: default; text-decoration: none; }
+
+/* Mentor */
+.mentor { display: grid; gap: 10px; padding: 14px; border-radius: 16px; border: 1px dashed var(--line); }
+.mentor-head { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.mentor-head .badge { width: 34px; height: 34px; border-radius: 50%; background: var(--brand); color: var(--yellow); display: grid; place-items: center; font-weight: 800; }
+.mentor textarea { width: 100%; min-height: 70px; resize: vertical; font: inherit; font-size: 16px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.mentor textarea:focus { outline: none; border-color: var(--focus); }
+.bubble { padding: 10px 14px; border-radius: 14px; font-size: 16px; white-space: pre-wrap; }
+.bubble.me { background: var(--chip); justify-self: start; max-width: 90%; }
+.bubble.ai { background: var(--hint-bg); color: var(--ink); justify-self: end; max-width: 95%; }
+.mentor-note { font-size: 14px; color: var(--muted); }
+
+/* The action bar: always on screen at the bottom. It says in a few words what to do now and
+   holds the one button that moves forward, so the next step is never below the fold. */
+main .wrap { padding-bottom: 150px; }
+.actionbar { position: fixed; inset: auto 0 0 0; z-index: 15; background: var(--surface); border-top: 2px solid var(--line); box-shadow: 0 -6px 20px rgba(10, 19, 86, 0.12); padding-top: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); transition: background 0.2s ease; }
+.actionbar .inner { max-width: 820px; margin: 0 auto; display: flex; align-items: center; gap: 10px 16px; flex-wrap: wrap; }
+.ab-text { flex: 1 1 220px; display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 800; color: var(--ink); min-width: 0; }
+.ab-text svg { flex: none; }
+.ab-btn { flex: 0 1 260px; min-height: 58px; padding: 0 28px; border: 0; border-radius: 16px; background: var(--btn-bg); color: var(--btn-ink); font: inherit; font-size: 21px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, 0.28); }
+.ab-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.28); }
+.actionbar.good { background: linear-gradient(var(--good-bg), var(--good-bg)), var(--surface); border-top-color: var(--good); }
+.actionbar.good .ab-text { color: var(--good); }
+.actionbar.bad { background: linear-gradient(var(--bad-bg), var(--bad-bg)), var(--surface); border-top-color: var(--bad); }
+.actionbar.bad .ab-text { color: var(--bad); }
+.actionbar.go .ab-btn { animation: nudge 1.4s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+.in-bar { display: none !important; }
+.how { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; counter-reset: how; }
+.how li { display: flex; align-items: center; gap: 12px; font-size: 17px; }
+.how li::before { counter-increment: how; content: counter(how); flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--btn-bg); color: var(--btn-ink); font-weight: 800; }
+@media (max-width: 560px) {
+	.ab-btn { flex: 1 1 100%; }
+	.ab-text { flex-basis: 100%; font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.actionbar.go .ab-btn { animation: none; }
+}
+
+/* The one help button: quiet at first, the main button after three mistakes. */
+.help-btn { justify-self: stretch; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 18px; border: 2px dashed var(--line); border-radius: 14px; background: transparent; color: var(--ink); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+.help-btn::before { content: "?"; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--chip); font-weight: 800; }
+.help-btn:hover { border-color: var(--muted); }
+.help-btn.strong { border-style: solid; border-color: transparent; background: var(--btn-bg); color: var(--btn-ink); }
+.help-btn.strong::before { background: rgba(255, 255, 255, 0.25); }
+.nudge { margin: 0; color: var(--muted); font-size: 16px; }
+
+/* Detour, mini-lesson and rating */
+.detour { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px; padding: 10px 14px; border-radius: 14px; background: var(--hint-bg); color: var(--hint-ink); font-size: 15px; }
+.detour .link-btn { color: var(--hint-ink); font-size: 15px; }
+.lesson-text { font-size: 19px; line-height: 1.7; max-width: 52ch; }
+.rate { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rate-btn { display: grid; gap: 2px; justify-items: center; padding: 16px 10px; border: 2px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.rate-btn b { font-size: 22px; }
+.rate-btn span { font-size: 14px; color: var(--muted); text-align: center; }
+.rate-btn:hover { border-color: var(--focus); }
+.rate-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: 16px; }
+.chip-btn { border: 2px solid var(--line); border-radius: 999px; padding: 6px 16px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; cursor: pointer; }
+.chip-btn[aria-pressed="true"] { border-color: var(--focus); background: var(--chip); font-weight: 700; }
+
+/* Toast */
+.toast { position: fixed; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); inset-inline: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 32px); padding: 10px 18px; border-radius: 999px; background: var(--brand); color: #FFFFFF; font-size: 16px; box-shadow: var(--shadow); z-index: 20; }
+
+/* Summary */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat { padding: 14px; border-radius: 14px; background: var(--chip); display: grid; gap: 2px; }
+.stat b { font-size: 28px; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 15px; }
+.steps-table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.steps-table th, .steps-table td { padding: 8px 10px; text-align: start; border-bottom: 1px solid var(--line); }
+.steps-table th { color: var(--muted); font-weight: 700; font-size: 14px; }
+.table-wrap { overflow-x: auto; }
+
+@media (max-width: 700px) {
+	.task-grid { grid-template-columns: minmax(0, 1fr); }
+	.figure { order: -1; max-width: 420px; }
+	.card { padding: 18px; }
+	.bar img { height: 32px; }
+	.level span.lbl { display: none; }
+	/* On a phone the main button spans the card, always in the same place. */
+	.card .btn { justify-self: stretch; justify-content: center; min-height: 52px; }
+	.card .row .btn { flex: 1 1 100%; }
+	.answer-row .btn { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+	* { scroll-behavior: auto !important; }
+}
+</style>
+
+<header class="bar">
+	<div class="wrap">
+		<img src="brand/logo-white.svg" alt="A⁺-Hub">
+		<div class="progress" aria-live="polite">
+			<div class="progress-label" id="progress-label">לפני שמתחילים</div>
+			<div class="dots" id="dots" aria-hidden="true"></div>
+		</div>
+		<label class="level" id="level-wrap" hidden><span class="lbl">רמת הסבר:</span>
+			<select id="level" aria-label="רמת ההסבר">
+				<option value="1">מפורטת</option>
+				<option value="2" selected>רגילה</option>
+				<option value="3">מהירה</option>
+			</select>
+		</label>
+	</div>
+</header>
+
+<main>
+	<div class="wrap" id="stage"></div>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+<div class="actionbar" id="actionbar">
+	<div class="inner">
+		<div class="ab-text" id="ab-text" aria-live="polite"></div>
+		<button type="button" class="ab-btn" id="ab-btn" hidden></button>
+	</div>
+</div>
+
+<template id="tpl-figure">
+	<svg viewBox="0 0 390 262" role="img" aria-label="משולש ישר-זווית ABC, הזווית הישרה ב-C, AD חוצה את זווית A">
+		<polygon class="fig-tri" points="40,220 340,220 340,18"/>
+		<path class="arc" data-k="angB" d="M80,220 A40,40 0 0 0 73.2,197.6"/>
+		<path class="arc" data-k="angCAD" d="M340,52 A34,34 0 0 1 324,48"/>
+		<path class="arc" data-k="angDAB" d="M324,48 A34,34 0 0 1 311.8,37"/>
+		<path class="arc" data-k="angA" d="M340,60 A42,42 0 0 1 305.2,41.5"/>
+		<path class="seg thin" d="M326,220 L326,206 L340,206"/>
+		<line class="seg" data-k="BD" x1="40" y1="220" x2="232.6" y2="220"/>
+		<line class="seg" data-k="CD" x1="232.6" y1="220" x2="340" y2="220"/>
+		<line class="seg" data-k="AC" x1="340" y1="220" x2="340" y2="18"/>
+		<line class="seg" data-k="AB" x1="40" y1="220" x2="340" y2="18"/>
+		<line class="seg thin" data-k="AD" x1="340" y1="18" x2="232.6" y2="220"/>
+		<text class="fig-label" x="350" y="20">A</text>
+		<text class="fig-label" x="18" y="240">B</text>
+		<text class="fig-label" x="350" y="242">C</text>
+		<text class="fig-label" x="226" y="246">D</text>
+		<text class="fig-val" x="101" y="211" text-anchor="middle">34°</text>
+		<text class="fig-val" data-v="A" x="287" y="76" text-anchor="middle"></text>
+		<text class="fig-val" data-v="CAD" x="323" y="98" text-anchor="middle"></text>
+		<text class="fig-val" data-v="DAB" x="287" y="76" text-anchor="middle"></text>
+		<text class="fig-tag" data-t="opp" x="0" y="0"></text>
+		<text class="fig-tag" data-t="adj" x="0" y="0"></text>
+	</svg>
+</template>
+
+<script>
+// ---------------------------------------------------------------------------
+// Lesson content. Math checks are done here in code; the AI mentor only talks.
+// Clip times are seconds in the lesson video (scene timings from the render).
+// [[...]] marks math, shown left to right.
+// ---------------------------------------------------------------------------
+const LIBRARY_URL = 'https://claude.ai/artifact/68o4twTmP2ywvL8j32SMRu';
+const CLIPS = {
+	intro: {from: 0, to: 25.9, what: 'הצגת התרגיל'},
+	given: {from: 39.37, to: 55.6, what: 'מה נתון ומה מבקשים'},
+	think: {from: 56.2, to: 70.2, what: 'איך חושבים על התרגיל'},
+	angleSum: {from: 76.8, to: 89.42, what: 'חישוב זווית A'},
+	bisectQ: {from: 89.42, to: 95.03, what: 'מה זה חוצה זווית?'},
+	bisect: {from: 100.63, to: 111.73, what: 'חוצה זווית'},
+	whichRatio: {from: 111.73, to: 123.77, what: 'שני משולשים ישרי-זווית'},
+	tanABC: {from: 132.37, to: 148.56, what: 'טנגנס במשולש ABC'},
+	isolateBC: {from: 148.56, to: 153.62, what: 'בידוד BC'},
+	yourTurn: {from: 153.62, to: 159.33, what: 'עכשיו במשולש ADC'},
+	tanADC: {from: 163.93, to: 178.29, what: 'טנגנס במשולש ADC'},
+	toBD: {from: 178.29, to: 183.47, what: 'איך מגיעים ל-BD?'},
+	subtract: {from: 190.07, to: 212.93, what: 'BD = BC − CD'},
+	cancel: {from: 213.53, to: 223.76, what: 'AC מתבטל'},
+	calc: {from: 223.76, to: 228.97, what: 'חישוב במחשבון'},
+	answer: {from: 233.57, to: 255.9, what: 'התוצאה'},
+	outro: {from: 256.5, to: 270.07, what: 'הרעיון המרכזי'},
+	// Short skill videos, one basic idea each (src/skills in the video project).
+	'skill-angleSum': {src: 'media/skill-angleSum.mp4', from: 0, what: 'סכום הזוויות במשולש'},
+	'skill-bisector': {src: 'media/skill-bisector.mp4', from: 0, what: 'חוצה זווית'},
+	'skill-oppAdj': {src: 'media/skill-oppAdj.mp4', from: 0, what: 'ניצב מול וניצב ליד'},
+	'skill-tan': {src: 'media/skill-tan.mp4', from: 0, what: 'טנגנס של זווית חדה'},
+	'skill-isolate': {src: 'media/skill-isolate.mp4', from: 0, what: 'בידוד משתנה'},
+	'skill-segments': {src: 'media/skill-segments.mp4', from: 0, what: 'חיבור וחיסור קטעים'},
+	'skill-factor': {src: 'media/skill-factor.mp4', from: 0, what: 'הוצאת גורם משותף'},
+	'skill-calcDeg': {src: 'media/skill-calcDeg.mp4', from: 0, what: 'חישוב טנגנס במחשבון'},
+};
+
+const TAN56 = Math.tan(56 * Math.PI / 180);
+const TAN28 = Math.tan(28 * Math.PI / 180);
+const RADIANS_SLIP = Math.tan(56) - Math.tan(28);
+
+const TASKS = [
+	{
+		id: 'asked', title: 'מה מבקשים?', intro: 'intro', explain: 'given',
+		figure: {hl: ['BD', 'AC']},
+		q: 'מה צריך למצוא בתרגיל?',
+		type: 'mc',
+		options: [
+			{t: 'את אורך הקטע [[BD]]', fb: 'קרוב, אבל אף אורך לא נתון, אז אי אפשר למצוא את [[BD]] עצמו. מבקשים יחס בין שני קטעים.'},
+			{t: 'את היחס [[BD / AC]]', ok: true},
+			{t: 'את היחס [[AC / BD]]', fb: 'שימו לב לסדר: [[BD]] במונה ו-[[AC]] במכנה.'},
+			{t: 'את זווית [[BAD]]', fb: 'את הזוויות נחשב בדרך, אבל המטרה היא יחס בין שני קטעים.'},
+		],
+		hints: ['קראו שוב את סוף השאלה: מה "צריך לחשב"?', 'מחפשים יחס, כלומר שבר. איזה קטע במונה?'],
+		good: 'נכון. ושימו לב: אף אורך לא נתון, ובכל זאת נמצא את היחס.',
+		why: 'יחס הוא שבר: [[BD]] חלקי [[AC]]. נראה שהוא יוצא אותו מספר לכל משולש עם אותן זוויות.',
+		answerText: 'מבקשים את היחס [[BD / AC]].',
+	},
+	{
+		id: 'angleA', skill: 'angleSum', title: 'זווית A', intro: 'think', explain: 'angleSum',
+		figure: {hl: ['angA'], ask: 'A'},
+		q: 'כמה מעלות היא זווית [[BAC]]?',
+		type: 'num', unit: '°', notebook: true, answer: 56, tol: 0.01,
+		wrong: [
+			{v: 34, fb: '[[34°]] היא זווית [[B]]. אנחנו מחפשים את הזווית שבקודקוד [[A]].'},
+			{v: 90, fb: '[[90°]] היא הזווית הישרה, בקודקוד [[C]].'},
+			{v: 146, fb: 'חיסרתם מ-[[180°]] רק את [[34°]]. מה עם הזווית הישרה?'},
+			{v: 124, fb: 'הזווית הישרה היא [[90°]], לא [[22°]]. נסו שוב: [[180 − 90 − 34]].'},
+		],
+		generic: 'עוד לא. סכום הזוויות במשולש הוא [[180°]].',
+		hints: ['מה סכום הזוויות במשולש?', 'חשבו: [[180° − 90° − 34°]]'],
+		scaffold: [
+			{clip: 'angleSum', q: 'מה סכום הזוויות בכל משולש?', type: 'mc', options: [{t: '[[180°]]', ok: true}, {t: '[[360°]]', fb: '[[360°]] הוא סכום הזוויות במרובע.'}, {t: '[[90°]]', fb: '[[90°]] היא רק הזווית הישרה.'}]},
+			{clip: 'angleSum', q: 'ידוע ש-[[∡C = 90°]] ו-[[∡B = 34°]]. כמה נשאר לזווית [[A]]?', type: 'num', unit: '°', answer: 56, tol: 0.01, generic: 'חשבו [[180 − 90 − 34]].'},
+		],
+		good: 'נכון! [[∡BAC = 56°]].',
+		why: 'במשולש סכום הזוויות הוא [[180°]], אז [[180 − 90 − 34 = 56]].',
+		answerText: '[[∡BAC = 180° − 90° − 34° = 56°]]',
+		reveal: {A: '56°'},
+	},
+	{
+		id: 'bisect', skill: 'bisector', title: 'חוצה זווית', intro: 'bisectQ', explain: 'bisect',
+		figure: {hl: ['AD', 'angCAD'], ask: 'CAD'},
+		q: '[[AD]] חוצה את זווית [[BAC]]. כמה מעלות היא זווית [[CAD]]?',
+		type: 'num', unit: '°', notebook: true, answer: 28, tol: 0.01,
+		wrong: [
+			{v: 56, fb: '[[56°]] היא כל הזווית ב-[[A]]. [[AD]] מחלק אותה.'},
+			{v: 112, fb: 'חוצה זווית מחלק את הזווית, לא מכפיל אותה.'},
+			{v: 17, fb: 'חילקתם את [[34°]]. אבל [[AD]] חוצה את הזווית שב-[[A]], לא את זו שב-[[B]].'},
+		],
+		generic: 'עוד לא. מה עושה חוצה זווית לזווית?',
+		hints: ['חוצה זווית מחלק את הזווית לשתי זוויות שוות.', 'חשבו [[56 ÷ 2]].'],
+		scaffold: [
+			{clip: 'bisect', q: 'מה עושה חוצה זווית?', type: 'mc', options: [
+				{t: 'מחלק את הזווית לשתי זוויות שוות', ok: true},
+				{t: 'מחלק את הצלע שמולה לשני חלקים שווים', fb: 'זה תיכון. חוצה זווית מחלק את הזווית.'},
+				{t: 'יוצר זווית ישרה עם הצלע שמולה', fb: 'זה גובה. חוצה זווית מחלק את הזווית.'},
+			]},
+		],
+		good: 'נכון! [[∡CAD = ∡DAB = 28°]].',
+		why: 'חוצה זווית מחלק אותה לשניים: [[56 ÷ 2 = 28]].',
+		answerText: '[[∡CAD = 56° ÷ 2 = 28°]]',
+		reveal: {CAD: '28°', DAB: '28°'},
+	},
+	{
+		id: 'ratio', skill: 'oppAdj', title: 'איזה יחס?', intro: 'whichRatio', explain: 'tanABC', skipFast: true,
+		figure: {hl: ['angA', 'BD', 'CD', 'AC'], tags: {opp: 'מול', adj: 'ליד'}},
+		q: 'במשולש [[ABC]], ליד הזווית של [[56°]]: איזה יחס טריגונומטרי מקשר בין [[BC]] ל-[[AC]]?',
+		type: 'mc',
+		options: [
+			{t: 'סינוס', fb: 'סינוס הוא מול חלקי יתר. היתר כאן הוא [[AB]], והוא לא נתון ולא מבוקש.'},
+			{t: 'קוסינוס', fb: 'קוסינוס הוא ליד חלקי יתר. גם בו מופיע היתר [[AB]].'},
+			{t: 'טנגנס', ok: true},
+		],
+		hints: ['[[BC]] מול זווית [[A]], ו-[[AC]] ליד זווית [[A]].', 'איזה יחס הוא מול חלקי ליד?'],
+		scaffold: [
+			{clip: 'tanABC', q: 'במשולש [[ABC]], איזו צלע נמצאת מול זווית [[A]]?', type: 'mc', options: [{t: '[[BC]]', ok: true}, {t: '[[AC]]', fb: '[[AC]] יוצאת מ-[[A]], היא ליד הזווית.'}, {t: '[[AB]]', fb: '[[AB]] היא היתר, מול הזווית הישרה.'}]},
+			{clip: 'tanABC', q: 'ואיזו צלע ליד זווית [[A]] (ולא היתר)?', type: 'mc', options: [{t: '[[AC]]', ok: true}, {t: '[[BC]]', fb: '[[BC]] מול הזווית, לא לידה.'}, {t: '[[AB]]', fb: '[[AB]] היא היתר.'}]},
+		],
+		good: 'נכון! טנגנס הוא מול חלקי ליד: [[tan56° = BC / AC]].',
+		why: '[[BC]] מול הזווית ו-[[AC]] לידה, ולכן משתמשים בטנגנס.',
+		answerText: 'טנגנס: [[tan56° = BC / AC]]',
+	},
+	{
+		id: 'BC', skill: 'isolate', title: 'בידוד BC', explain: 'isolateBC',
+		figure: {hl: ['BD', 'CD']},
+		q: 'ידוע ש-[[tan56° = BC / AC]]. איך כותבים את [[BC]] בעזרת [[AC]]?',
+		type: 'mc',
+		options: [
+			{t: '[[BC = AC / tan56°]]', fb: 'כדי לבודד את [[BC]] מכפילים את שני האגפים ב-[[AC]], לא מחלקים.'},
+			{t: '[[BC = AC · tan56°]]', ok: true},
+			{t: '[[BC = tan56° / AC]]', fb: '[[AC]] היה במכנה. כשמכפילים בו, הוא עובר לצד השני ככפל.'},
+			{t: '[[BC = AC · tan34°]]', fb: 'הזווית של [[34°]] נמצאת ב-[[B]]. כאן עבדנו עם הזווית שב-[[A]], [[56°]].'},
+		],
+		hints: ['הכפילו את שני האגפים של [[tan56° = BC / AC]] ב-[[AC]].'],
+		scaffold: [
+			{clip: 'isolateBC', q: 'תרגיל חימום: אם [[x / 5 = 3]], כמה זה [[x]]?', type: 'num', answer: 15, tol: 0.01, generic: 'הכפילו את שני האגפים ב-5.'},
+		],
+		good: 'נכון! [[BC = AC · tan56°]].',
+		why: 'הכפלנו את שני האגפים ב-[[AC]], בדיוק כמו [[x = 5 · 3]].',
+		answerText: '[[BC = AC · tan56°]]',
+	},
+	{
+		id: 'CD', skill: 'tan', title: 'במשולש ADC', intro: 'yourTurn', explain: 'tanADC',
+		figure: {hl: ['CD', 'AC', 'angCAD'], tags: {opp: 'מול', adj: 'ליד'}, tagOnCD: true},
+		q: 'עכשיו במשולש [[ADC]], עם הזווית של [[28°]] ב-[[A]]. כמה זה [[CD]]?',
+		type: 'mc', notebook: true,
+		options: [
+			{t: '[[CD = AC · tan56°]]', fb: 'במשולש [[ADC]] הזווית ב-[[A]] היא רק [[28°]], כי [[AD]] חוצה את הזווית.'},
+			{t: '[[CD = AC · sin28°]]', fb: '[[CD]] מול הזווית ו-[[AC]] לידה, אז זה טנגנס, לא סינוס.'},
+			{t: '[[CD = AC · tan28°]]', ok: true},
+			{t: '[[CD = AC / tan28°]]', fb: 'כמו קודם: מבודדים בכפל ב-[[AC]], לא בחילוק.'},
+		],
+		hints: ['זה בדיוק כמו במשולש [[ABC]], רק עם זווית [[CAD]].', '[[CD]] מול זווית [[CAD]], ו-[[AC]] לידה: [[tan28° = CD / AC]].'],
+		scaffold: [
+			{clip: 'bisect', q: 'כמה מעלות זווית [[CAD]]?', type: 'num', unit: '°', answer: 28, tol: 0.01, generic: 'זו חצי מזווית [[A]].'},
+			{clip: 'tanADC', q: 'ביחס לזווית [[CAD]], הצלע [[CD]] היא:', type: 'mc', options: [{t: 'מול', ok: true}, {t: 'ליד', fb: 'הצלע שליד זווית [[CAD]] היא [[AC]].'}, {t: 'יתר', fb: 'היתר במשולש [[ADC]] הוא [[AD]].'}]},
+		],
+		good: 'נכון! [[CD = AC · tan28°]].',
+		why: 'במשולש [[ADC]]: [[tan28° = CD / AC]], ומבודדים את [[CD]].',
+		answerText: '[[CD = AC · tan28°]]',
+	},
+	{
+		id: 'BD', skill: 'segments', title: 'מ-BC ו-CD ל-BD', intro: 'toBD', explain: 'subtract',
+		figure: {hl: ['BD']},
+		q: 'יש לנו את [[BC]] ואת [[CD]]. איך מקבלים את [[BD]]?',
+		type: 'mc',
+		options: [
+			{t: '[[BD = BC + CD]]', fb: '[[BC]] הוא כל הצלע, ו-[[BD]] הוא רק חלק ממנה.'},
+			{t: '[[BD = BC − CD]]', ok: true},
+			{t: '[[BD = CD − BC]]', fb: 'זה ייצא שלילי: [[BC]] ארוך מ-[[CD]].'},
+			{t: '[[BD = BC · CD]]', fb: 'כאן מדובר בחלקים של קטע אחד, אז מחברים ומחסרים, לא כופלים.'},
+		],
+		hints: ['הנקודה [[D]] נמצאת על הצלע [[BC]]. מאילו שני קטעים בנויה [[BC]]?'],
+		scaffold: [
+			{clip: 'subtract', q: 'הצלע [[BC]] מורכבת משני קטעים. מהם?', type: 'mc', options: [{t: '[[BD]] ו-[[DC]]', ok: true}, {t: '[[BD]] ו-[[AD]]', fb: '[[AD]] לא נמצא על [[BC]].'}, {t: '[[AB]] ו-[[AC]]', fb: 'אלה הצלעות האחרות של המשולש.'}]},
+		],
+		good: 'נכון! [[BD = BC − CD = AC · tan56° − AC · tan28°]].',
+		why: '[[BC = BD + DC]], ולכן [[BD = BC − CD]].',
+		answerText: '[[BD = BC − CD]]',
+	},
+	{
+		id: 'ratioFinal', skill: 'factor', title: 'היחס', explain: 'cancel',
+		figure: {hl: ['BD', 'AC']},
+		q: '[[BD = AC · tan56° − AC · tan28°]]. כמה זה [[BD / AC]]?',
+		type: 'mc',
+		options: [
+			{t: '[[(tan56° − tan28°) / AC]]', fb: 'חלקו את שני האגפים ב-[[AC]]: ה-[[AC]] שבמונה מתבטל.'},
+			{t: '[[tan28°]]', fb: 'זה רק החלק של [[CD]]. אנחנו צריכים את [[BD]].'},
+			{t: '[[tan56° / tan28°]]', fb: 'כאן יש חיסור, לא חילוק.'},
+			{t: '[[tan56° − tan28°]]', ok: true},
+		],
+		hints: ['הוציאו את [[AC]] כגורם משותף: [[BD = AC · (tan56° − tan28°)]].', 'עכשיו חלקו את שני האגפים ב-[[AC]].'],
+		scaffold: [
+			{clip: 'subtract', q: 'הוציאו גורם משותף: [[AC · tan56° − AC · tan28° = ?]]', type: 'mc', options: [{t: '[[AC · (tan56° − tan28°)]]', ok: true}, {t: '[[AC · tan28°]]', fb: 'הוצאנו את [[AC]], ובסוגריים נשאר ההפרש של שני הטנגנסים.'}, {t: '[[tan56° − AC · tan28°]]', fb: '[[AC]] נמצא בשני האיברים, אז מוציאים אותו משניהם.'}]},
+		],
+		good: 'נכון! [[AC]] מתבטל, ו-[[BD / AC = tan56° − tan28°]].',
+		why: 'כשמחלקים ב-[[AC]], הוא מתבטל. לכן היחס לא תלוי בגודל המשולש.',
+		answerText: '[[BD / AC = tan56° − tan28°]]',
+	},
+	{
+		id: 'number', skill: 'calcDeg', title: 'חישוב', intro: 'calc', explain: 'answer',
+		figure: {hl: ['BD', 'AC']},
+		q: 'חשבו במחשבון: [[tan56° − tan28° ≈ ?]] (שלוש ספרות אחרי הנקודה)',
+		type: 'num', notebook: true, answer: TAN56 - TAN28, tol: 0.0015,
+		wrong: [
+			{v: RADIANS_SLIP, tol: 0.02, fb: 'נראה שהמחשבון מכוון לרדיאנים. העבירו אותו למעלות ([[DEG]]) ונסו שוב.'},
+			{v: TAN56, tol: 0.003, fb: 'זה [[tan56°]] לבד. עכשיו חסרו ממנו את [[tan28°]].'},
+			{v: TAN28, tol: 0.003, fb: 'זה [[tan28°]] לבד. צריך [[tan56°]] פחות [[tan28°]].'},
+			{v: TAN56 + TAN28, tol: 0.003, fb: 'חיברתם במקום לחסר.'},
+			{v: 0.95, tol: 0.0004, fb: 'כמעט! צריך שלוש ספרות אחרי הנקודה.'},
+		],
+		generic: 'עוד לא. ודאו שהמחשבון על מעלות ([[DEG]]).',
+		hints: ['ודאו שהמחשבון מכוון למעלות ([[DEG]]).', '[[tan56° ≈ 1.4826]] ו-[[tan28° ≈ 0.5317]].'],
+		scaffold: [
+			{clip: 'answer', q: 'כמה זה [[tan56°]]? (ארבע ספרות אחרי הנקודה)', type: 'num', answer: TAN56, tol: 0.0006, generic: 'ודאו שהמחשבון על מעלות.', wrong: [{v: Math.tan(56), tol: 0.01, fb: 'המחשבון על רדיאנים. העבירו אותו ל-[[DEG]].'}]},
+			{clip: 'answer', q: 'וכמה זה [[tan28°]]?', type: 'num', answer: TAN28, tol: 0.0006, generic: 'ודאו שהמחשבון על מעלות.'},
+		],
+		good: 'מצוין! [[BD / AC ≈ 0.951]].',
+		why: '[[1.4826 − 0.5317 ≈ 0.951]].',
+		answerText: '[[BD / AC ≈ 0.951]]',
+	},
+];
+
+const LEVEL_NAMES = {1: 'מפורטת', 2: 'רגילה', 3: 'מהירה'};
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+const stage = document.getElementById('stage');
+const levelSelect = document.getElementById('level');
+const toastEl = document.getElementById('toast');
+let level = 2;
+let streak = 0;
+let taskIndex = -1;
+const results = [];
+
+const el = (tag, props = {}, children = []) => {
+	const node = document.createElement(tag);
+	for (const [k, v] of Object.entries(props)) {
+		if (k.includes('-')) node.setAttribute(k, v);
+		else node[k] = v;
+	}
+	for (const child of [].concat(children)) if (child != null) node.append(child);
+	return node;
+};
+// Text with [[math]] marks -> nodes. Built with textContent only.
+const rich = (text) => {
+	const frag = document.createDocumentFragment();
+	String(text).split(/(\[\[.*?\]\])/).forEach((part) => {
+		if (!part) return;
+		const m = /^\[\[(.*)\]\]$/.exec(part);
+		frag.append(m ? el('span', {className: 'm', textContent: m[1]}) : document.createTextNode(part));
+	});
+	return frag;
+};
+const plain = (text) => String(text).replace(/\[\[|\]\]/g, '');
+const icon = {
+	good: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.5 10.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+	bad: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M6.5 6.5l7 7M13.5 6.5l-7 7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>',
+	info: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9v5M10 6v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+	play: '<svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="#0F1C77"/></svg>',
+};
+const feedback = (kind, text) => {
+	const box = el('div', {className: `feedback ${kind}`});
+	box.innerHTML = kind === 'good' ? icon.good : kind === 'bad' ? icon.bad : icon.info;
+	box.append(el('div', {}, rich(text)));
+	return box;
+};
+let toastTimer;
+const toast = (text) => {
+	toastEl.textContent = text;
+	toastEl.hidden = false;
+	clearTimeout(toastTimer);
+	toastTimer = setTimeout(() => { toastEl.hidden = true; }, 4200);
+};
+const show = (...nodes) => {
+	stage.replaceChildren(...nodes);
+	window.scrollTo({top: 0, behavior: 'smooth'});
+	const focusable = stage.querySelector('h1, h2');
+	if (focusable) { focusable.tabIndex = -1; focusable.focus({preventScroll: true}); }
+};
+const waitClick = (btn) => new Promise((res) => btn.addEventListener('click', res, {once: true}));
+
+// Number input: accepts "56", "56°", "0,951", " 0.951 ".
+const parseNum = (s) => {
+	const t = String(s).replace(',', '.').replace(/[^\d.\-]/g, '');
+	return t === '' || t === '.' || t === '-' ? NaN : Number(t);
+};
+
+// ---------------------------------------------------------------------------
+// Progress and level
+// ---------------------------------------------------------------------------
+const activeTasks = () => TASKS.filter((t) => !(t.skipFast && level === 3) || results.some((r) => r.id === t.id));
+function renderProgress(label) {
+	const dots = document.getElementById('dots');
+	const list = activeTasks();
+	dots.replaceChildren(...list.map((t) => {
+		const done = results.some((r) => r.id === t.id);
+		const now = TASKS[taskIndex] === t && !done;
+		return el('span', {className: done ? 'done' : now ? 'now' : ''});
+	}));
+	const lab = document.getElementById('progress-label');
+	lab.replaceChildren();
+	if (label) { lab.textContent = label; return; }
+	const pos = list.indexOf(TASKS[taskIndex]) + 1;
+	lab.append('שלב ', el('b', {textContent: String(Math.max(pos, 1))}), ` מתוך ${list.length}: ${TASKS[taskIndex]?.title ?? ''}`);
+}
+function setLevel(next, reason) {
+	next = Math.max(1, Math.min(3, next));
+	if (next === level) return;
+	level = next;
+	levelSelect.value = String(level);
+	if (reason) toast(reason);
+}
+// The level is the system's call, steered by the student's easy / medium / hard ratings.
+// A teacher can still set it: open the lesson with #teacher at the end of the link.
+document.getElementById('level-wrap').hidden = location.hash !== '#teacher';
+levelSelect.addEventListener('change', () => {
+	level = Number(levelSelect.value);
+	streak = 0;
+	toast(`רמת ההסבר: ${LEVEL_NAMES[level]}`);
+	renderProgress();
+});
+// The level follows the answers: two clean answers in a row move up, a struggle moves down.
+function adapt(stat) {
+	if (stat.mistakes === 0 && stat.hints === 0 && !stat.revealed) {
+		streak++;
+		if (streak >= 2 && level < 3) {
+			streak = 0;
+			setLevel(level + 1, level + 1 === 3 ? 'הולך לכם מצוין! עוברים להסברים קצרים יותר.' : 'יפה מאוד! ההסברים יהיו קצת יותר תמציתיים.');
+		}
+	} else {
+		streak = 0;
+		if (stat.mistakes >= 2 || stat.revealed) setLevel(level - 1, 'בואו נאט קצת: מעכשיו נסביר כל שלב ביתר פירוט.');
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Video clips
+// ---------------------------------------------------------------------------
+// One player for everything: segments of the lesson video, and the short skill videos,
+// which have their own file (clip.src) and play from start to end (no clip.to).
+const LESSON_SRC = 'media/lesson-h.mp4';
+const LESSON_POSTER = 'media/lesson-poster.jpg';
+const video = el('video', {preload: 'auto', playsInline: true});
+video.setAttribute('playsinline', '');
+// Videos are downloaded whole and played from memory (a blob): the public page's server sends
+// files without byte ranges, and without them an iPhone plays nothing and no phone can seek.
+const blobs = new Map();
+const mediaUrl = (path) => {
+	if (!blobs.has(path)) blobs.set(path, fetch(path).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((b) => URL.createObjectURL(b)).catch(() => path));
+	return blobs.get(path);
+};
+const setSrc = (path) => {
+	video.dataset.path = path;
+	mediaUrl(path).then((u) => { if (video.dataset.path === path) { video.setAttribute('src', u); video.load(); } });
+};
+setSrc(LESSON_SRC);
+video.poster = LESSON_POSTER;
+
+function playClip(clipKey, {heading, skippable = true} = {}) {
+	const clip = CLIPS[clipKey];
+	const src = clip.src ?? LESSON_SRC;
+	if (video.dataset.path !== src) {
+		video.poster = clip.src ? '' : LESSON_POSTER;
+		setSrc(src);
+	}
+	const endAt = () => clip.to ?? (Number.isFinite(video.duration) ? video.duration : Infinity);
+	return new Promise((resolve) => {
+		const box = el('div', {className: 'video-box'});
+		const bar = el('div', {className: 'video-time'}, el('span'));
+		const startBtn = el('button', {type: 'button', className: 'video-start', hidden: true});
+		startBtn.setAttribute('aria-label', 'הפעלת הסרטון');
+		startBtn.innerHTML = icon.play;
+		box.append(video, startBtn);
+		const replay = el('button', {type: 'button', className: 'btn ghost', textContent: 'לצפות שוב'});
+		const next = el('button', {type: 'button', className: 'btn', textContent: 'להמשך'});
+		const foot = el('div', {className: 'video-foot'}, [el('span', {className: 'what', textContent: clip.what}), replay, next]);
+		const card = el('section', {className: 'card video-card'}, [box, bar, foot]);
+		const head = el('div', {className: 'card'}, [el('div', {className: 'eyebrow', textContent: 'צופים'}), el('h2', {textContent: heading ?? clip.what})]);
+		show(head, card);
+		let done = false;
+		let raf;
+		const finish = () => {
+			if (done) return;
+			done = true;
+			cancelAnimationFrame(raf);
+			video.pause();
+			resolve();
+		};
+		const tick = () => {
+			const p = (video.currentTime - clip.from) / (endAt() - clip.from);
+			bar.firstChild.style.width = `${Math.max(0, Math.min(1, p)) * 100}%`;
+			if (video.currentTime >= endAt() - 0.04 || video.ended) {
+				video.pause();
+				card.dataset.ended = 'true';
+				syncBar();
+				return;
+			}
+			raf = requestAnimationFrame(tick);
+		};
+		const start = () => {
+			startBtn.hidden = true;
+			delete card.dataset.ended;
+			const go = () => {
+				video.currentTime = clip.from;
+				video.play().then(() => { cancelAnimationFrame(raf); tick(); }).catch(() => { startBtn.hidden = false; });
+			};
+			if (video.readyState >= 1) go();
+			else {
+				video.addEventListener('loadedmetadata', go, {once: true});
+				// A phone may not load a new video until asked to play: ask now.
+				video.play().catch(() => {});
+			}
+			// Never stuck: no movement after 3 seconds (blocked, slow network) shows the play button.
+			setTimeout(() => { if (!done && video.paused && card.dataset.ended !== 'true') startBtn.hidden = false; }, 3000);
+		};
+		startBtn.addEventListener('click', start);
+		replay.addEventListener('click', start);
+		next.addEventListener('click', finish);
+		video.onplay = () => { cancelAnimationFrame(raf); tick(); };
+		start();
+	});
+}
+
+// ---------------------------------------------------------------------------
+// Figure
+// ---------------------------------------------------------------------------
+const known = {};
+function figure(spec = {}) {
+	const svg = document.getElementById('tpl-figure').content.firstElementChild.cloneNode(true);
+	for (const k of spec.hl ?? []) svg.querySelector(`[data-k="${k}"]`)?.classList.add('hl');
+	for (const [k, v] of Object.entries(known)) {
+		const t = svg.querySelector(`[data-v="${k}"]`);
+		if (t) t.textContent = v;
+	}
+	// Once the halves are known they replace the whole angle, so the labels never stack.
+	if (known.CAD) svg.querySelector('[data-v="A"]').textContent = '';
+	if (spec.ask) {
+		const t = svg.querySelector(`[data-v="${spec.ask}"]`);
+		t.textContent = '?';
+		t.classList.add('hl-text');
+	}
+	if (spec.tags) {
+		const opp = svg.querySelector('[data-t="opp"]');
+		const adj = svg.querySelector('[data-t="adj"]');
+		if (spec.tagOnCD) { opp.setAttribute('x', 270); opp.setAttribute('y', 212); }
+		else { opp.setAttribute('x', 150); opp.setAttribute('y', 212); }
+		adj.setAttribute('x', 348);
+		adj.setAttribute('y', 130);
+		opp.textContent = spec.tags.opp;
+		adj.textContent = spec.tags.adj;
+	}
+	return el('div', {className: 'figure'}, svg);
+}
+
+// ---------------------------------------------------------------------------
+// One question (main or a scaffold step). Resolves with {firstTry, mistakes, hints, revealed}.
+// ---------------------------------------------------------------------------
+function ask(task, q, {scaffoldLabel, mentorFor, allowScaffold = true, banner, detour = false, rate = false} = {}) {
+	return new Promise((resolve) => {
+		const stat = {firstTry: true, mistakes: 0, hints: 0, revealed: false, attempts: []};
+		const card = el('section', {className: 'card'});
+		const head = [];
+		if (banner) head.push(banner());
+		if (scaffoldLabel) head.push(el('span', {className: 'scaffold-note', textContent: scaffoldLabel}));
+		head.push(el('div', {className: 'eyebrow', textContent: scaffoldLabel || detour ? task.title : `שלב: ${task.title}`}));
+		const h = el('h2', {}, rich(q.q));
+		head.push(h);
+		const body = el('div', {className: 'task-grid'});
+		const col = el('div', {style: 'display:grid;gap:14px;min-width:0'});
+		body.append(col, q.figNode ? q.figNode() : figure(task.figure));
+		// A detour to the basics: an easy exercise, a check question and, when needed, a short lesson.
+		// Only the step itself offers basics practice, not its small breakdown questions.
+		const skill = !detour && !scaffoldLabel && SKILLS[q.skill ?? task.skill];
+		// Once the step is done, its answer controls leave the screen: only "continue" remains.
+		const closeAnswer = () => {
+			for (const x of card.querySelectorAll('.option')) x.disabled = true;
+			const form = card.querySelector('.answer-row');
+			if (form) {
+				form.querySelector('input').readOnly = true;
+				form.querySelector('button').hidden = true;
+			}
+		};
+		const goDetour = async () => {
+			task.detours = (task.detours ?? 0) + 1;
+			stat.detoured = true;
+			renderProgress(`תרגול קצר · אחר כך חוזרים לשלב "${task.title}"`);
+			await runDetour(q.skill ?? task.skill, task);
+			renderProgress();
+			show(card);
+			fbBox.replaceChildren(feedback('info', 'חזרנו לתרגיל. עכשיו, עם מה שתרגלנו, נסו שוב.'));
+			refreshHelp();
+		};
+		if (q.notebook) {
+			const nb = el('p', {className: 'notebook'});
+			nb.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 8h6M9 12h6M9 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+			nb.append('פתרו במחברת, ואז כתבו כאן את התוצאה.');
+			col.append(nb);
+		}
+		const fbBox = el('div', {'aria-live': 'polite', style: 'display:grid;gap:10px'});
+		const hintsBox = el('div', {className: 'hints'});
+		const hints = q.hints ?? [];
+		let shown = 0;
+		let finished = false;
+
+		// One help button. Each press gives the next, bigger help: hints, a breakdown into small
+		// steps, practice of the basic skill, the mentor, and last the answer with its reason.
+		// The student never has to choose between kinds of help.
+		const mentorBox = mentorFor ? mentor(task, q, stat) : null;
+		let mentorReady = false;
+		const ladder = () => {
+			const steps = [];
+			if (shown < hints.length) steps.push('hint');
+			if (allowScaffold && q.scaffold && !stat.scaffolded) steps.push('scaffold');
+			if (skill && (task.detours ?? 0) < 2 && !stat.detoured) steps.push('basics');
+			if (mentorBox && mentorReady && mentorBox.hidden) steps.push('mentor');
+			steps.push('answer');
+			return steps;
+		};
+		const HELP = {
+			hint: () => (shown === 0 ? 'עזרה: רמז' : 'עזרה: עוד רמז'),
+			scaffold: () => 'עזרה: נפרק לשלבים קטנים',
+			basics: () => `עזרה: נתרגל את ${skill.name}`,
+			mentor: () => 'עזרה: לשאול את המנטור',
+			answer: () => (clipKey ? 'עזרה: לראות בסרטון איך פותרים' : 'עזרה: להראות את התשובה'),
+		};
+		const helpBtn = el('button', {type: 'button', className: 'help-btn'});
+		const refreshHelp = () => {
+			helpBtn.hidden = finished;
+			helpBtn.textContent = HELP[ladder().at(0)]();
+			helpBtn.classList.toggle('strong', stat.mistakes >= 3);
+			// Never two main buttons: when help leads, "check" steps back.
+			card.querySelector('.answer-row .btn')?.classList.toggle('ghost', stat.mistakes >= 3);
+		};
+		const showHint = () => {
+			hintsBox.append(el('div', {className: 'hint'}, [el('b', {textContent: `רמז ${shown + 1}: `}), rich(hints.at(shown))]));
+			shown++;
+			stat.hints++;
+			stat.firstTry = false;
+		};
+		// The way to the answer is always explained on video: the clip that solves this question.
+		const clipKey = q.clip ?? (q === task ? task.explain : undefined) ?? SKILLS[q.skill ?? task.skill]?.clip;
+		const reveal = async () => {
+			if (finished) return;
+			finished = true;
+			stat.revealed = true;
+			closeAnswer();
+			refreshHelp();
+			if (clipKey) {
+				// Show what happens next, then play the solution and move on: no retyping needed.
+				fbBox.replaceChildren(feedback('info', 'זה בסדר! עכשיו נראה בסרטון קצר איך פותרים את זה, ואז נמשיך.'));
+				await new Promise((r) => setTimeout(r, 1600));
+				stat.videoExplained = true;
+				await playClip(clipKey, {heading: 'בואו נראה איך פותרים את זה'});
+				resolve(stat);
+				return;
+			}
+			fbBox.replaceChildren(feedback('reveal', `התשובה: ${q.answerText ?? ''}`));
+			const next = el('button', {type: 'button', className: 'btn', textContent: 'הבנתי, להמשך'});
+			fbBox.append(next);
+			next.addEventListener('click', () => resolve(stat), {once: true});
+		};
+		helpBtn.addEventListener('click', async () => {
+			const step = ladder().at(0);
+			if (step === 'hint') showHint();
+			else if (step === 'scaffold') {
+				stat.scaffolded = true;
+				stat.firstTry = false;
+				await runScaffold(task, q);
+				show(card);
+				fbBox.replaceChildren(feedback('info', 'עכשיו, עם מה שמצאנו, נסו שוב את השאלה.'));
+			} else if (step === 'basics') await goDetour();
+			else if (step === 'mentor') {
+				mentorBox.hidden = false;
+				mentorBox.querySelector('textarea')?.focus();
+			} else reveal();
+			refreshHelp();
+		});
+		if (mentorBox) getSample().then((s) => { mentorReady = !!s && !mentorOff; refreshHelp(); });
+
+		const succeed = () => {
+			if (finished) return;
+			finished = true;
+			closeAnswer();
+			const good = q.good ?? 'נכון!';
+			fbBox.replaceChildren(feedback('good', good));
+			if (rate) {
+				// "How was it?" right on the step: easy raises the level, hard lowers it.
+				const row = el('div', {className: 'rate-inline', role: 'group'});
+				row.setAttribute('aria-label', 'איך היה השלב?');
+				row.append(el('span', {textContent: 'איך היה? (לא חובה)'}));
+				for (const [label, v] of [['קל', 'easy'], ['בינוני', 'medium'], ['קשה', 'hard']]) {
+					const b = el('button', {type: 'button', className: 'chip-btn', textContent: label});
+					b.setAttribute('aria-pressed', 'false');
+					b.addEventListener('click', () => {
+						stat.rating = v;
+						for (const o of row.querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b));
+					});
+					row.append(b);
+				}
+				fbBox.append(row);
+			}
+			const next = el('button', {type: 'button', className: 'btn', textContent: 'להמשך'});
+			fbBox.append(next);
+			refreshHelp();
+			next.focus();
+			next.addEventListener('click', () => resolve(stat), {once: true});
+		};
+		const fail = (text, value) => {
+			stat.firstTry = false;
+			stat.mistakes++;
+			stat.attempts.push(value);
+			fbBox.replaceChildren(feedback('bad', text));
+			// Second mistake: the next hint appears by itself. Third (or no wrong option left to
+			// try): the student clearly doesn't know yet, so the video explains the way and we go on.
+			if (stat.mistakes === 2 && shown < hints.length) showHint();
+			const optionsLeft = q.type === 'mc' ? card.querySelectorAll('.option:not(:disabled)').length : Infinity;
+			if (stat.mistakes >= 3 || optionsLeft <= 1) {
+				reveal();
+				return;
+			}
+			refreshHelp();
+		};
+
+		if (q.type === 'mc') {
+			const list = el('div', {className: 'options', role: 'group'});
+			list.setAttribute('aria-label', 'אפשרויות');
+			q.options.forEach((o, i) => {
+				const b = el('button', {type: 'button', className: 'option'}, [el('span', {className: 'key', textContent: 'אבגד'[i]}), el('span', {}, rich(o.t))]);
+				b.addEventListener('click', () => {
+					if (finished) return;
+					if (o.ok) {
+						b.classList.add('right');
+						b.setAttribute('aria-label', `${plain(o.t)}: נכון`);
+						for (const other of list.children) other.disabled = true;
+						succeed();
+					} else {
+						b.classList.add('wrong');
+						b.disabled = true;
+						b.setAttribute('aria-label', `${plain(o.t)}: לא נכון`);
+						fail(o.fb ?? 'לא בדיוק. נסו שוב.', plain(o.t));
+					}
+				});
+				list.append(b);
+			});
+			col.append(list);
+		} else {
+			const form = el('form', {className: 'answer-row'});
+			const input = el('input', {type: 'text', inputMode: 'decimal', autocomplete: 'off', id: `ans-${task.id}-${Math.random().toString(36).slice(2, 7)}`});
+			input.setAttribute('aria-label', 'התשובה שלכם');
+			const check = el('button', {type: 'submit', className: 'btn', textContent: 'בדיקה'});
+			form.append(input);
+			if (q.unit) form.append(el('span', {className: 'unit', textContent: q.unit}));
+			form.append(check);
+			form.addEventListener('submit', (e) => {
+				e.preventDefault();
+				if (finished) return;
+				const v = parseNum(input.value);
+				if (Number.isNaN(v)) {
+					fbBox.replaceChildren(feedback('info', 'כתבו מספר, למשל [[56]] או [[0.5]].'));
+					return;
+				}
+				if (Math.abs(v - q.answer) <= q.tol) {
+					input.readOnly = true;
+					succeed();
+					return;
+				}
+				const known = (q.wrong ?? []).find((w) => Math.abs(v - w.v) <= (w.tol ?? 0.01));
+				fail(known ? known.fb : (q.generic ?? 'לא בדיוק. נסו שוב.'), input.value);
+				input.select();
+			});
+			col.append(form);
+			setTimeout(() => input.focus({preventScroll: true}), 50);
+		}
+		col.append(fbBox, hintsBox, helpBtn);
+		if (mentorBox) col.append(mentorBox);
+		refreshHelp();
+		card.append(...head, body);
+		show(card);
+	});
+}
+
+async function runScaffold(task, q) {
+	const steps = q.scaffold ?? [];
+	for (let i = 0; i < steps.length; i++) {
+		await ask(task, steps[i], {scaffoldLabel: `שלב קטן ${i + 1} מתוך ${steps.length}`, allowScaffold: false});
+	}
+}
+
+// ---------------------------------------------------------------------------
+// Skills: the basics each step rests on, named as in the 10th-grade 4-unit program
+// (teaching recommendations 2025-26) and the middle-school topics it builds on.
+// Each skill has check questions, an easy exercise generated with fresh numbers
+// (the answer is computed here, so every variant is correct), and a short lesson.
+// ---------------------------------------------------------------------------
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = (arr) => arr.at(rnd(0, arr.length - 1));
+const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((p) => p[1]);
+const tanDeg = (d) => Math.tan(d * Math.PI / 180);
+const round = (x, n) => Math.round(x * 10 ** n) / 10 ** n;
+
+// Figures for the detour, drawn in the same style as the lesson figure.
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}, text) => {
+	const n = document.createElementNS(NS, tag);
+	for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+	if (text != null) n.textContent = text;
+	return n;
+};
+// Geometry helpers: every arc and angle label is computed from the vertices, so the
+// drawing always shows the angle the text names, and labels sit inside their angle.
+const dir = (from, to) => Math.atan2(to.y - from.y, to.x - from.x);
+const turn = (a1, a2) => {
+	let d = a2 - a1;
+	while (d > Math.PI) d -= 2 * Math.PI;
+	while (d < -Math.PI) d += 2 * Math.PI;
+	return d;
+};
+const at = (V, a, r) => ({x: V.x + r * Math.cos(a), y: V.y + r * Math.sin(a)});
+const f1 = (n) => n.toFixed(1);
+function arcPath(V, A, B, r) {
+	const a1 = dir(V, A), d = turn(a1, dir(V, B));
+	const s = at(V, a1, r), e = at(V, a1 + d, r);
+	return `M${f1(s.x)},${f1(s.y)} A${r},${r} 0 0 ${d > 0 ? 1 : 0} ${f1(e.x)},${f1(e.y)}`;
+}
+// Far enough from the vertex that a short label (about 30 wide) fits between the rays.
+function angleLabelPos(V, A, B, minR = 34) {
+	const a1 = dir(V, A), d = turn(a1, dir(V, B));
+	const r = Math.min(95, Math.max(minR, 20 / Math.sin(Math.abs(d) / 2)));
+	const p = at(V, a1 + d / 2, r);
+	return {x: p.x, y: p.y + 5};
+}
+const label = (svg, cls, p, text) => svg.append(svgEl('text', {class: cls, x: f1(p.x), y: f1(p.y), 'text-anchor': 'middle'}, text));
+// A small tick across a segment's middle: equal ticks mean equal parts.
+function tick(svg, V, A, r) {
+	const a = dir(V, A), m = at(V, a, r);
+	const p1 = at(m, a, 6), p2 = at(m, a, -6);
+	svg.append(svgEl('line', {class: 'arc hl', x1: f1(p1.x), y1: f1(p1.y), x2: f1(p2.x), y2: f1(p2.y)}));
+}
+
+// Right triangle drawn with its real acute angle: P bottom-left (the angle), R bottom-right
+// (right angle), Q top. `angle` is the size in degrees; `angleText` is what is written in it.
+function rightTriFig({names = ['P', 'Q', 'R'], hl = [], tags = {}, angle = 34, angleText = ''} = {}) {
+	const [p, q, r] = names;
+	let L = 280, H = L * tanDeg(angle);
+	if (H > 175) { L *= 175 / H; H = 175; }
+	const x0 = (390 - L) / 2 - 8, y0 = 218;
+	const P = {x: x0, y: y0}, R = {x: x0 + L, y: y0}, Q = {x: x0 + L, y: y0 - H};
+	const svg = svgEl('svg', {viewBox: '0 0 390 250', role: 'img', 'aria-label': `משולש ישר-זווית ${p}${q}${r}, הזווית הישרה ב-${r}${angleText ? `, הזווית ב-${p} היא ${angleText}` : ''}`});
+	svg.append(svgEl('polygon', {class: 'fig-tri', points: `${f1(P.x)},${f1(P.y)} ${f1(R.x)},${f1(R.y)} ${f1(Q.x)},${f1(Q.y)}`}));
+	const seg = (k, A, B) => svg.append(svgEl('line', {class: `seg${hl.includes(k) ? ' hl' : ''}`, x1: f1(A.x), y1: f1(A.y), x2: f1(B.x), y2: f1(B.y)}));
+	seg('adj', P, R);
+	seg('opp', R, Q);
+	seg('hyp', P, Q);
+	svg.append(svgEl('path', {class: 'seg thin', d: `M${f1(R.x - 14)},${f1(R.y)} L${f1(R.x - 14)},${f1(R.y - 14)} L${f1(R.x)},${f1(R.y - 14)}`}));
+	svg.append(svgEl('path', {class: `arc${hl.includes('ang') ? ' hl' : ''}`, d: arcPath(P, R, Q, 40)}));
+	label(svg, 'fig-label', {x: P.x - 14, y: P.y + 20}, p);
+	label(svg, 'fig-label', {x: Q.x + 16, y: Q.y + 6}, q);
+	label(svg, 'fig-label', {x: R.x + 14, y: R.y + 20}, r);
+	if (angleText) label(svg, 'fig-val hl-text', angleLabelPos(P, R, Q, 52), angleText);
+	if (tags.adj) label(svg, 'fig-tag', {x: (P.x + R.x) / 2, y: P.y + 24}, tags.adj);
+	if (tags.opp) svg.append(svgEl('text', {class: 'fig-tag', x: f1(R.x + 10), y: f1((R.y + Q.y) / 2 + 5), 'text-anchor': 'start'}, tags.opp));
+	if (tags.hyp) {
+		const len = Math.hypot(L, H), m = {x: (P.x + Q.x) / 2 - (H / len) * 18, y: (P.y + Q.y) / 2 - (L / len) * 18 + 5};
+		label(svg, 'fig-tag', m, tags.hyp);
+	}
+	return el('div', {className: 'figure'}, svg);
+}
+
+// Any triangle built from its two base angles (degrees): top vertex, left and right.
+// `show` holds the words written in each angle; `bisector` draws the bisector from the top,
+// with its foot found by the angle bisector theorem and equal marks on the two halves.
+function triFig({names = ['K', 'L', 'M'], left = 60, right = 60, show = {}, bisector = false, halves = [], caption = ''} = {}) {
+	const [a, b, c] = names;
+	let L = 300;
+	const tl = tanDeg(left), tr = tanDeg(right);
+	let d = (L * tr) / (tl + tr), h = d * tl;
+	if (h > 165) { const s = 165 / h; L *= s; d *= s; h = 165; }
+	const x0 = (390 - L) / 2, y0 = caption ? 196 : 212;
+	const B = {x: x0, y: y0}, C = {x: x0 + L, y: y0}, A = {x: x0 + d, y: y0 - h};
+	const svg = svgEl('svg', {viewBox: `0 0 390 ${caption ? 250 : 240}`, role: 'img', 'aria-label': `משולש ${a}${b}${c}${caption ? `, ${caption}` : ''}`});
+	const pts = `${f1(A.x)},${f1(A.y)} ${f1(B.x)},${f1(B.y)} ${f1(C.x)},${f1(C.y)}`;
+	svg.append(svgEl('polygon', {class: 'fig-tri', points: pts}));
+	svg.append(svgEl('polygon', {class: 'seg', points: pts}));
+	if (show.left) {
+		svg.append(svgEl('path', {class: 'arc', d: arcPath(B, C, A, 28)}));
+		label(svg, 'fig-val', angleLabelPos(B, C, A, 50), show.left);
+	}
+	if (show.right) {
+		svg.append(svgEl('path', {class: 'arc', d: arcPath(C, B, A, 28)}));
+		label(svg, 'fig-val', angleLabelPos(C, B, A, 50), show.right);
+	}
+	if (bisector) {
+		const ab = Math.hypot(A.x - B.x, A.y - B.y), ac = Math.hypot(A.x - C.x, A.y - C.y);
+		const S = {x: B.x + (L * ab) / (ab + ac), y: y0};
+		svg.append(svgEl('line', {class: 'seg hl', x1: f1(A.x), y1: f1(A.y), x2: f1(S.x), y2: f1(S.y)}));
+		label(svg, 'fig-label', {x: S.x, y: S.y + 22}, 'S');
+		// The two halves: equal arcs, each with its own label.
+		svg.append(svgEl('path', {class: 'arc hl', d: arcPath(A, B, S, 40)}));
+		svg.append(svgEl('path', {class: 'arc hl', d: arcPath(A, S, C, 40)}));
+		tick(svg, A, at(A, (dir(A, B) + dir(A, S)) / 2, 1), 40);
+		tick(svg, A, at(A, (dir(A, S) + dir(A, C)) / 2, 1), 40);
+		if (halves.at(0)) label(svg, 'fig-val', angleLabelPos(A, B, S, 56), halves.at(0));
+		if (halves.at(1)) label(svg, 'fig-val', angleLabelPos(A, S, C, 56), halves.at(1));
+	} else if (show.top) {
+		svg.append(svgEl('path', {class: 'arc', d: arcPath(A, B, C, 26)}));
+		label(svg, 'fig-val', angleLabelPos(A, B, C, 46), show.top);
+	}
+	label(svg, 'fig-label', {x: A.x, y: A.y - 10}, a);
+	label(svg, 'fig-label', {x: B.x - 14, y: B.y + 20}, b);
+	label(svg, 'fig-label', {x: C.x + 14, y: C.y + 20}, c);
+	if (caption) label(svg, 'fig-val', {x: 195, y: 242}, caption);
+	return el('div', {className: 'figure'}, svg);
+}
+function lineFig(bc, cd) {
+	const svg = svgEl('svg', {viewBox: '0 0 390 120', role: 'img', 'aria-label': `קטע BC באורך ${bc}, והנקודה D עליו כך ש-CD = ${cd}`});
+	const xd = 40 + (310 * (bc - cd)) / bc;
+	svg.append(svgEl('line', {class: 'seg', x1: 40, y1: 60, x2: 350, y2: 60}));
+	svg.append(svgEl('line', {class: 'seg hl', x1: 40, y1: 60, x2: f1(xd), y2: 60}));
+	for (const [x, t] of [[40, 'B'], [xd, 'D'], [350, 'C']]) {
+		svg.append(svgEl('circle', {cx: f1(x), cy: 60, r: 4, class: 'fig-dot'}));
+		label(svg, 'fig-label', {x, y: 42}, t);
+	}
+	label(svg, 'fig-val', {x: (xd + 350) / 2, y: 84}, `CD = ${cd}`);
+	label(svg, 'fig-val', {x: (40 + xd) / 2, y: 84}, 'BD = ?');
+	label(svg, 'fig-val', {x: 195, y: 112}, `BC = ${bc}`);
+	return el('div', {className: 'figure'}, svg);
+}
+
+const SKILLS = {
+	angleSum: {
+		clip: 'skill-angleSum', name: 'סכום הזוויות במשולש', where: 'חט"ב: משולשים (חזרה בכיתה י\')',
+		probes: [
+			{q: 'מה סכום הזוויות בכל משולש?', type: 'mc', options: [{t: '[[180°]]', ok: true}, {t: '[[360°]]', fb: '[[360°]] הוא סכום הזוויות במרובע.'}, {t: '[[90°]]', fb: '[[90°]] היא רק זווית ישרה אחת.'}]},
+			{q: 'במשולש יש זווית ישרה. מה סכום שתי הזוויות האחרות?', type: 'mc', options: [{t: '[[180°]]', fb: '[[180°]] הוא סכום כל שלוש הזוויות, כולל הישרה.'}, {t: '[[90°]]', ok: true}, {t: '[[45°]]', fb: 'כל אחת יכולה להיות [[45°]], אבל אנחנו שואלים על הסכום שלהן.'}]},
+		],
+		easy() {
+			const a = rnd(35, 85), b = rnd(25, 165 - a - 10);
+			return {q: `במשולש [[KLM]] נתון [[∡K = ${a}°]] ו-[[∡L = ${b}°]]. כמה מעלות היא [[∡M]]?`, type: 'num', unit: '°', answer: 180 - a - b, tol: 0.01,
+				wrong: [{v: a + b, fb: 'זה הסכום של שתי הזוויות הנתונות. כמה חסר עד [[180°]]?'}, {v: 360 - a - b, fb: 'סכום הזוויות במשולש הוא [[180°]], לא [[360°]].'}],
+				generic: 'בדקו שוב: סכום הזוויות במשולש הוא [[180°]].', hints: ['סכום הזוויות במשולש הוא [[180°]].', `חשבו [[180 − ${a} − ${b}]].`],
+				good: `נכון! [[∡M = 180° − ${a}° − ${b}° = ${180 - a - b}°]].`, answerText: `[[${180 - a - b}°]]`,
+				figNode: () => triFig({left: b, right: 180 - a - b, show: {top: `${a}°`, left: `${b}°`, right: '?'}})};
+		},
+		lesson: [
+			{h: 'בכל משולש: 180°', t: 'בכל משולש, מכל צורה וגודל, סכום שלוש הזוויות הוא [[180°]].', fig: () => triFig({names: ['A', 'B', 'C'], left: 60, right: 70, show: {top: '50°', left: '60°', right: '70°'}})},
+			{h: 'דוגמה', t: 'אם [[∡A = 50°]] ו-[[∡B = 60°]], אז [[∡C = 180° − 50° − 60° = 70°]].'},
+			{h: 'במשולש ישר-זווית', t: 'זווית אחת היא [[90°]], ולכן שתי האחרות יחד הן [[90°]]. בתרגיל שלנו: [[180° − 90° − 34° = 56°]].', fig: () => rightTriFig({names: ['B', 'A', 'C'], hl: ['ang'], angle: 34, angleText: '34°'})},
+			{h: 'הטעות הנפוצה', t: 'לשכוח את הזווית הישרה, או לחשב כאילו הסכום הוא [[360°]]. [[360°]] הוא סכום הזוויות במרובע.'},
+		],
+	},
+	bisector: {
+		clip: 'skill-bisector', name: 'חוצה זווית', where: 'חט"ב: קווים במשולש. משפט חוצה הזווית נלמד בכיתה י\'',
+		probes: [
+			{q: 'חוצה זווית הוא קטע ש...', type: 'mc', options: [{t: 'מחלק את הזווית לשתי זוויות שוות', ok: true}, {t: 'מחלק את הצלע שמולו לשני חלקים שווים', fb: 'זה תיכון.'}, {t: 'מאונך לצלע שמולו', fb: 'זה גובה.'}]},
+			{q: '[[∡A = 70°]] ו-[[AD]] חוצה אותה. כמה זה [[∡BAD]]?', type: 'mc', options: [{t: '[[70°]]', fb: 'זו כל הזווית. חוצה זווית מחלק אותה לשניים.'}, {t: '[[35°]]', ok: true}, {t: '[[140°]]', fb: 'חוצה זווית מחלק, לא מכפיל.'}]},
+		],
+		easy() {
+			const x = 2 * rnd(20, 70);
+			return {q: `הקטע [[KS]] חוצה את זווית [[LKM]], שגודלה [[${x}°]]. כמה מעלות היא [[∡LKS]]?`, type: 'num', unit: '°', answer: x / 2, tol: 0.01,
+				wrong: [{v: x, fb: 'זו כל הזווית. [[KS]] מחלק אותה לשתי זוויות שוות.'}, {v: 2 * x, fb: 'חוצה זווית מחלק את הזווית, לא מכפיל אותה.'}],
+				generic: 'חוצה זווית מחלק את הזווית לשתי זוויות שוות.', hints: [`חשבו [[${x} ÷ 2]].`],
+				good: `נכון! [[∡LKS = ${x}° ÷ 2 = ${x / 2}°]].`, answerText: `[[${x / 2}°]]`,
+				figNode: () => triFig({left: (180 - x) / 2 - 6, right: (180 - x) / 2 + 6, bisector: true, halves: ['?', ''], caption: `∡LKM = ${x}°`})};
+		},
+		lesson: [
+			{h: 'מה זה חוצה זווית', t: 'חוצה זווית הוא קטע שיוצא מקודקוד ומחלק את הזווית שבו לשתי זוויות שוות.', fig: () => triFig({names: ['A', 'B', 'C'], left: 62, right: 62, bisector: true, halves: ['28°', '28°'], caption: '∡A = 56°'})},
+			{h: 'כל חלק הוא חצי', t: 'אם הזווית היא [[56°]], כל אחת משתי הזוויות החדשות היא [[56° ÷ 2 = 28°]].'},
+			{h: 'לא להתבלבל', t: 'תיכון מחלק את הצלע שמולו לשני חלקים שווים. גובה מאונך לצלע שמולו. חוצה זווית מחלק את הזווית.'},
+		],
+	},
+	oppAdj: {
+		clip: 'skill-oppAdj', name: 'ניצב מול וניצב ליד', where: 'כיתה י\' 4 יח"ל: טריגונומטריה במשולש ישר-זווית',
+		probes: [
+			{q: 'במשולש ישר-זווית, היתר הוא הצלע ש...', type: 'mc', options: [{t: 'מול הזווית הישרה', ok: true}, {t: 'ליד הזווית החדה', fb: 'גם ניצב יכול להיות ליד הזווית החדה. היתר מוגדר לפי הזווית הישרה.'}, {t: 'הקצרה ביותר', fb: 'היתר הוא דווקא הצלע הארוכה ביותר.'}]},
+			{q: 'הניצב שמול זווית חדה הוא הצלע ש...', type: 'mc', options: [{t: 'יוצאת מהזווית', fb: 'הצלע שיוצאת מהזווית (ואינה היתר) היא הניצב שלידה.'}, {t: 'לא נוגעת בזווית', ok: true}, {t: 'מול הזווית הישרה', fb: 'זה היתר.'}]},
+		],
+		easy() {
+			const [p, q, r] = pick([['P', 'Q', 'R'], ['K', 'L', 'M'], ['E', 'F', 'G']]);
+			const kind = pick(['opp', 'adj']);
+			const options = shuffle([
+				{t: `[[${q}${r}]]`, ok: kind === 'opp', fb: kind === 'adj' ? `[[${q}${r}]] לא נוגעת בזווית [[${p}]], ולכן היא הניצב שמולה.` : undefined},
+				{t: `[[${p}${r}]]`, ok: kind === 'adj', fb: kind === 'opp' ? `[[${p}${r}]] יוצאת מזווית [[${p}]], ולכן היא הניצב שלידה.` : undefined},
+				{t: `[[${p}${q}]]`, fb: `[[${p}${q}]] מול הזווית הישרה, ולכן היא היתר.`},
+			]);
+			return {q: `במשולש [[${p}${q}${r}]] הזווית הישרה היא [[${r}]]. איזו צלע היא הניצב ${kind === 'opp' ? 'שמול' : 'שליד'} זווית [[${p}]]?`, type: 'mc', options,
+				hints: [`היתר הוא הצלע שמול הזווית הישרה [[${r}]].`, kind === 'opp' ? `הניצב שמול [[${p}]] לא נוגע בקודקוד [[${p}]].` : `הניצב שליד [[${p}]] יוצא מהקודקוד [[${p}]].`],
+				good: 'נכון!', answerText: kind === 'opp' ? `[[${q}${r}]]` : `[[${p}${r}]]`,
+				figNode: () => rightTriFig({names: [p, q, r], hl: ['ang'], angle: rnd(28, 50)})};
+		},
+		lesson: [
+			{h: 'היתר', t: 'במשולש ישר-זווית, היתר הוא הצלע שמול הזווית הישרה. הוא תמיד הצלע הארוכה ביותר.', fig: () => rightTriFig({hl: ['hyp'], tags: {hyp: 'יתר'}})},
+			{h: 'מתחילים מהזווית', t: 'בוחרים זווית חדה, למשל [[P]]. הניצב שיוצא ממנה הוא הניצב שליד, והניצב שלא נוגע בה הוא הניצב שמול.', fig: () => rightTriFig({hl: ['ang', 'opp', 'adj'], tags: {opp: 'מול', adj: 'ליד'}})},
+			{h: 'זה תלוי בזווית', t: 'אם עוברים לזווית [[Q]], התפקידים מתחלפים: מה שהיה "מול" הופך ל"ליד". לכן תמיד שואלים קודם: מול או ליד איזו זווית?'},
+		],
+	},
+	tan: {
+		clip: 'skill-tan', name: 'טנגנס של זווית חדה', where: 'כיתה י\' 4 יח"ל: טריגונומטריה במשולש ישר-זווית',
+		probes: [
+			{q: '[[tan α]] שווה ל...', type: 'mc', options: [{t: 'הניצב שמול [[α]] חלקי הניצב שליד [[α]]', ok: true}, {t: 'הניצב שליד [[α]] חלקי הניצב שמול [[α]]', fb: 'הפוך: מול חלקי ליד.'}, {t: 'הניצב שמול [[α]] חלקי היתר', fb: 'זה סינוס.'}]},
+			{q: 'הניצב שמול [[α]] הוא 6 והניצב שליד [[α]] הוא 8. כמה זה [[tan α]]?', type: 'mc', options: [{t: '[[0.75]]', ok: true}, {t: '[[1.33]]', fb: 'חילקתם ליד במול. טנגנס הוא מול חלקי ליד.'}, {t: '[[0.6]]', fb: 'זה מול חלקי יתר (סינוס).'}]},
+		],
+		easy() {
+			const deg = pick([25, 30, 35, 40, 50, 55, 60]), adj = rnd(4, 12), opp = adj * tanDeg(deg);
+			return {q: `במשולש ישר-זווית, הזווית החדה היא [[${deg}°]] והניצב שלידה הוא [[${adj}]]. כמה הניצב שמולה? (שתי ספרות אחרי הנקודה)`, type: 'num', notebook: true, answer: opp, tol: 0.015,
+				wrong: [{v: adj * Math.tan(deg), tol: 0.05, fb: 'נראה שהמחשבון מכוון לרדיאנים. העבירו אותו למעלות ([[DEG]]).'}, {v: adj / tanDeg(deg), tol: 0.02, fb: 'חילקתם בטנגנס. הניצב שמול = הניצב שליד כפול הטנגנס.'}],
+				generic: `[[tan ${deg}°]] שווה לניצב שמול חלקי [[${adj}]], ולכן הניצב שמול = [[${adj} · tan ${deg}°]].`, hints: [`[[tan ${deg}°]] = הניצב שמול חלקי הניצב שליד.`, `חשבו [[${adj} · tan ${deg}°]] במחשבון (על מעלות).`],
+				good: `נכון! [[${adj} · tan ${deg}° ≈ ${round(opp, 2)}]].`, answerText: `[[${round(opp, 2)}]]`,
+				figNode: () => rightTriFig({hl: ['ang', 'opp', 'adj'], tags: {adj: String(adj), opp: '?'}, angle: deg, angleText: `${deg}°`})};
+		},
+		lesson: [
+			{h: 'ההגדרה', t: 'בזווית חדה [[α]] של משולש ישר-זווית, [[tan α]] שווה לניצב שמול [[α]] חלקי הניצב שליד [[α]].', fig: () => rightTriFig({hl: ['ang', 'opp', 'adj'], tags: {opp: 'מול', adj: 'ליד'}, angleText: 'α'})},
+			{h: 'מוצאים צלע', t: 'אם יודעים את הזווית ואת הניצב שלידה, הניצב שמול שווה לניצב שליד כפול [[tan α]]. למשל, אם הניצב שליד הוא 10 והזווית [[30°]]: [[10 · tan 30° ≈ 5.77]].'},
+			{h: 'מתי טנגנס?', t: 'כשהשאלה מקשרת בין שני הניצבים, בלי היתר. אם מופיע היתר, צריך סינוס או קוסינוס.'},
+			{h: 'בדיקת מחשבון', t: 'לפני שמחשבים, בדקו ש-[[tan 45° = 1]]. אם לא יצא 1, המחשבון על רדיאנים.'},
+		],
+	},
+	isolate: {
+		clip: 'skill-isolate', name: 'בידוד משתנה', where: 'חט"ב: אלגברה, משוואות',
+		probes: [{q: 'אם [[x / 4 = 3]], כמה זה [[x]]?', type: 'mc', options: [{t: '[[12]]', ok: true}, {t: '[[0.75]]', fb: 'חילקתם את 3 ב-4. צריך לכפול את שני האגפים ב-4.'}, {t: '[[7]]', fb: 'חיברתם. צריך לכפול את שני האגפים ב-4.'}]}],
+		easy() {
+			const b = rnd(3, 9), c = rnd(2, 9);
+			return {q: `אם [[x / ${b} = ${c}]], כמה זה [[x]]?`, type: 'num', answer: b * c, tol: 0.01,
+				wrong: [{v: c / b, tol: 0.01, fb: `צריך לכפול את שני האגפים ב-${b}, לא לחלק.`}, {v: b + c, fb: `כופלים ב-${b}, לא מחברים.`}],
+				generic: `הכפילו את שני האגפים ב-${b}.`, hints: [`הכפילו את שני האגפים ב-${b}.`],
+				good: `נכון! [[x = ${b} · ${c} = ${b * c}]].`, answerText: `[[${b * c}]]`, figNode: () => figure({})};
+		},
+		lesson: [
+			{h: 'מבודדים בכפל', t: 'כשהמשתנה מחולק במספר, מכפילים את שני האגפים באותו מספר: [[x / 5 = 3 ⇒ x = 15]].'},
+			{h: 'בתרגיל שלנו', t: '[[tan 56° = BC / AC]]. מכפילים את שני האגפים ב-[[AC]] ומקבלים [[BC = AC · tan 56°]].'},
+		],
+	},
+	segments: {
+		clip: 'skill-segments', name: 'חיבור וחיסור קטעים', where: 'חט"ב: גאומטריה',
+		probes: [{q: 'הנקודה [[D]] נמצאת על הקטע [[BC]]. איזה שוויון נכון תמיד?', type: 'mc', options: [{t: '[[BD = BC + DC]]', fb: '[[BC]] הוא הקטע כולו, ו-[[BD]] רק חלק ממנו.'}, {t: '[[BC = BD + DC]]', ok: true}, {t: '[[BC = BD − DC]]', fb: 'החלקים מצטרפים לשלם, אז מחברים.'}]}],
+		easy() {
+			const bc = rnd(10, 20), cd = rnd(3, bc - 3);
+			return {q: `הנקודה [[D]] על הקטע [[BC]]. [[BC = ${bc}]] ו-[[CD = ${cd}]]. כמה זה [[BD]]?`, type: 'num', answer: bc - cd, tol: 0.01,
+				wrong: [{v: bc + cd, fb: '[[BD]] הוא רק חלק מ-[[BC]], אז הוא קצר ממנו.'}],
+				generic: '[[BD = BC − CD]].', hints: ['[[BC = BD + DC]], ולכן [[BD = BC − CD]].'],
+				good: `נכון! [[BD = ${bc} − ${cd} = ${bc - cd}]].`, answerText: `[[${bc - cd}]]`, figNode: () => lineFig(bc, cd)};
+		},
+		lesson: [{h: 'חלקים של קטע', t: 'אם [[D]] על [[BC]], אז [[BC = BD + DC]]. כדי למצוא חלק אחד, מחסרים את החלק השני מהשלם: [[BD = BC − DC]].', fig: () => lineFig(12, 5)}],
+	},
+	factor: {
+		clip: 'skill-factor', name: 'הוצאת גורם משותף', where: 'חט"ב: אלגברה',
+		probes: [{q: '[[3a − 3b = ?]]', type: 'mc', options: [{t: '[[3(a − b)]]', ok: true}, {t: '[[3a − b]]', fb: 'הגורם 3 נמצא בשני האיברים, ולכן הוא יוצא משניהם.'}, {t: '[[3(a + b)]]', fb: 'הסימן בסוגריים נשאר מינוס.'}]}],
+		easy() {
+			const k = rnd(2, 9), [u, v] = pick([['p', 'q'], ['m', 'n'], ['x', 'y']]);
+			return {q: `הוציאו גורם משותף: [[${k}${u} − ${k}${v} = ?]]`, type: 'mc',
+				options: shuffle([{t: `[[${k}(${u} − ${v})]]`, ok: true}, {t: `[[${k}${u} − ${v}]]`, fb: `[[${k}]] נמצא בשני האיברים.`}, {t: `[[${k}(${u} + ${v})]]`, fb: 'הסימן בסוגריים נשאר מינוס.'}]),
+				hints: [`מה משותף ל-[[${k}${u}]] ול-[[${k}${v}]]?`], good: 'נכון!', answerText: `[[${k}(${u} − ${v})]]`, figNode: () => figure({})};
+		},
+		lesson: [
+			{h: 'גורם משותף', t: 'כשמספר או ביטוי מופיע בכל האיברים, מוציאים אותו לפני סוגריים: [[5p − 5q = 5(p − q)]].'},
+			{h: 'בתרגיל שלנו', t: '[[AC · tan 56° − AC · tan 28° = AC · (tan 56° − tan 28°)]]. כשמחלקים ב-[[AC]], הוא מתבטל.'},
+		],
+	},
+	calcDeg: {
+		clip: 'skill-calcDeg', name: 'חישוב טנגנס במחשבון', where: 'כיתה י\' 4 יח"ל: טריגונומטריה',
+		probes: [{q: 'לפני שמחשבים [[tan 40°]], על מה צריך לכוון את המחשבון?', type: 'mc', options: [{t: 'מעלות ([[DEG]])', ok: true}, {t: 'רדיאנים ([[RAD]])', fb: 'הזוויות בתרגיל במעלות, אז המחשבון צריך להיות על [[DEG]].'}, {t: 'זה לא משנה', fb: 'זה משנה מאוד: ברדיאנים מקבלים תוצאה אחרת לגמרי.'}]}],
+		easy() {
+			const d = pick([20, 35, 40, 50, 65, 70]);
+			return {q: `חשבו במחשבון: [[tan ${d}° ≈ ?]] (ארבע ספרות אחרי הנקודה)`, type: 'num', notebook: true, answer: tanDeg(d), tol: 0.0006,
+				wrong: [{v: Math.tan(d), tol: 0.01, fb: 'המחשבון על רדיאנים. העבירו אותו ל-[[DEG]].'}],
+				generic: 'בדקו שהמחשבון על [[DEG]], ושכתבתם ארבע ספרות אחרי הנקודה.', hints: ['בדיקה מהירה: [[tan 45°]] צריך לצאת [[1]].'],
+				good: `נכון! [[tan ${d}° ≈ ${round(tanDeg(d), 4)}]].`, answerText: `[[${round(tanDeg(d), 4)}]]`, figNode: () => figure({})};
+		},
+		lesson: [
+			{h: 'מעלות או רדיאנים', t: 'במחשבון יש מצב [[DEG]] (מעלות) ומצב [[RAD]] (רדיאנים). בתרגילים שלנו הזוויות במעלות, ולכן המחשבון צריך להיות על [[DEG]].'},
+			{h: 'בדיקה מהירה', t: 'חשבו [[tan 45°]]. אם יצא [[1]], המחשבון מוכן. אם יצא מספר אחר, העבירו ל-[[DEG]].'},
+		],
+	},
+};
+
+// A detour out of the exercise: easy exercise -> check question -> short lesson -> back.
+// A banner keeps the exercise in view, and "back to the exercise" works at every point.
+const detourLog = [];
+async function runDetour(skillId, task, {direct = false} = {}) {
+	const skill = SKILLS[skillId];
+	if (!skill) return;
+	let back;
+	const backed = new Promise((res) => { back = res; });
+	const banner = () => {
+		const b = el('div', {className: 'detour'}, [
+			el('span', {}, [el('b', {textContent: `תרגול קצר: ${skill.name}. `}), `התרגיל שלנו מחכה בשלב "${task.title}".`]),
+		]);
+		const btn = el('button', {type: 'button', className: 'link-btn', textContent: 'חזרה לתרגיל'});
+		btn.addEventListener('click', () => back('back'));
+		b.append(btn);
+		return b;
+	};
+	const step = (p) => Promise.race([p, backed]);
+	const entry = {skill: skill.name, task: task.title, easy: 0, probe: null, lesson: false};
+	detourLog.push(entry);
+	const easyTask = {id: `easy-${skillId}`, title: `תרגול: ${skill.name}`, figure: {}};
+	const probeTask = {id: `probe-${skillId}`, title: `בדיקה: ${skill.name}`, figure: {}};
+
+	if (!direct) {
+		const r = await step(ask(easyTask, {...skill.easy(), clip: skill.clip}, {banner, detour: true, allowScaffold: false}));
+		if (r === 'back') return;
+		entry.easy++;
+		if (!r.mistakes && !r.hints) {
+			if ((await step(rateDifficulty(banner, 'התרגיל הקצר'))) === 'hard') setLevel(level - 1, 'תודה שסיפרתם. נסביר את השלבים הבאים יותר לאט.');
+			return;
+		}
+	}
+	// Is the basic idea there? One check question decides between practice and a lesson.
+	// A student who asked for an explanation goes straight to the lesson.
+	let pr = {mistakes: 1};
+	if (!direct) {
+		pr = await step(ask(probeTask, {...skill.probes.at(0), clip: skill.clip, figNode: () => figure({})}, {banner, detour: true, allowScaffold: false}));
+		if (pr === 'back') return;
+		entry.probe = !pr.mistakes;
+	}
+	if (pr.mistakes) {
+		entry.lesson = true;
+		if ((await step(runMiniLesson(skill, banner))) === 'back') return;
+		const second = skill.probes.at(1) ?? skill.probes.at(0);
+		if ((await step(ask({...probeTask, title: `בדיקת הבנה: ${skill.name}`}, {...second, clip: skill.clip, figNode: () => figure({})}, {banner, detour: true, allowScaffold: false}))) === 'back') return;
+	}
+	// One more easy exercise with new numbers, so the way back starts with a success.
+	if ((await step(ask(easyTask, {...skill.easy(), clip: skill.clip}, {banner, detour: true, allowScaffold: false}))) === 'back') return;
+	entry.easy++;
+	if ((await step(rateDifficulty(banner, entry.lesson ? 'ההסבר והתרגול' : 'התרגול'))) === 'hard') setLevel(level - 1, 'תודה שסיפרתם. נסביר את השלבים הבאים יותר לאט.');
+}
+
+// The short lesson is a video: the clip that teaches this skill. The written `lesson` cards
+// above stay as the script for the dedicated short videos that will replace these clips.
+function runMiniLesson(skill) {
+	return playClip(skill.clip, {heading: `שיעור קצר: ${skill.name}`});
+}
+
+// "How was it?" Easy raises the level, hard lowers it, medium keeps it.
+const feedbackLog = [];
+function rateDifficulty(banner, what = 'השלב') {
+	return new Promise((resolve) => {
+		const choose = (v) => () => { feedbackLog.push(v); resolve(v); };
+		const mk = (label, sub, v) => {
+			const b = el('button', {type: 'button', className: 'rate-btn'}, [el('b', {textContent: label}), el('span', {textContent: sub})]);
+			b.addEventListener('click', choose(v));
+			return b;
+		};
+		const skip = el('button', {type: 'button', className: 'link-btn', textContent: 'דילוג'});
+		skip.addEventListener('click', choose(null));
+		show(el('section', {className: 'card'}, [
+			banner ? banner() : null,
+			el('div', {className: 'eyebrow', textContent: 'רגע לפני שממשיכים'}),
+			el('h2', {textContent: `איך היה ${what}?`}),
+			el('div', {className: 'rate'}, [mk('קל', 'אפשר יותר אתגר', 'easy'), mk('בינוני', 'בדיוק מתאים', 'medium'), mk('קשה', 'צריך הסבר יותר מפורט', 'hard')]),
+			skip,
+		].filter(Boolean)));
+	});
+}
+function applyFeedback(choice, stat) {
+	if (choice === 'hard') {
+		setLevel(level - 1, 'תודה שסיפרתם. נסביר את השלבים הבאים יותר לאט.');
+		streak = 0;
+		if (level === 1) toast('תודה שסיפרתם. נמשיך בהסברים מפורטים.');
+	} else if (choice === 'easy') {
+		if (!stat.mistakes && !stat.hints) setLevel(level + 1, 'מעולה! ניתן הסברים קצרים יותר ונתקדם מהר יותר.');
+		else toast('נמשיך באותה רמה בינתיים, ונראה איך הולך בשלב הבא.');
+	} else if (choice === 'medium') {
+		streak = 0;
+	} else {
+		adapt(stat);
+	}
+}
+
+// ---------------------------------------------------------------------------
+// AI mentor: answers the student's own questions. It is given the verified solution
+// and told not to hand over the current answer; all checking stays in code above.
+// ---------------------------------------------------------------------------
+let samplePromise = null;
+const getSample = () => (samplePromise ??= (window.claude?.use ? window.claude.use('sample').catch(() => null) : Promise.resolve(null)));
+let mentorOff = false;
+const SOLUTION = `תרגיל: במשולש ABC ישר-זווית (זווית C = 90°), זווית B = 34°. AD חוצה את זווית BAC, ו-D על הצלע BC. מצאו את היחס BD/AC.
+פתרון מאומת: זווית BAC = 180 − 90 − 34 = 56°. AD חוצה, לכן זווית CAD = זווית DAB = 28°.
+במשולש ABC: tan56° = BC/AC (BC מול זווית A, AC ליד), לכן BC = AC·tan56°.
+במשולש ADC: tan28° = CD/AC, לכן CD = AC·tan28°.
+BD = BC − CD = AC·tan56° − AC·tan28° = AC·(tan56° − tan28°).
+BD/AC = tan56° − tan28° ≈ 1.4826 − 0.5317 ≈ 0.951 (מחשבון על מעלות). AC מתבטל, ולכן היחס לא תלוי בגודל המשולש.`;
+
+function mentor(task, q, stat) {
+	const box = el('div', {className: 'mentor'});
+	const head = el('div', {className: 'mentor-head'}, [el('span', {className: 'badge', textContent: 'A⁺', 'aria-hidden': 'true'}), 'לא הבנתם משהו? שאלו את המנטור']);
+	const log = el('div', {style: 'display:grid;gap:8px'});
+	const form = el('form', {style: 'display:grid;gap:8px'});
+	const area = el('textarea', {id: `mentor-${task.id}`, placeholder: 'למשל: למה דווקא טנגנס ולא סינוס?'});
+	area.setAttribute('aria-label', 'השאלה שלכם למנטור');
+	const send = el('button', {type: 'submit', className: 'btn ghost', textContent: 'שליחה'});
+	const note = el('p', {className: 'mentor-note', textContent: 'המנטור מכוון אתכם בעזרת שאלות ורמזים, ולא נותן את התשובה מוכנה.'});
+	form.append(area, el('div', {className: 'row'}, [send]));
+	box.append(head, log, form, note);
+	// Opened from the help button's ladder, and only where this page may ask Claude.
+	box.hidden = true;
+	const turns = [];
+	form.addEventListener('submit', async (e) => {
+		e.preventDefault();
+		const text = area.value.trim();
+		if (!text) return;
+		const sample = await getSample();
+		if (!sample || mentorOff) {
+			box.replaceChildren(head, el('p', {className: 'mentor-note', textContent: 'המנטור לא זמין כאן. נסו את הרמזים, או צפו שוב בהסבר.'}));
+			return;
+		}
+		area.value = '';
+		send.disabled = true;
+		log.append(el('div', {className: 'bubble me', textContent: text}));
+		const reply = el('div', {className: 'bubble ai', textContent: 'חושב…'});
+		log.append(reply);
+		const rules = `אתם מנטור למתמטיקה של מרכז A⁺-Hub, ועוזרים לתלמיד בכיתה י׳ (4 יח״ל) לפתור תרגיל צעד אחר צעד.
+${SOLUTION}
+השלב הנוכחי: "${plain(q.q)}". התשובה הנכונה לשלב: ${plain(q.answerText ?? '')}.
+ניסיונות התלמיד בשלב הזה: ${stat.attempts.length ? stat.attempts.join(' | ') : 'עוד אין'}.
+רמת ההסבר שהתלמיד צריך: ${LEVEL_NAMES[level]}${level === 1 ? ' (הסבירו לאט, בצעדים קטנים ובמילים פשוטות, עם דוגמה קטנה אם עוזר)' : level === 3 ? ' (היו תמציתיים)' : ''}.
+כללים: כתבו בעברית פשוטה, בפנייה ברבים, בלי Markdown, עד ארבעה משפטים. אל תגלו את התשובה לשלב הנוכחי: הובילו את התלמיד בשאלה מנחה או ברמז. השתמשו רק בעובדות מהפתרון המאומת ואל תחשבו מספרים חדשים. כתבו ביטויים מתמטיים פשוט, למשל tan56° או BC/AC. אם השאלה לא קשורה לתרגיל, החזירו בעדינות לתרגיל.`;
+		turns.push({role: 'user', content: text});
+		try {
+			const {text: answer} = await sample([{role: 'user', content: rules}, ...turns], {
+				cache: false,
+				modelTier: 'default',
+				effort: 'low',
+				onText: ({text: t}) => { reply.textContent = t; },
+			});
+			turns.push({role: 'assistant', content: answer});
+		} catch (err) {
+			turns.pop();
+			const code = err?.code;
+			if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) {
+				mentorOff = true;
+				reply.textContent = 'המנטור לא זמין כאן. נסו את הרמזים, או צפו שוב בהסבר.';
+			} else if (code === 'rate_limited') {
+				reply.textContent = 'המנטור עמוס כרגע. נסו שוב בעוד דקה.';
+			} else if (code !== 'cancelled') {
+				reply.textContent = err?.text || 'משהו השתבש. נסו לשאול שוב.';
+			}
+		} finally {
+			send.disabled = false;
+		}
+	});
+	return box;
+}
+
+// ---------------------------------------------------------------------------
+// Lesson flow
+// ---------------------------------------------------------------------------
+async function runTask(i) {
+	taskIndex = i;
+	const task = TASKS[i];
+	renderProgress();
+	// Framing clip: always in detailed and regular mode; skipped in fast mode.
+	if (task.intro && (level < 3 || i === 0)) {
+		await playClip(task.intro, {heading: i === 0 ? 'קודם, בואו נכיר את התרגיל' : CLIPS[task.intro].what});
+	}
+	// Detailed mode breaks the step down before asking it.
+	let pre = false;
+	if (level === 1 && task.scaffold) {
+		pre = true;
+		await runScaffold(task, task);
+	}
+	const stat = await ask(task, task, {mentorFor: true, allowScaffold: !pre, rate: true});
+	stat.broken = pre || !!stat.scaffolded;
+	Object.assign(known, task.reveal ?? {});
+	results.push({id: task.id, title: task.title, ...stat, level});
+	renderProgress();
+	// Explanation clip: always after a struggle, a "hard" rating or in detailed mode; otherwise offered.
+	const needs = level === 1 || stat.mistakes > 0 || stat.revealed || stat.rating === 'hard';
+	// The solution was already shown on video inside the step: don't show it twice.
+	if (stat.videoExplained) {
+		applyFeedback(stat.rating ?? null, stat);
+		return;
+	}
+	applyFeedback(stat.rating ?? null, stat);
+	if (task.explain) {
+		if (needs) {
+			await playClip(task.explain, {heading: 'בואו נראה את ההסבר', skippable: true});
+		} else {
+			const watch = el('button', {type: 'button', className: 'btn ghost', textContent: `לצפות בהסבר (${Math.round(CLIPS[task.explain].to - CLIPS[task.explain].from)} שניות)`});
+			const next = el('button', {type: 'button', className: 'btn', textContent: 'להמשך'});
+			show(el('section', {className: 'card watch-offer'}, [
+				el('div', {className: 'eyebrow', textContent: 'כל הכבוד'}),
+				el('h2', {}, rich(task.good)),
+				el('p', {className: 'lead', textContent: 'אפשר להמשיך, או לצפות בהסבר המלא.'}),
+				el('div', {className: 'row'}, [next, watch]),
+			]));
+			next.focus({preventScroll: true});
+			const choice = await Promise.race([waitClick(next).then(() => 'next'), waitClick(watch).then(() => 'watch')]);
+			if (choice === 'watch') await playClip(task.explain, {heading: 'ההסבר המלא', skippable: true});
+		}
+	}
+}
+
+async function runLesson() {
+	results.length = 0;
+	detourLog.length = 0;
+	feedbackLog.length = 0;
+	for (const t of TASKS) t.detours = 0;
+	for (const k of Object.keys(known)) delete known[k];
+	for (let i = 0; i < TASKS.length; i++) {
+		if (TASKS[i].skipFast && level === 3) continue;
+		await runTask(i);
+	}
+	taskIndex = TASKS.length;
+	renderProgress('סיום');
+	await playClip('outro', {heading: 'הרעיון המרכזי', skippable: true});
+	summary();
+}
+
+function summary() {
+	const clean = results.filter((r) => !r.mistakes && !r.hints && !r.revealed).length;
+	const hints = results.reduce((a, r) => a + r.hints, 0);
+	const mistakes = results.reduce((a, r) => a + r.mistakes, 0);
+	const table = el('table', {className: 'steps-table'});
+	const RATE = {easy: 'קל', medium: 'בינוני', hard: 'קשה'};
+	table.append(el('thead', {}, el('tr', {}, ['שלב', 'פירקנו לשלבים', 'יצאנו לתרגול בסיס', 'טעויות', 'רמזים', 'תשובה הוצגה', 'איך היה'].map((t) => el('th', {textContent: t})))));
+	const tb = el('tbody');
+	for (const r of results) tb.append(el('tr', {}, [r.title, r.broken ? 'כן' : 'לא', r.detoured ? 'כן' : 'לא', String(r.mistakes), String(r.hints), r.revealed ? 'כן' : 'לא', RATE[r.rating] ?? '—'].map((t) => el('td', {textContent: t}))));
+	table.append(tb);
+	// What was strengthened on the way: the skills the student went back to.
+	const practiced = detourLog.length
+		? el('div', {style: 'display:grid;gap:6px'}, [
+			el('h2', {textContent: 'חיזקנו בדרך'}),
+			el('ul', {style: 'margin:0;padding-inline-start:20px'}, detourLog.map((d) => el('li', {textContent: `${d.skill} (בשלב "${d.task}"): ${d.easy} תרגילים קצרים${d.lesson ? ', שיעור קצר' : ''}`}))),
+		])
+		: null;
+	const hardCount = results.filter((r) => r.rating === 'hard').length;
+	const teacherNote = hardCount >= 3 ? el('p', {className: 'feedback reveal'}, 'סימנתם "קשה" בכמה שלבים. כדאי לעבור על התרגיל הזה יחד עם המורה.') : null;
+	const again = el('button', {type: 'button', className: 'btn', textContent: 'לפתור שוב מההתחלה'});
+	again.addEventListener('click', () => runLesson());
+	const back = el('a', {className: 'btn ghost', href: LIBRARY_URL, textContent: 'לספריית הסרטונים', target: '_blank', rel: 'noopener'});
+	show(el('section', {className: 'card'}, [
+		el('div', {className: 'eyebrow', textContent: 'סיימתם את התרגיל'}),
+		el('h1', {}, rich('[[BD / AC = tan56° − tan28° ≈ 0.951]]')),
+		el('p', {className: 'lead', textContent: 'הרעיון המרכזי: היחס לא תלוי בגודל המשולש, ולכן AC מתבטל. כל משולש עם אותן זוויות ייתן את אותו מספר.'}),
+		el('div', {className: 'stats'}, [
+			el('div', {className: 'stat'}, [el('b', {textContent: `${clean}/${results.length}`}), el('span', {textContent: 'שלבים בלי טעויות ובלי רמזים'})]),
+			el('div', {className: 'stat'}, [el('b', {textContent: String(mistakes)}), el('span', {textContent: 'טעויות בדרך'})]),
+			el('div', {className: 'stat'}, [el('b', {textContent: String(hints)}), el('span', {textContent: 'רמזים'})]),
+			el('div', {className: 'stat'}, [el('b', {textContent: LEVEL_NAMES[level]}), el('span', {textContent: 'רמת ההסבר בסוף'})]),
+		]),
+		el('div', {className: 'table-wrap'}, table),
+		practiced,
+		teacherNote,
+		el('div', {className: 'row'}, [again, back]),
+	].filter(Boolean)));
+}
+
+function welcome() {
+	renderProgress('לפני שמתחילים');
+	const start = el('button', {type: 'button', className: 'btn', textContent: 'מתחילים'});
+	const statement = el('p', {className: 'statement'}, rich('במשולש ישר-זווית [[ABC]] ([[∡C = 90°]]) נתון ש-[[∡B = 34°]]. הקטע [[AD]] חוצה את זווית [[BAC]]. מצאו את היחס [[BD / AC]].'));
+	show(el('section', {className: 'card'}, [
+		el('div', {className: 'eyebrow', textContent: 'גיאומטריה · סרטון 1 · כיתה י׳ · 4 יח״ל'}),
+		el('h1', {textContent: 'נפתור את זה יחד, צעד אחר צעד'}),
+		el('div', {className: 'task-grid'}, [
+			el('div', {style: 'display:grid;gap:14px;min-width:0'}, [
+				statement,
+				el('h2', {textContent: 'איך זה עובד?'}),
+				el('ol', {className: 'how'}, [
+					el('li', {textContent: 'צופים בקטע קצר מהסרטון.'}),
+					el('li', {textContent: 'עונים על שאלה. מחברת ומחשבון ליד.'}),
+					el('li', {textContent: 'הכפתור הגדול למטה תמיד מוביל לשלב הבא.'}),
+					el('li', {textContent: 'נתקעתם? לחצו על "עזרה".'}),
+				]),
+				el('p', {className: 'mentor-note', textContent: 'לפי תכנית הלימודים של משרד החינוך: כיתה י\' 4 יח"ל, טריגונומטריה של זווית חדה במשולש ישר-זווית וחוצה זווית (המלצות הוראה תשפ"ו).'}),
+				start,
+			]),
+			figure({}),
+		]),
+	]));
+	start.addEventListener('click', () => runLesson(), {once: true});
+}
+
+// ---------------------------------------------------------------------------
+// Action bar. It watches the screen and always shows two things: one short sentence on
+// what to do now, and the one button that moves forward. The screen's own main button is
+// moved into the bar, so it is always visible, always in the same place.
+// ---------------------------------------------------------------------------
+const actionbar = document.getElementById('actionbar');
+const abText = document.getElementById('ab-text');
+const abBtn = document.getElementById('ab-btn');
+let abTarget = null;
+const BAR_ICON = {
+	good: '<svg width="26" height="26" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M5.5 10.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+	bad: '<svg width="26" height="26" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M10 5.5v6M10 14v.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+};
+// What to do now, in the student's words. The first rule that fits wins.
+function barState() {
+	const has = (sel) => stage.querySelector(sel);
+	const input = has('.answer-row input:not([readonly])');
+	if (has('.stats')) return ['good', 'סיימתם את התרגיל!'];
+	if (has('.feedback.good')) return ['good', 'נכון! כל הכבוד'];
+	if (has('.rate .rate-btn')) return ['', 'בחרו איך היה לכם'];
+	if (has('.feedback.reveal')) return ['', 'קראו את התשובה, ואז ממשיכים'];
+	if (has('.feedback.info') && !input && !has('.option:not(:disabled)')) return ['', 'עוד רגע נראה בסרטון איך פותרים'];
+	if (has('.feedback.bad') && has('.help-btn.strong:not([hidden])')) return ['bad', 'לא נורא! לחצו כאן ונעשה את זה יחד'];
+	if (has('.feedback.bad')) return ['bad', input ? 'עוד לא. תקנו את המספר ונסו שוב' : 'עוד לא. נסו תשובה אחרת'];
+	if (input) return ['', 'כתבו את התשובה ולחצו על "בדיקה"'];
+	if (has('.option:not(:disabled)')) return ['', 'לחצו על התשובה הנכונה'];
+	if (has('.video-card')) return has('.video-card[data-ended]') ? ['', 'הקטע נגמר. ממשיכים!'] : ['', 'צפו בקטע הקצר'];
+	if (has('.lesson-text')) return ['', 'קראו, ואז לחצו על הכפתור'];
+	if (has('.watch-offer')) return ['good', 'נכון! אפשר להמשיך'];
+	if (has('.how')) return ['', 'מוכנים? לחצו כדי להתחיל'];
+	return ['', ''];
+}
+function syncBar() {
+	// The forward button: help when it leads, else the screen's last main button.
+	const strongHelp = stage.querySelector('.help-btn.strong:not([hidden])');
+	const mains = [...stage.querySelectorAll('.btn:not(.ghost)')].filter((b) => !b.hidden && !b.closest('[hidden]') && b.tagName === 'BUTTON');
+	const target = strongHelp ?? mains.at(-1) ?? null;
+	for (const b of stage.querySelectorAll('.in-bar')) if (b !== target) b.classList.remove('in-bar');
+	if (target && !target.classList.contains('in-bar')) target.classList.add('in-bar');
+	abTarget = target;
+	const [tone, text] = barState();
+	const label = target ? target.textContent.replace(/^\?/, '').trim() : '';
+	if (abText.dataset.text !== text || abText.dataset.tone !== tone) {
+		abText.dataset.text = text;
+		abText.dataset.tone = tone;
+		abText.innerHTML = BAR_ICON[tone] ?? '';
+		abText.append(text);
+	}
+	actionbar.className = `actionbar${tone ? ` ${tone}` : ''}${(tone === 'good' || stage.querySelector('.video-card[data-ended]')) && target ? ' go' : ''}`;
+	abBtn.hidden = !target;
+	const forward = target && !/בדיקה|עזרה|לצפות/.test(label);
+	const shown = forward ? `${label} ←` : label;
+	if (abBtn.textContent !== shown) abBtn.textContent = shown;
+	abBtn.disabled = !!target?.disabled;
+	// After a right answer the keyboard lands on the bar's button, so Enter moves on.
+	const active = document.activeElement;
+	if (target && tone === 'good' && (active === document.body || active?.classList.contains('in-bar'))) abBtn.focus({preventScroll: true});
+}
+abBtn.addEventListener('click', () => abTarget?.click());
+let barQueued = false;
+new MutationObserver(() => {
+	if (barQueued) return;
+	barQueued = true;
+	queueMicrotask(() => { barQueued = false; syncBar(); });
+}).observe(stage, {subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden', 'disabled', 'readonly', 'data-ended']});
+
+welcome();
+</script>
+</body></html>
