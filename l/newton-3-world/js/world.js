@@ -1,8 +1,8 @@
 // The world of the lesson: a lake park at golden hour, built entirely in code (no downloaded
 // models or textures), sized for phones. Everything here is scenery; the physics is in main.js.
 import * as THREE from 'three';
-import {Sky} from './vendor/Sky.js';
-import {mergeGeometries, mergeVertices} from './vendor/BufferGeometryUtils.js';
+import {Sky} from './vendor/Sky.js?v=0712-2305';
+import {mergeGeometries, mergeVertices} from './vendor/BufferGeometryUtils.js?v=0712-2305';
 
 // --- Small helpers ------------------------------------------------------------------------------
 

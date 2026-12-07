@@ -3,12 +3,12 @@
 // anywhere moves on; every written thing opens big in the reader.
 // Test flags: ?s=entry|e1..e6|dict|mission|bonus|end  ?fast (short timings, no think wait)
 import * as THREE from 'three';
-import {createStage, nextState, blendState, capOf} from './stage.js';
-import {Label} from './actors.js';
-import {sfx} from './audio.js';
-import * as C from './content.js';
-import * as L from './logic.js';
-import {RARITY, plusonSvg} from './plusons.js';
+import {createStage, nextState, blendState, capOf} from './stage.js?v=0712-2305';
+import {Label} from './actors.js?v=0712-2305';
+import {sfx} from './audio.js?v=0712-2305';
+import * as C from './content.js?v=0712-2305';
+import * as L from './logic.js?v=0712-2305';
+import {RARITY, plusonSvg} from './plusons.js?v=0712-2305';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -184,8 +184,12 @@ $('#capRd').addEventListener('click', () => reader(`<p>${capText}</p>${board.len
 $('#cap').style.bottom = '';
 
 // ---- Narration: the recorded voice if it exists, otherwise timed text --------------------------
+// The site build stamps every lesson file with ?v=<build> (scripts/build-site.mjs), so a phone never
+// keeps last week's copy; the voice files take the same stamp, and the intro shows it.
+const VER = new URL(import.meta.url).searchParams.get('v') || '';
+const VQ = VER ? `?v=${VER}` : '';
 let VOICE = {};
-fetch('voice/index.json').then((r) => (r.ok ? r.json() : {})).then((v) => { VOICE = v; }).catch(() => {});
+fetch(`voice/index.json${VQ}`).then((r) => (r.ok ? r.json() : {})).then((v) => { VOICE = v; }).catch(() => {});
 export const hashText = (s) => { let h = 5381; for (const ch of s) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(16); };
 // One audio element for the whole lesson, unlocked by the start tap: phones (iOS Safari above all)
 // refuse to play an element that no tap ever started, so a new Audio() per line would stay silent.
@@ -193,8 +197,8 @@ const VOICE_EL = new Audio();
 VOICE_EL.preload = 'auto';
 let audioEl = null;
 function unlockVoice() {
-	VOICE_EL.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-	VOICE_EL.play().then(() => { if (VOICE_EL.src.startsWith('data:')) VOICE_EL.pause(); }).catch(() => {});
+	VOICE_EL.src = `voice/_unlock.m4a${VQ}`; // a real (silent) clip: iPhones do not unlock on an empty one
+	VOICE_EL.play().then(() => { if (VOICE_EL.src.includes('_unlock')) VOICE_EL.pause(); }).catch(() => {});
 }
 function stopVoice() { if (audioEl) { audioEl.onended = audioEl.onloadedmetadata = null; audioEl.pause(); audioEl = null; } sfx.duck(false); }
 
@@ -220,7 +224,7 @@ function speak(b) {
 			audioEl = VOICE_EL; sfx.duck(true);
 			audioEl.onloadedmetadata = () => { dur = audioEl.duration || dur; };
 			audioEl.onended = () => end('done');
-			audioEl.src = `voice/${file}`;
+			audioEl.src = `voice/${file}${VQ}`;
 			audioEl.play().catch(() => {});
 		}
 		const tick = setInterval(() => {
@@ -611,6 +615,8 @@ async function run() {
 	if (from <= 3 + C.ENCOUNTERS.length) await partMission();
 	await partEnd();
 }
+// The build stamp, small on the intro: tells at a glance which version a phone is running.
+if (VER) { const v = document.createElement('div'); v.className = 'ver'; v.textContent = `גרסה ${VER}`; $('#intro')?.appendChild(v); }
 let started = false;
 $('#start').addEventListener('click', () => {
 	if (started) return; started = true;
