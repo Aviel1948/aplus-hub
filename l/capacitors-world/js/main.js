@@ -187,8 +187,16 @@ $('#cap').style.bottom = '';
 let VOICE = {};
 fetch('voice/index.json').then((r) => (r.ok ? r.json() : {})).then((v) => { VOICE = v; }).catch(() => {});
 export const hashText = (s) => { let h = 5381; for (const ch of s) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(16); };
+// One audio element for the whole lesson, unlocked by the start tap: phones (iOS Safari above all)
+// refuse to play an element that no tap ever started, so a new Audio() per line would stay silent.
+const VOICE_EL = new Audio();
+VOICE_EL.preload = 'auto';
 let audioEl = null;
-function stopVoice() { if (audioEl) { audioEl.pause(); audioEl = null; } sfx.duck(false); }
+function unlockVoice() {
+	VOICE_EL.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+	VOICE_EL.play().then(() => { if (VOICE_EL.src.startsWith('data:')) VOICE_EL.pause(); }).catch(() => {});
+}
+function stopVoice() { if (audioEl) { audioEl.onended = audioEl.onloadedmetadata = null; audioEl.pause(); audioEl = null; } sfx.duck(false); }
 
 // ---- The beat player ----------------------------------------------------------------------------
 const ctl = {cmd: null, wake: null};
@@ -209,9 +217,10 @@ function speak(b) {
 		const end = (r) => { if (done) return; done = true; clearInterval(tick); stopVoice(); ws.forEach((w) => w.classList.add('s')); resolve(r); };
 		ctl.wake = (c) => end(c);
 		if (file && !FAST) {
-			audioEl = new Audio(`voice/${file}`); sfx.duck(true);
-			audioEl.addEventListener('loadedmetadata', () => { dur = audioEl.duration || dur; });
-			audioEl.addEventListener('ended', () => end('done'));
+			audioEl = VOICE_EL; sfx.duck(true);
+			audioEl.onloadedmetadata = () => { dur = audioEl.duration || dur; };
+			audioEl.onended = () => end('done');
+			audioEl.src = `voice/${file}`;
 			audioEl.play().catch(() => {});
 		}
 		const tick = setInterval(() => {
@@ -607,11 +616,12 @@ $('#start').addEventListener('click', () => {
 	if (started) return; started = true;
 	const n = $('#nick').value.trim(); if (n) L.FEED.nick(n);
 	sfx.start();
+	unlockVoice();
 	$('#intro').classList.add('off');
 	setTimeout(() => $('#intro')?.remove(), 900);
 	run();
 });
-$('#mute').addEventListener('click', () => { const m = $('#mute').textContent === '🔊'; sfx.mute(m); if (audioEl) audioEl.muted = m; $('#mute').textContent = m ? '🔇' : '🔊'; });
+$('#mute').addEventListener('click', () => { const m = $('#mute').textContent === '🔊'; sfx.mute(m); VOICE_EL.muted = m; $('#mute').textContent = m ? '🔇' : '🔊'; });
 if (FAST || params.has('auto')) setTimeout(() => $('#start').click(), 300);
 
 // ---- Labels never sit on each other or on the screen's panels ----------------------------------

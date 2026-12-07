@@ -71,6 +71,9 @@ canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 #tap{position:fixed;right:50%;transform:translateX(50%);bottom:calc(22px + var(--safe-b));z-index:5;font-weight:900;font-size:clamp(15px,4vw,18px);padding:10px 20px;border-radius:99px;background:rgba(255,255,255,.92);color:#0b1020;box-shadow:0 8px 26px rgba(0,0,0,.4);opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 #tap.on{opacity:1;animation:bob 1.4s ease-in-out infinite}
 #tap.act{background:linear-gradient(135deg,#46d6ff,#2b8cff);color:#fff}
+/* Phones: the pill and the back/again buttons do not fit on one row (the buttons covered the pill),
+   so the pill gets its own row above the buttons and the caption moves up by one row. */
+@media (max-width:560px){#tap{bottom:calc(68px + var(--safe-b))}#cap{bottom:calc(122px + var(--safe-b))}}
 @keyframes bob{0%,100%{transform:translateX(50%) translateY(0)}50%{transform:translateX(50%) translateY(-5px)}}
 /* question panel */
 #panel{position:fixed;left:0;right:0;bottom:0;max-height:62vh;overflow:auto;padding:14px 14px calc(14px + var(--safe-b));background:linear-gradient(180deg,rgba(14,19,34,.96),rgba(8,11,20,.98));border-top:1px solid rgba(255,255,255,.12);border-radius:22px 22px 0 0;z-index:7;transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.8,.2,1);touch-action:pan-y}
