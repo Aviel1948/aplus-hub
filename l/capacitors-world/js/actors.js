@@ -193,6 +193,7 @@ export class Label {
 		const x = (p.x * 0.5 + 0.5) * w + this.offset[0], y = (-p.y * 0.5 + 0.5) * h + this.offset[1] - viewShift;
 		this.el.style.transform = `translate(${x}px, ${y}px) translate(${this.ax ?? '-50%'}, -50%)`;
 		this.el.style.visibility = behind ? 'hidden' : 'visible';
+		this.sx = x; this.sy = y; this.vis = !behind; // screen point, for layouts that keep labels apart
 	}
 	remove() { this.el.remove(); }
 }

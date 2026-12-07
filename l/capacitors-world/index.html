@@ -51,14 +51,16 @@ canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 .rd{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:16px;cursor:pointer;pointer-events:auto}
 .rd:active{transform:translateY(-50%) scale(.92)}
 /* holo board */
-#holo{position:fixed;top:calc(64px + var(--safe-t));inset-inline-end:12px;width:min(46vw,400px);padding:14px 16px 12px;border-radius:18px;background:linear-gradient(160deg,rgba(20,60,90,.78),rgba(10,16,34,.82));border:1px solid rgba(110,230,255,.55);box-shadow:0 0 30px rgba(70,214,255,.25),inset 0 0 30px rgba(70,214,255,.08);z-index:4;opacity:0;transform:translateX(20px);transition:all .4s;pointer-events:none}
+#holo{position:fixed;top:calc(108px + var(--safe-t));inset-inline-end:12px;width:min(46vw,400px);padding:14px 16px 12px;border-radius:18px;background:linear-gradient(160deg,rgba(20,60,90,.78),rgba(10,16,34,.82));border:1px solid rgba(110,230,255,.55);box-shadow:0 0 30px rgba(70,214,255,.25),inset 0 0 30px rgba(70,214,255,.08);z-index:4;opacity:0;transform:translateX(20px);transition:all .4s;pointer-events:none}
 #holo.on{opacity:1;transform:none;pointer-events:auto}
-#holo h4{margin:0 0 6px;font-size:12px;letter-spacing:.2em;color:#9eeaff;font-weight:700}
+#holo h4{margin:0 0 6px;padding-inline-start:34px;font-size:12px;letter-spacing:.2em;color:#9eeaff;font-weight:700}
 #holo .ln{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace;font-size:clamp(14px,3.6vw,19px);padding:4px 8px;border-radius:8px;margin:2px 0;color:#e8fbff;transition:all .4s;animation:write .6s ease-out}
 #holo .ln.he{direction:rtl;text-align:right;font-family:Heebo}
 #holo .ln.hl{background:rgba(255,194,61,.22);color:#ffe28a;box-shadow:inset 3px 0 0 var(--gold)}
 #holo .rd{left:auto;right:8px;top:12px;transform:none;width:28px;height:28px;font-size:14px}
 @keyframes write{from{clip-path:inset(0 100% 0 0);opacity:.3}to{clip-path:inset(0 0 0 0);opacity:1}}
+@keyframes writeHe{from{clip-path:inset(0 0 0 100%);opacity:.3}to{clip-path:inset(0 0 0 0);opacity:1}}
+#holo .ln.he{animation-name:writeHe}
 /* controls: back, again, skip */
 #ctrl{position:fixed;left:12px;bottom:calc(16px + var(--safe-b));display:flex;gap:8px;z-index:6;opacity:0;transition:opacity .3s;pointer-events:none}
 #ctrl.on{opacity:1}
@@ -90,7 +92,8 @@ canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 .opt.wrong{border-color:var(--peach);background:rgba(255,180,138,.12);text-decoration:line-through;opacity:.7}
 .opt:disabled{cursor:default}
 .idk{margin-top:8px;width:100%;min-height:44px;border-radius:12px;border:1px dashed rgba(255,255,255,.3);background:none;font-weight:700;color:#cbd6ea;cursor:pointer}
-.fb{margin-top:10px;padding:10px 12px;border-radius:12px;font-weight:700;font-size:15px;line-height:1.45;display:none}
+.prev{margin-top:10px;padding:9px 12px;border-radius:12px;background:rgba(255,180,138,.10);border:1px dashed rgba(255,180,138,.45);color:#ffd2b8;font-weight:700;font-size:16px;line-height:1.45}
+.fb{margin-top:10px;padding:12px 14px;border-radius:12px;font-weight:700;font-size:17px;line-height:1.45;display:none}
 .fb.on{display:block}.fb.ok{background:rgba(47,208,138,.16);color:#9ff0c8}.fb.no{background:rgba(255,180,138,.14);color:#ffd2b8}
 .go{margin-top:12px;width:100%;min-height:54px;border:0;border-radius:16px;font-weight:900;font-size:18px;color:#1a1206;background:linear-gradient(180deg,#ffd666,#ffb020);cursor:pointer;box-shadow:0 8px 24px rgba(255,170,30,.35)}
 .go:disabled{filter:grayscale(.8);opacity:.5}

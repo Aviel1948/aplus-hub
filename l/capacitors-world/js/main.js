@@ -171,7 +171,11 @@ let capText = '';
 function capShow(html, plain) {
 	capText = html;
 	const tx = $('#cap .tx');
-	tx.innerHTML = html.split(/(<span class="m">.*?<\/span>|\s+)/).filter((x) => x && x.trim()).map((w) => `<span class="w">${w}</span> `).join('');
+	// words appear one by one; punctuation right after a formula stays glued to it (no ' .')
+	const toks = html.split(/(<span class="m">.*?<\/span>|\s+)/).filter((x) => x && x.trim());
+	const words = [];
+	for (const w of toks) { if (words.length && /^[.,:;!?)]+$/.test(w)) words[words.length - 1] += w; else words.push(w); }
+	tx.innerHTML = words.map((w) => `<span class="w">${w}</span> `).join('');
 	$('#cap').classList.add('on');
 	return [...tx.querySelectorAll('.w')];
 }
@@ -286,14 +290,14 @@ function arrange(options) {
 }
 function openPanel(html) { const p = $('#panel'); p.innerHTML = html; p.classList.add('on'); p.scrollTop = 0; setTimeout(() => { panelShift(); }, 30); }
 function closePanel() { $('#panel').classList.remove('on'); panelShift(); }
-function choose(q, opts, {second = false, out = -1} = {}) {
+function choose(q, opts, {second = false, out = -1, note = ''} = {}) {
 	return new Promise((resolve) => {
 		const short = opts.every((o) => o.t.length <= 16);
 		const full = FAST ? 0 : second ? Math.min(10, C.LESSON.answerWait) : C.LESSON.answerWait;
 		openPanel(`<div class="qcard"><button class="rd" aria-label="לקרוא בגדול">📖</button>${q.data ? `<div class="dt"><b>הנתונים:</b> ${autoMath(q.data)}</div>` : ''}${q.find ? `<div class="dt"><b>מה צריך למצוא:</b> ${autoMath(q.find)}</div>` : ''}<div class="q">${autoMath(q.q)}</div></div>
 			${full ? `<div class="think"><span class="tl"></span><div class="tr"><i></i></div></div>` : ''}
 			<div class="opts${short ? ' two' : ''}${full ? ' wait' : ''}">${opts.map((o, i) => `<button class="opt" data-i="${i}" ${i === out ? 'disabled' : ''}><span class="k">${'אבגד'[i]}</span><span>${autoMath(o.t)}</span></button>`).join('')}</div>
-			<button class="idk">אני לא יודע/ת — תזכורת קצרה</button><div class="fb"></div>`);
+			${note ? `<div class="prev">💡 ${autoMath(note)}</div>` : ''}<button class="idk">אני לא יודע/ת — תזכורת קצרה</button><div class="fb"></div>`);
 		const p = $('#panel');
 		pop(second ? 'עכשיו נסו שוב: בחרו תשובה אחרת' : 'עכשיו קראו את השאלה ובחרו תשובה');
 		if (out >= 0) p.querySelector(`[data-i="${out}"]`).classList.add('wrong');
@@ -334,8 +338,8 @@ function feedback(ok, text, gain) {
 function goButton(label = 'ממשיכים ←') {
 	return new Promise((r) => {
 		const b = document.createElement('button'); b.className = 'go'; b.textContent = label;
-		$('#panel').append(b); b.addEventListener('click', () => r());
-		if (FAST) setTimeout(() => b.click(), 10);
+		$('#panel').append(b); b.scrollIntoView({block: 'nearest', behavior: 'smooth'}); b.addEventListener('click', () => r());
+		if (FAST || BOT) setTimeout(() => b.click(), FAST ? 10 : 1200);
 	});
 }
 // Ask a question with the lesson rules: think time, a second try, "I don't know" brings a hint.
@@ -354,8 +358,9 @@ async function ask(q, {skill, hint, quiet = false} = {}) {
 	} else if (!r.ok) {
 		if (r.fast) { toast('קוראים את השאלה עד הסוף'); await wait(4); }
 		feedback(false, r.o.fb);
-		await wait(2.2);
-		r = await choose(q, opts, {second: true, out: r.i});
+		pop('עכשיו קראו את ההסבר, ואז נסו שוב');
+		await goButton('הבנתי, לנסות שוב ←');
+		r = await choose(q, opts, {second: true, out: r.i, note: r.o.fb});
 		feedback(r.ok, r.ok ? '' : r.o?.fb, 0);
 	}
 	const second = !first;
@@ -415,11 +420,17 @@ const minutes = () => (Date.now() - st.started) / 60000;
 const late = () => !FAST && minutes() > C.LESSON.maxMinutes;
 
 // ---- The parts of the lesson ------------------------------------------------------------------
+// Teach first: the opening explanation, then the three entry questions on what it refreshed.
+async function partOpening() {
+	dots(0);
+	await chapter('פתיחה', C.OPENING.title, 'הסבר קצר לפני שמתחילים');
+	scn.b = await playSeq(C.OPENING.beats, scn.b);
+}
 async function partEntry() {
 	dots(0);
 	flyTo('lobby');
-	await chapter('לפני שנכנסים', 'בדיקת כניסה', '3 שאלות קצרות מהשיעורים הקודמים');
-	pop('עכשיו נבדוק מה אתם זוכרים');
+	await chapter('שלוש שאלות קצרות', 'על מה שרעננו', 'לא מבחן: זה עוזר לבחור את הקצב שלכם');
+	pop('עכשיו קראו כל שאלה וענו');
 	let score = 0;
 	for (const q of C.ENTRY) { const r = await ask(q, {skill: q.skill}); if (r.first) score++; }
 	st.level = score === C.ENTRY.length ? 2 : 1;
@@ -579,15 +590,16 @@ function stateBefore(n) {
 	return s;
 }
 async function run() {
-	const order = ['entry', ...C.ENCOUNTERS.map((e) => e.id), 'dict', 'mission', 'end'];
-	const from = Math.max(0, order.indexOf(START ?? 'entry'));
-	sceneSet(stateBefore(Math.max(0, Math.min(C.ENCOUNTERS.length, from - 1))));
-	$('#top').classList.add('on'); setTrack(); setPlus(); dots(from);
-	if (from <= 0) await partEntry();
-	for (const [i, e] of C.ENCOUNTERS.entries()) if (from <= i + 1) await partEncounter(e, i);
-	if (from <= 1 + C.ENCOUNTERS.length) await partDictation();
+	const order = ['open', 'entry', ...C.ENCOUNTERS.map((e) => e.id), 'dict', 'mission', 'end'];
+	const from = Math.max(0, order.indexOf(START ?? 'open'));
+	sceneSet(stateBefore(Math.max(0, Math.min(C.ENCOUNTERS.length, from - 2))));
+	$('#top').classList.add('on'); setTrack(); setPlus(); dots(Math.max(0, from - 1));
+	if (from <= 0) await partOpening();
+	if (from <= 1) await partEntry();
+	for (const [i, e] of C.ENCOUNTERS.entries()) if (from <= i + 2) await partEncounter(e, i);
+	if (from <= 2 + C.ENCOUNTERS.length) await partDictation();
 	if (START === 'bonus') { st.level = 3; await partBonus(); }
-	if (from <= 2 + C.ENCOUNTERS.length) await partMission();
+	if (from <= 3 + C.ENCOUNTERS.length) await partMission();
 	await partEnd();
 }
 let started = false;
@@ -601,6 +613,35 @@ $('#start').addEventListener('click', () => {
 });
 $('#mute').addEventListener('click', () => { const m = $('#mute').textContent === '🔊'; sfx.mute(m); if (audioEl) audioEl.muted = m; $('#mute').textContent = m ? '🔇' : '🔊'; });
 if (FAST || params.has('auto')) setTimeout(() => $('#start').click(), 300);
+
+// ---- Labels never sit on each other or on the screen's panels ----------------------------------
+// In order of importance, each shown label takes the nearest free spot (up or down, up to 140 px);
+// with no free spot it hides for this frame. Panels, the instruction, the board and the caption win.
+const BLOCKERS = ['#top', '#pop.on .in', '#holo.on', '#cap.on .in', '#panel.on', '#ctrl.on', '#tap.on'];
+let blockT = 0, blocks = [];
+function declutter() {
+	const now = performance.now();
+	if (now - blockT > 200) { // the panels move rarely: measure them five times a second
+		blockT = now;
+		blocks = BLOCKERS.flatMap((q) => [...document.querySelectorAll(q)]).map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+	}
+	const taken = [...blocks], pad = 6;
+	const hit = (a) => taken.some((b) => a.l < b.right + pad && a.r > b.left - pad && a.t < b.bottom + pad && a.b > b.top - pad);
+	for (const l of allLabels) {
+		if (!l.shown || !l.vis) continue;
+		const wl = l.el.offsetWidth, hl = l.el.offsetHeight;
+		const left = l.ax === '0%' ? l.sx : l.ax === '-100%' ? l.sx - wl : l.sx - wl / 2;
+		let spot = null;
+		for (const dy of [0, -14, 14, -28, 28, -42, 42, -56, 56, -70, 70, -90, 90, -115, 115, -140, 140]) {
+			const r = {l: left, r: left + wl, t: l.sy - hl / 2 + dy, b: l.sy + hl / 2 + dy};
+			if (r.t < 0 || r.b > innerHeight) continue;
+			if (!hit(r)) { spot = {r, dy}; break; }
+		}
+		if (!spot) { l.el.style.visibility = 'hidden'; continue; }
+		if (spot.dy) l.el.style.transform += ` translateY(${spot.dy}px)`;
+		taken.push({left: spot.r.l, right: spot.r.r, top: spot.r.t, bottom: spot.r.b});
+	}
+}
 
 // ---- Frame loop ----------------------------------------------------------------------------------
 let last = performance.now(), fpsT = 0, fpsN = 0;
@@ -661,6 +702,7 @@ function frame(now) {
 	nameLbls.forEach((l, i) => l.at(kids[i].root.position.clone().add(new THREE.Vector3(0, 1.95, 0))));
 	const w = innerWidth, h = innerHeight;
 	for (const l of [...allLabels]) l.place(camera, w, h, view.sy / 2);
+	declutter();
 	renderer.render(scene, camera);
 	// frame-rate guard
 	fpsT += dt; fpsN++;
