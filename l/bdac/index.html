@@ -291,7 +291,7 @@ main .wrap { padding-bottom: 150px; }
 // Clip times are seconds in the lesson video (scene timings from the render).
 // [[...]] marks math, shown left to right.
 // ---------------------------------------------------------------------------
-const LIBRARY_URL = 'https://claude.ai/artifact/68o4twTmP2ywvL8j32SMRu';
+const LIBRARY_URL = '../../';
 const CLIPS = {
 	intro: {from: 0, to: 25.9, what: 'הצגת התרגיל'},
 	given: {from: 39.37, to: 55.6, what: 'מה נתון ומה מבקשים'},
@@ -1516,7 +1516,7 @@ function summary() {
 	const teacherNote = hardCount >= 3 ? el('p', {className: 'feedback reveal'}, 'סימנתם "קשה" בכמה שלבים. כדאי לעבור על התרגיל הזה יחד עם המורה.') : null;
 	const again = el('button', {type: 'button', className: 'btn', textContent: 'לפתור שוב מההתחלה'});
 	again.addEventListener('click', () => runLesson());
-	const back = el('a', {className: 'btn ghost', href: LIBRARY_URL, textContent: 'לספריית הסרטונים', target: '_blank', rel: 'noopener'});
+	const back = el('a', {className: 'btn ghost', href: LIBRARY_URL, textContent: 'לדף הבית'});
 	show(el('section', {className: 'card'}, [
 		el('div', {className: 'eyebrow', textContent: 'סיימתם את התרגיל'}),
 		el('h1', {}, rich('[[BD / AC = tan56° − tan28° ≈ 0.951]]')),

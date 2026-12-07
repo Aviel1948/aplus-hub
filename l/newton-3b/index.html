@@ -1914,7 +1914,7 @@ const TEACHER = location.hash === '#teacher';
 // link; the plain link opens the lesson at once, with no code.
 const PILOT = TEACHER || !['#pilot', '#survey'].includes(location.hash) ? null : DATA.pilot ?? null;
 const PREPOST = DATA.prepost ?? null;
-const LIBRARY_URL = 'https://claude.ai/artifact/68o4twTmP2ywvL8j32SMRu';
+const LIBRARY_URL = '../../';
 
 const stage = document.getElementById('stage');
 const toastEl = document.getElementById('toast');
@@ -3748,7 +3748,7 @@ function summary(results) {
 	table.append(tb);
 	const again = el('button', {type: 'button', className: 'btn', textContent: 'להתחיל מחדש'});
 	again.addEventListener('click', () => runUnit());
-	const lib = el('a', {className: 'btn ghost', href: LIBRARY_URL, textContent: 'לספריית הסרטונים', target: '_blank', rel: 'noopener'});
+	const lib = el('a', {className: 'btn ghost', href: LIBRARY_URL, textContent: 'לדף הבית'});
 	// The end of the session: what was learned, stars, pluses, badges, and a clear stop.
 	const stars = starsEarned();
 	const starRow = el('div', {className: 'stars pop', role: 'img', 'aria-label': `${stars} כוכבים מתוך 3`});
