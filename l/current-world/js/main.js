@@ -1,0 +1,1030 @@
+// The capacitors world lesson, version 2 (docs/worlds/capacitors-v2.md): the lesson teaches like a
+// teacher. The hangar (stage.js) shows each phenomenon; every explanation, formula and worked example
+// is written on the clean board (black on white), which grows out of the real whiteboard in the
+// hangar and shrinks back onto it. Worked examples are copied into the notebook; then practice
+// together, practice alone (adaptive), and a final exercise in the notebook shown to the teacher.
+// The pace bar on the left (faster / as is / slower) changes the explanations and the level.
+// Test flags: ?s=entry|c1|c2|ex1|c3|ex2|guided|ex3|practice|bonus|final|end  ?fast  ?bot=right|mixed|idk
+//   ?pace=slow|fast  ?noonb (no onboarding)
+import * as THREE from 'three';
+import {createStage} from './stage.js?v=0812-1713';
+import {BASE as WBASE, nextState, blendState} from './wire.js?v=0812-1713';
+import {FIG} from './figs.js?v=0812-1713';
+import {Label} from './actors.js?v=0812-1713';
+import {sfx} from './audio.js?v=0812-1713';
+import * as C from './content.js?v=0812-1713';
+import * as L from './logic.js?v=0812-1713';
+import {RARITY, plusonSvg} from './plusons.js?v=0812-1713';
+
+const $ = (s) => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const FAST = params.has('fast');
+const START = params.get('s');
+const BOT = params.get('bot');
+const NO_ONB = params.has('noonb');
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const wait = (s) => new Promise((r) => setTimeout(r, (FAST ? Math.min(s, 0.05) : s) * 1000));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+// [[math]] → an LTR island; plain Latin/number runs in options are isolated too.
+const rich = (s) => esc(s).replace(/\[\[(.+?)\]\]/g, '<span class="m">$1</span>');
+const HEB = /[֐-׿]/;
+const autoMath = (s) => HEB.test(s) ? esc(s).replace(/([A-Za-z0-9εᵣ₀₁₂μ±−+·⁻¹²³⁴⁶⁸⁹/=.,\s'Δ()²]*[A-Za-z0-9][A-Za-z0-9εᵣ₀₁₂μ±−+·⁻¹²³⁴⁶⁸⁹/=.,'Δ()²]*)/g, (m) => m.trim() ? m.replace(/^(\s*)(.*?)([.,]*\s*)$/, '$1<span class="m">$2</span>$3') : m) : `<span class="m">${esc(s)}</span>`;
+const words = (s) => s.split(/\s+/).length;
+
+// ---- Quality, stage ----------------------------------------------------------------------------
+const mobile = matchMedia('(pointer:coarse)').matches || /Mobi|Android|iPhone|iPad/.test(navigator.userAgent);
+const Q = mobile ? {dpr: Math.min(devicePixelRatio, 1.5), dprMax: Math.min(devicePixelRatio, 2), shadowSize: 1024, motes: 120} : {dpr: Math.min(devicePixelRatio, 2), dprMax: Math.min(devicePixelRatio, 2), shadowSize: 2048, motes: 260};
+let S;
+try { S = createStage($('#stage'), Q); } catch (e) {
+	document.body.insertAdjacentHTML('beforeend', '<div id="nogl">הדפדפן הזה לא מצליח להציג תלת-ממד. נסו בכרום או בספארי מעודכנים.</div>');
+	throw e;
+}
+const {renderer, scene, camera, wire, mia, kids, SHOTS} = S;
+S.fills.init();
+const st = L.makeState(C.LESSON.id);
+st.paceLog = []; st.copies = [];
+L.FEED.lesson = C.LESSON.id;
+
+// ---- Camera driver: shots, a hand-held drift, and drag to look around ------------------------
+const cam = {pos: SHOTS.gate[0].clone(), look: SHOTS.gate[1].clone(), drive: null, yaw: 0, pitch: 0, yawT: 0, pitchT: 0, shot: 'gate'};
+function flyTo(name, dur = 2.2) {
+	const s = SHOTS[name]; if (!s) return;
+	cam.shot = name;
+	const p0 = cam.pos.clone(), l0 = cam.look.clone(), far = p0.distanceTo(s[0]) > 400;
+	let t = 0;
+	if (FAST) dur = 0.01;
+	cam.drive = (dt) => {
+		t += dt / (far ? Math.max(dur, 3.2) : dur);
+		const k = ease(clamp(t));
+		cam.pos.lerpVectors(p0, s[0], far ? k * k * (3 - 2 * k) : k);
+		cam.look.lerpVectors(l0, s[1], k);
+		if (t >= 1) cam.drive = null;
+	};
+}
+const view = {sx: 0, sy: 0, tx: 0, ty: 0};
+const landscape = () => innerWidth > innerHeight && innerWidth >= 700;
+function panelShift() {
+	const p = $('#panel');
+	// the instruction pop stays centred on the part of the screen the panel leaves free
+	$('#pop').style.left = '';
+	if (!p.classList.contains('on')) { view.tx = 0; view.ty = 0; return; }
+	if (landscape()) { view.tx = p.offsetWidth; view.ty = 0; $('#pop').style.left = `${(innerWidth - p.offsetWidth) / 2}px`; } else { view.tx = 0; view.ty = Math.min(p.offsetHeight, innerHeight * 0.62); }
+}
+function applyView() {
+	const w = innerWidth, h = innerHeight;
+	renderer.setSize(w, h, false);
+	const fw = w + view.sx, fh = h + view.sy;
+	camera.aspect = fw / fh;
+	const base = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(w < h ? 74 : 66) / 2) / Math.min(1.6, w / h) * (w < h ? 1 : 1.25)));
+	const f = clamp(base, 46, 82);
+	camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(f) / 2) * fh / h));
+	if (view.sx || view.sy) camera.setViewOffset(fw, fh, view.sx, view.sy, w, h); else camera.clearViewOffset();
+	camera.updateProjectionMatrix();
+}
+addEventListener('resize', () => { panelShift(); applyView(); });
+let drag = null;
+$('#stage').addEventListener('pointerdown', (e) => { drag = {x: e.clientX, y: e.clientY, yaw: cam.yawT, pitch: cam.pitchT}; });
+addEventListener('pointermove', (e) => {
+	if (!drag) return;
+	const k = 2.2 / Math.max(innerWidth, 500);
+	cam.yawT = clamp(drag.yaw + (e.clientX - drag.x) * k, -0.7, 0.7);
+	cam.pitchT = clamp(drag.pitch + (e.clientY - drag.y) * k, -0.35, 0.35);
+});
+addEventListener('pointerup', () => { drag = null; });
+
+// ---- Tap anywhere (a short tap, not a drag, not on a button or a panel) -----------------------
+let tapWaiter = null, downAt = null;
+addEventListener('pointerdown', (e) => { downAt = {x: e.clientX, y: e.clientY, t: performance.now(), el: e.target}; }, true);
+addEventListener('pointerup', (e) => {
+	if (!downAt) return;
+	const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y), dt = performance.now() - downAt.t;
+	const onUi = downAt.el.closest('button, input, #panel, #card, #reader, .cardpick, #holo, #ctrl, #top, #intro, #pace, #copybar, #onb, .pick');
+	downAt = null;
+	if (moved < 14 && dt < 450 && !onUi && tapWaiter) { const w = tapWaiter; tapWaiter = null; w('tap'); }
+}, true);
+
+// ---- Labels in the world: meters, battery, names -----------------------------------------------
+const layer = $('#labels');
+const L_ = (cls = 'meter') => new Label(layer, '', cls);
+const T_ = () => L_('meter tag');
+const hiLbl = T_(), loLbl = T_(), gateLbl = L_(), iLbl = T_(), eLbl = T_(), batLbl = T_(), starLbl = L_(), tankLbl = T_(), plusLbl = T_(), minusLbl = T_(), bulbLbl = T_();
+const nameLbls = kids.map(() => new Label(layer, '', 'name'));
+const allLabels = [gateLbl, hiLbl, loLbl, iLbl, eLbl, batLbl, starLbl, tankLbl, plusLbl, minusLbl, bulbLbl, ...nameLbls];
+function setNames(i) { nameLbls.forEach((l, k) => l.html(C.NAMES[(i * 3 + k) % C.NAMES.length]).show(true)); }
+const fx = (x, d = 1) => x.toFixed(d);
+
+// ---- The scene state: a transition from state a to state b ------------------------------------
+const BASE = {...WBASE};
+const scn = {a: {...BASE}, b: {...BASE}, k: 1, dur: 1, s: blendState(BASE, BASE, 1), prevQ: 0, done: null};
+function sceneTo(target, dur = 1.5) {
+	scn.a = {...scn.s};
+
+	scn.b = target; scn.k = 0; scn.dur = FAST ? 0.01 : dur;
+	return new Promise((r) => { scn.done = r; });
+}
+function sceneSet(target) { scn.a = target; scn.b = target; scn.k = 1; scn.s = blendState(target, target, 1); scn.done?.(); scn.done = null; }
+
+// ---- Pace (the bar on the left): faster / as is / slower -----------------------------------------
+// Faster: the same recordings a little quicker, beats marked 'full' skipped, try-first in example 2,
+// exercises a level up. Slower: a little slower, extra beats marked 'slow', a level down.
+let pace = ['fast', 'slow'].includes(params.get('pace')) ? params.get('pace') : 'normal';
+const RATE = {slow: 0.92, normal: 1, fast: 1.12};
+const paceOk = (b) => !b?.pace || (b.pace === 'slow' ? pace === 'slow' : b.pace === 'fast' ? pace === 'fast' : b.pace === 'full' ? pace !== 'fast' : true);
+const effLevel = () => clamp(st.level + (pace === 'fast' ? 1 : pace === 'slow' ? -1 : 0), 1, 3);
+const PACE_TOAST = {slow: '🐢 מאטים: הסברים פשוטים ואיטיים יותר, מהקטע הבא', normal: '● קצב רגיל', fast: '🚀 מגבירים: תמציתי יותר, ותרגילים קשים יותר'};
+let paceWaiter = null;
+function paintPace() { document.querySelectorAll('#pace button').forEach((b) => b.classList.toggle('sel', b.dataset.p === pace)); }
+function setPace(p, by = 'student') {
+	if (p === pace) return;
+	pace = p; paintPace(); toast(PACE_TOAST[p]);
+	st.paceLog.push({p, by, at: Math.round(minutes() * 10) / 10});
+	L.FEED.emit('pace', {pace: p, by});
+}
+document.querySelectorAll('#pace button').forEach((b) => b.addEventListener('click', () => { const w = paceWaiter; paceWaiter = null; w?.(); setPace(b.dataset.p); }));
+
+// ---- UI pieces ---------------------------------------------------------------------------------
+function pop(text) {
+	const p = $('#pop');
+	if (!text) { p.classList.remove('on'); return; }
+	p.querySelector('.tx').textContent = text;
+	p.classList.remove('on'); void p.offsetWidth; p.classList.add('on');
+}
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2600); }
+function setPlus(gain = 0) {
+	$('#plus').textContent = `★ ${st.plus}`;
+	if (gain) { toast(`+${gain} פלוסים`); sfx.good(); }
+}
+const TRACKS = {1: 'צעד אחר צעד', 2: 'רגיל', 3: 'מתקדם'};
+function setTrack() { $('#track').textContent = `מסלול: ${TRACKS[Math.min(3, st.level)]}`; }
+const CHAPTERS = ['פתיחה', 'כניסה', 'מוליך', 'כיוון', 'עוצמה', 'דוגמה', 'סחיפה', 'חילופין', 'משימה', 'סיום'];
+function dots(i) {
+	const d = $('#dots');
+	if (!d.children.length) CHAPTERS.forEach(() => d.append(document.createElement('i')));
+	[...d.children].forEach((el, j) => { el.className = j < i ? 'done' : j === i ? 'now' : ''; });
+}
+async function chapter(k, t, p = '') {
+	const c = $('#chapter');
+	c.querySelector('.k').textContent = k; c.querySelector('.t').textContent = t; c.querySelector('.p').textContent = p;
+	c.classList.add('on'); sfx.reveal();
+	await wait(2.3);
+	c.classList.remove('on');
+	await wait(0.5);
+}
+// Reader: big and clear, for every written thing.
+function reader(html) {
+	const r = $('#reader');
+	r.querySelector('.body').innerHTML = html;
+	r.classList.add('on');
+}
+$('#reader .x').addEventListener('click', () => $('#reader').classList.remove('on'));
+const eqHtml = (lines) => lines.map((l) => HEB.test(l) ? `<p>${autoMath(l)}</p>` : `<div class="eq">${esc(l)}</div>`).join('');
+
+// ---- The clean board (version 2): black on white, written line by line ---------------------------
+// It grows out of the whiteboard in the hangar (the camera flies to it first) and shrinks back onto
+// it when the lesson returns to the world; the hangar board then keeps what was written, like a
+// classroom board that stays up all lesson.
+const WB = {open: false, title: '', lines: [], els: []};
+const wbEl = $('#wb'), wbPaper = $('#wb .paper'), wbLines = $('#wb .lines');
+const strip = (t) => String(t).replace(/\[\[(.+?)\]\]/g, '$1');
+const CAP_SVG = '<svg viewBox="0 0 260 120" aria-label="ציור של קבל"><line x1="10" y1="60" x2="104" y2="60" stroke="#141414" stroke-width="4"/><line x1="156" y1="60" x2="250" y2="60" stroke="#141414" stroke-width="4"/><line x1="108" y1="14" x2="108" y2="106" stroke="#1d4ed8" stroke-width="7"/><line x1="152" y1="14" x2="152" y2="106" stroke="#b91c1c" stroke-width="7"/><text x="86" y="32" font-size="26" font-weight="700" fill="#1d4ed8">+q</text><text x="160" y="32" font-size="26" font-weight="700" fill="#b91c1c">−q</text><text x="112" y="116" font-size="15" fill="#555">מבודד</text></svg>';
+function lineHtml(l) {
+	if (typeof l === 'string') return HEB.test(l) ? `<div class="ln">${rich(l)}</div>` : `<div class="ln eq">${esc(strip(l))}</div>`;
+	if (l.h) return `<div class="ln h">${rich(l.h)}</div>`;
+	if (l.sub) return `<div class="ln sub">${rich(l.sub)}</div>`;
+	if (l.sec) return `<div class="ln sec">${rich(l.sec)}:</div>`;
+	if (l.m) return `<div class="ln eq">${esc(l.m)}</div>`;
+	if (l.f) return `<div class="ln fm"><div class="fbox">${esc(l.f)}</div>${l.key?.length ? `<table class="key">${l.key.map(([sym, mean, unit]) => `<tr><td class="s">${esc(sym)}</td><td>${rich(mean)}</td><td class="u">${autoMath(unit)}</td></tr>`).join('')}</table>` : ''}</div>`;
+	if (l.q) return `<div class="ln q"><b>השאלה:</b> ${autoMath(l.q)}</div>`;
+	if (l.ans) return `<div class="ln an"><span class="ab">${esc(l.ans)}</span></div>`;
+	if (l.note) return `<div class="ln note">⚠ שימו לב: ${rich(l.note)}</div>`;
+	if (l.table) return `<div class="ln"><table class="tb">${l.table.map((r) => `<tr>${r.map((c, i) => (i ? `<td>${esc(c)}</td>` : `<th>${esc(c)}</th>`)).join('')}</tr>`).join('')}</table></div>`;
+	if (l.fig) {
+		const fig = (svg, cap = '') => `<figure>${svg}${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
+		const f = {conductor: () => fig(FIG.conductor()) + fig(FIG.insulator()) + fig(FIG.legend()), ac: () => fig(FIG.graph('const'), 'זרם ישר') + fig(FIG.graph('ac'), 'זרם חילופין')}[l.fig] ?? (FIG[l.fig] && (() => fig(FIG[l.fig]())));
+		return f ? `<div class="ln fig">${f()}</div>` : '';
+	}
+	return '';
+}
+// The same line, plain, for the board in the hangar (title, marker colour).
+function linePlain(l) {
+	if (typeof l === 'string') return {t: strip(l)};
+	if (l.sub || l.sec) return {t: strip(l.sub ?? l.sec), k: 'sec'};
+	if (l.m) return {t: l.m};
+	if (l.f) return {t: l.f, k: 'f'};
+	if (l.q) return {t: l.q};
+	if (l.ans) return {t: l.ans, k: 'ans'};
+	if (l.note) return {t: strip(l.note), k: 'note'};
+	if (l.table) return {t: l.table.map((r) => r.join(' ')).join(' · ')};
+	return null;
+}
+function wbScroll() { requestAnimationFrame(() => wbPaper.scrollTo({top: wbPaper.scrollHeight, behavior: FAST ? 'auto' : 'smooth'})); }
+function wbAdd(lines, {anim = true} = {}) {
+	wbLines.querySelectorAll('.now').forEach((e) => e.classList.remove('now'));
+	lines.forEach((l, i) => {
+		if (l.h && !WB.title) WB.title = strip(l.h);
+		const html = lineHtml(l); if (!html) return;
+		wbLines.insertAdjacentHTML('beforeend', html);
+		const el = wbLines.lastElementChild;
+		if (anim) { el.classList.add('now'); el.style.animationDelay = `${FAST ? 0 : i * 0.45}s`; } else el.style.animation = 'none';
+		WB.lines.push(l); WB.els.push(el);
+	});
+	wbScroll();
+}
+function wbTrim(n) { WB.els.slice(n).forEach((e) => e.remove()); WB.els.length = n; WB.lines.length = n; wbLines.querySelectorAll('.pick').forEach((e) => e.remove()); }
+function wbPage(title = '') { wbLines.innerHTML = ''; WB.lines = []; WB.els = []; WB.title = title; wbPaper.scrollTop = 0; }
+function wbReader() { reader(`<div class="wbx">${WB.els.map((e) => e.outerHTML).join('')}</div>`); }
+$('#wbRd').addEventListener('click', wbReader);
+// The paper ends just above the caption, the tap pill, the buttons or the copy bar.
+function wbLayout() {
+	if (!WB.open) return;
+	let top = innerHeight - 10;
+	for (const q of ['#copybar.on', '#cap.on .in', '#tap.on', '#ctrl.on']) { const e = $(q); if (e) { const r = e.getBoundingClientRect(); if (r.height) top = Math.min(top, r.top); } }
+	const bottom = `${Math.max(10, Math.round(innerHeight - top + 10))}px`;
+	if (wbEl.style.bottom !== bottom) { const atEnd = wbPaper.scrollHeight - wbPaper.scrollTop - wbPaper.clientHeight < 40; wbEl.style.bottom = bottom; if (atEnd) setTimeout(wbScroll, 380); }
+}
+// The writing surface of the hangar whiteboard on the screen, in pixels.
+function boardRect() {
+	const xs = [], ys = [];
+	for (const p of S.whiteboard.corners()) { p.project(camera); xs.push((p.x + 1) / 2 * innerWidth); ys.push((1 - p.y) / 2 * innerHeight); }
+	const r = {l: Math.min(...xs), t: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys)};
+	const ok = r.r - r.l > 20 && r.b - r.t > 12 && r.r > 0 && r.l < innerWidth && r.b > 0 && r.t < innerHeight;
+	return ok ? r : {l: innerWidth * 0.4, t: innerHeight * 0.4, r: innerWidth * 0.6, b: innerHeight * 0.52};
+}
+function flip(from, to) { return `translate(${from.l - to.left}px, ${from.t - to.top}px) scale(${Math.max(0.02, (from.r - from.l) / to.width)}, ${Math.max(0.02, (from.b - from.t) / to.height)})`; }
+async function boardOpen() {
+	if (WB.open) return;
+	WB.open = true;
+	pop(''); setCtrl(false);
+	flyTo('board', 1.3);
+	await wait(1.35);
+	document.body.classList.add('wbmode');
+	wbEl.style.display = 'block'; wbLayout();
+	const to = wbPaper.getBoundingClientRect();
+	wbPaper.style.transformOrigin = '0 0'; wbPaper.style.transition = 'none';
+	wbPaper.style.transform = flip(boardRect(), to); wbPaper.style.opacity = '0.5';
+	void wbPaper.offsetWidth;
+	wbPaper.style.transition = 'transform .75s cubic-bezier(.2,.8,.2,1), opacity .45s';
+	wbPaper.style.transform = 'none'; wbPaper.style.opacity = '1';
+	$('#wbBg').classList.add('on');
+	sfx.whoosh(0.9, true);
+	await wait(0.75);
+}
+async function boardClose() {
+	if (!WB.open) return;
+	capHide(); setCtrl(false);
+	S.whiteboard.draw(WB.title, WB.lines.filter((l) => !l.h).map(linePlain).filter(Boolean));
+	const from = wbPaper.getBoundingClientRect();
+	wbPaper.style.transition = 'transform .6s cubic-bezier(.6,0,.8,.4), opacity .6s';
+	wbPaper.style.transform = flip(boardRect(), from); wbPaper.style.opacity = '0';
+	$('#wbBg').classList.remove('on');
+	sfx.whoosh(0.7, false);
+	await wait(0.62);
+	wbEl.style.display = 'none'; wbPaper.style.transition = ''; wbPaper.style.transform = ''; wbPaper.style.opacity = '';
+	document.body.classList.remove('wbmode');
+	WB.open = false;
+}
+// A sequence on a fresh page of the board.
+async function boardSeq(beats, title = '') {
+	await boardOpen();
+	wbPage(title);
+	await playSeq(beats, scn.b, {wb: true});
+}
+// Explanations and hints from the world (their recorded words), written on the board.
+async function explainSeq(beats, head) {
+	const bb = C.toBoard(beats.filter(paceOk));
+	if (!bb.length) return;
+	bb[0] = {...bb[0], w: [{h: head}, ...bb[0].w]};
+	await boardSeq(bb);
+	await boardClose();
+}
+
+// Captions: words light up with the narration.
+let capText = '';
+function capShow(html, plain) {
+	capText = html;
+	const tx = $('#cap .tx');
+	// words appear one by one; punctuation right after a formula stays glued to it (no ' .')
+	const toks = html.split(/(<span class="m">.*?<\/span>|\s+)/).filter((x) => x && x.trim());
+	const words = [];
+	for (const w of toks) { if (words.length && /^[.,:;!?)]+$/.test(w)) words[words.length - 1] += w; else words.push(w); }
+	tx.innerHTML = words.map((w) => `<span class="w">${w}</span> `).join('');
+	$('#cap').classList.add('on');
+	return [...tx.querySelectorAll('.w')];
+}
+function capHide() { $('#cap').classList.remove('on'); }
+$('#capRd').addEventListener('click', () => reader(`<p>${capText}</p>${WB.open && WB.els.length ? `<h3>על הלוח</h3><div class="wbx">${WB.els.map((e) => e.outerHTML).join('')}</div>` : ''}`));
+$('#cap').style.bottom = '';
+
+// ---- Narration: the recorded voice if it exists, otherwise timed text --------------------------
+// The site build stamps every lesson file with ?v=<build> (scripts/build-site.mjs), so a phone never
+// keeps last week's copy; the voice files take the same stamp, and the intro shows it.
+const VER = new URL(import.meta.url).searchParams.get('v') || '';
+const VQ = VER ? `?v=${VER}` : '';
+let VOICE = {};
+fetch(`voice/index.json${VQ}`).then((r) => (r.ok ? r.json() : {})).then((v) => { VOICE = v; }).catch(() => {});
+export const hashText = (s) => { let h = 5381; for (const ch of s) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(16); };
+// One audio element for the whole lesson, unlocked by the start tap: phones (iOS Safari above all)
+// refuse to play an element that no tap ever started, so a new Audio() per line would stay silent.
+const VOICE_EL = new Audio();
+VOICE_EL.preload = 'auto';
+let audioEl = null;
+function unlockVoice() {
+	VOICE_EL.src = `voice/_unlock.m4a${VQ}`; // a real (silent) clip: iPhones do not unlock on an empty one
+	VOICE_EL.play().then(() => { if (VOICE_EL.src.includes('_unlock')) VOICE_EL.pause(); }).catch(() => {});
+}
+function stopVoice() { if (audioEl) { audioEl.onended = audioEl.onloadedmetadata = null; audioEl.pause(); audioEl = null; } sfx.duck(false); }
+
+// ---- The beat player ----------------------------------------------------------------------------
+const ctl = {cmd: null, wake: null};
+function command(c) { ctl.cmd = c; const w = ctl.wake; ctl.wake = null; w?.(c); if (tapWaiter) { const t = tapWaiter; tapWaiter = null; t(c); } }
+$('#cBack').addEventListener('click', () => command('back'));
+$('#cAgain').addEventListener('click', () => command('again'));
+$('#cSkip').addEventListener('click', () => command('skip'));
+function setCtrl(on, must = true) {
+	$('#ctrl').classList.toggle('on', on);
+	$('#cSkip').hidden = must; $('#cLock').hidden = !must;
+}
+function speak(b, {caption = true} = {}) {
+	const ws = caption ? capShow(rich(b.c ?? b.s)) : [];
+	const file = VOICE[hashText(b.s)];
+	return new Promise((resolve) => {
+		let done = false, t0 = performance.now(), dur = FAST ? 0.15 : Math.max(2.2, words(b.s) * 0.42 + 0.6) / RATE[pace];
+		const end = (r) => { if (done) return; done = true; clearInterval(tick); stopVoice(); ws.forEach((w) => w.classList.add('s')); resolve(r); };
+		ctl.wake = (c) => end(c);
+		if (file && !FAST) {
+			audioEl = VOICE_EL; sfx.duck(true);
+			audioEl.onloadedmetadata = () => { dur = (audioEl.duration || dur) / RATE[pace]; };
+			audioEl.onended = () => end('done');
+			audioEl.src = `voice/${file}${VQ}`;
+			// a new src resets the rate: set it after the src (faster 1.12×, slower 0.92×)
+			audioEl.defaultPlaybackRate = audioEl.playbackRate = RATE[pace];
+			audioEl.preservesPitch = true;
+			audioEl.play().catch(() => {});
+		}
+		const tick = setInterval(() => {
+			const k = (performance.now() - t0) / 1000 / dur;
+			const n = Math.ceil(k * ws.length * 1.05);
+			ws.forEach((w, i) => w.classList.toggle('s', i < n));
+			if (k >= 1 && !(audioEl && !audioEl.ended && !audioEl.paused)) end('done');
+		}, 60);
+	});
+}
+function waitTap(text = 'לחצו בכל מקום להמשך', act = false) {
+	const tp = $('#tap');
+	tp.textContent = text; tp.classList.toggle('act', act); tp.classList.add('on');
+	return new Promise((resolve) => {
+		tapWaiter = (r) => { tp.classList.remove('on'); resolve(r === 'tap' ? 'done' : r); };
+		if (FAST) setTimeout(() => { if (tapWaiter) { const w = tapWaiter; tapWaiter = null; w('tap'); } }, 20);
+	});
+}
+async function runBeat(b, s0) {
+	ctl.cmd = null;
+	const must = b.must !== false && !b.skippable;
+	setCtrl(true, must);
+	if (b.instr) pop(b.instr);
+	if (b.shot) flyTo(b.shot);
+	if (b.w) wbAdd(b.w);
+	const target = b.set ? nextState(s0, b.set) : null;
+	if (b.try && pace === 'fast') { // faster: try it alone before the solution is written
+		const r = await speak(b);
+		if (r !== 'done' && r !== 'skip') return r;
+		return waitTap('סיימתי לנסות, להראות את הפתרון ←', true);
+	}
+	if (b.act) {
+		let r = await speak(b);
+		if (r !== 'done' && r !== 'skip') return r;
+		r = await waitTap(b.prompt ?? 'לחצו בכל מקום', true);
+		if (r !== 'done') return r;
+		sfx.whoosh(1, true);
+		pop('');
+		if (target) await sceneTo(target, b.tr ?? 1.8);
+		return 'done';
+	}
+	const anim = target ? sceneTo(target, b.tr ?? 1.5) : null;
+	const r = await speak(b);
+	if (r === 'skip') { if (target) sceneSet(target); return 'done'; }
+	if (r !== 'done') return r;
+	if (anim) await anim;
+	return waitTap();
+}
+// Plays a list of beats from a scene state; returns the scene state at the end.
+// Beats that do not fit the pace are skipped, but their scene changes still apply. With {wb: true}
+// the beats write on the clean board; back and again rewrite it as it was.
+async function playSeq(beats, s0 = scn.b, {wb: onBoard = false} = {}) {
+	const before = [], base = WB.lines.length;
+	let s = s0, i = 0;
+	while (i < beats.length) {
+		before[i] = s;
+		if (!paceOk(beats[i])) { if (beats[i].set) { s = nextState(s, beats[i].set); sceneTo(s, 1.2); } i++; continue; }
+		const r = await runBeat(beats[i], s);
+		if (r === 'back' || r === 'again') {
+			if (r === 'back') { let j = i - 1; while (j > 0 && !paceOk(beats[j])) j--; i = Math.max(0, j); }
+			s = before[i];
+			sceneSet(s);
+			if (onBoard) { wbTrim(base); for (let j = 0; j < i; j++) if (paceOk(beats[j]) && beats[j].w) wbAdd(beats[j].w, {anim: false}); }
+			if (beats[i].shot) flyTo(beats[i].shot, 0.6); else { for (let j = i; j >= 0; j--) if (beats[j].shot) { flyTo(beats[j].shot, 0.6); break; } }
+			continue;
+		}
+		s = beats[i].set ? nextState(s, beats[i].set) : s;
+		i++;
+	}
+	setCtrl(false); capHide(); pop('');
+	return s;
+}
+
+// ---- Questions ---------------------------------------------------------------------------------
+let qCount = 0;
+function arrange(options) {
+	// Shuffle the wrong options; put the right one at a place that rotates evenly (≤60% anywhere).
+	const right = options.find((o) => o.ok), wrong = options.filter((o) => !o.ok).sort(() => Math.random() - 0.5);
+	const at = (qCount++ * 3 + 1) % options.length;
+	wrong.splice(at, 0, right);
+	return wrong;
+}
+function openPanel(html) { const p = $('#panel'); p.innerHTML = html; p.classList.add('on'); document.body.classList.add('pan'); p.scrollTop = 0; setTimeout(() => { panelShift(); }, 30); }
+function closePanel() { $('#panel').classList.remove('on'); document.body.classList.remove('pan'); panelShift(); }
+function choose(q, opts, {second = false, out = -1, note = ''} = {}) {
+	return new Promise((resolve) => {
+		const short = opts.every((o) => o.t.length <= 16);
+		const full = FAST ? 0 : second ? Math.min(10, C.LESSON.answerWait) : C.LESSON.answerWait;
+		openPanel(`<div class="qcard"><button class="rd" aria-label="לקרוא בגדול">📖</button>${q.data ? `<div class="dt"><b>הנתונים:</b> ${autoMath(q.data)}</div>` : ''}${q.find ? `<div class="dt"><b>מה צריך למצוא:</b> ${autoMath(q.find)}</div>` : ''}<div class="q">${autoMath(q.q)}</div></div>
+			${full ? `<div class="think"><span class="tl"></span><div class="tr"><i></i></div></div>` : ''}
+			<div class="opts${short ? ' two' : ''}${full ? ' wait' : ''}">${opts.map((o, i) => `<button class="opt" data-i="${i}" ${i === out ? 'disabled' : ''}><span class="k">${'אבגד'[i]}</span><span>${autoMath(o.t)}</span></button>`).join('')}</div>
+			${note ? `<div class="prev">💡 ${autoMath(note)}</div>` : ''}<button class="idk">אני לא יודע/ת — תזכורת קצרה</button><div class="fb"></div>`);
+		const p = $('#panel');
+		pop(second ? 'עכשיו נסו שוב: בחרו תשובה אחרת' : 'עכשיו קראו את השאלה ובחרו תשובה');
+		if (out >= 0) p.querySelector(`[data-i="${out}"]`).classList.add('wrong');
+		p.querySelector('.rd').addEventListener('click', () => reader(`${q.data ? `<h3>הנתונים</h3><p>${autoMath(q.data)}</p>` : ''}${q.find ? `<h3>מה צריך למצוא</h3><p>${autoMath(q.find)}</p>` : ''}<h3>השאלה</h3><p>${autoMath(q.q)}</p><h3>התשובות</h3>${opts.map((o, i) => `<p>${'אבגד'[i]}. ${autoMath(o.t)}</p>`).join('')}`));
+		let left = full;
+		const list = p.querySelector('.opts');
+		if (full) {
+			const tl = p.querySelector('.tl'), bar = p.querySelector('.tr i');
+			const show = () => { tl.textContent = left > 0 ? `⏳ קוראים וחושבים. אפשר לענות בעוד ${left} שניות` : '✓ אפשר לענות'; bar.style.width = `${Math.round(100 * (1 - left / full))}%`; };
+			show();
+			const timer = setInterval(() => { left--; show(); if (left <= 0) { clearInterval(timer); list.classList.remove('wait'); } }, 1000);
+		}
+		const openAt = Date.now() + full * 1000;
+		p.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => {
+			if (list.classList.contains('wait')) return;
+			const o = opts[+b.dataset.i];
+			p.querySelectorAll('.opt').forEach((x) => { x.disabled = true; });
+			p.querySelector('.idk').hidden = true;
+			resolve({ok: !!o.ok, o, i: +b.dataset.i, fast: !o.ok && Date.now() - openAt < 1500});
+		}));
+		p.querySelector('.idk').addEventListener('click', () => resolve({idk: true}));
+		// Test bot (?bot=right|mixed|idk): answers by itself, for scripted runs.
+		if (BOT) setTimeout(() => {
+			list.classList.remove('wait');
+			const ri = opts.findIndex((o) => o.ok);
+			const miss = BOT === 'mixed' && !second && (qCount % 3 === 1);
+			if (BOT === 'idk' && !second) return p.querySelector('.idk').click();
+			p.querySelector(`[data-i="${miss ? opts.findIndex((o, i) => !o.ok && i !== out) : ri}"]`).click();
+		}, 60);
+	});
+}
+function feedback(ok, text, gain) {
+	const fb = $('#panel .fb');
+	fb.className = `fb on ${ok ? 'ok' : 'no'}`;
+	fb.innerHTML = ok ? `✓ נכון!${gain ? ` +${gain}` : ''}` : `כמעט! ${autoMath(text ?? '')}`;
+	ok ? sfx.good() : sfx.soft();
+}
+function goButton(label = 'ממשיכים ←') {
+	return new Promise((r) => {
+		const b = document.createElement('button'); b.className = 'go'; b.textContent = label;
+		$('#panel').append(b); b.scrollIntoView({block: 'nearest', behavior: 'smooth'}); b.addEventListener('click', () => r());
+		if (FAST || BOT) setTimeout(() => b.click(), FAST ? 10 : 1200);
+	});
+}
+// Ask a question with the lesson rules: think time, a second try, "I don't know" brings a hint.
+// Returns {ok, first, idk}. The right answer is revealed only after the second try.
+async function ask(q, {skill, hint, quiet = false} = {}) {
+	const opts = arrange(q.options);
+	let r = await choose(q, opts);
+	const first = r.ok;
+	let helped = false;
+	if (r.idk) {
+		helped = true;
+		closePanel();
+		pop('');
+		await explainSeq(hint ?? C.SKILLS[skill]?.hint ?? [], 'תזכורת');
+		r = await choose(q, opts, {second: true});
+	} else if (!r.ok) {
+		if (r.fast) { toast('קוראים את השאלה עד הסוף'); await wait(4); }
+		feedback(false, r.o.fb);
+		pop('עכשיו קראו את ההסבר, ואז נסו שוב');
+		await goButton('הבנתי, לנסות שוב ←');
+		r = await choose(q, opts, {second: true, out: r.i, note: r.o.fb});
+		feedback(r.ok, r.ok ? '' : r.o?.fb, 0);
+	}
+	const second = !first;
+	L.learn(st, skill, first, opts.length);
+	const gain = r.ok ? L.scoreAnswer(st, {ok: true, second, mis: r.o?.mis}) : (L.scoreAnswer(st, {ok: false}), 0);
+	if (r.ok) feedback(true, '', gain); else {
+		const ri = opts.findIndex((o) => o.ok);
+		$(`#panel [data-i="${ri}"]`)?.classList.add('right');
+		$('#panel .fb').innerHTML += `<br>התשובה הנכונה: ${autoMath(opts[ri].t)}`;
+	}
+	setPlus(gain && !quiet ? 0 : 0);
+	$('#plus').textContent = `★ ${st.plus}`;
+	await goButton(r.ok ? 'ממשיכים ←' : 'לראות את ההסבר ←');
+	closePanel();
+	return {ok: !!r.ok, first, helped};
+}
+
+// ---- Big cards -----------------------------------------------------------------------------------
+function card(html, buttons = [{label: 'ממשיכים ←', v: 1}], {onOpen} = {}) {
+	const c = $('#card'), box = c.querySelector('.box');
+	box.innerHTML = html + `<div class="row">${buttons.map((b, i) => `<button class="go${b.alt ? ' alt' : ''}" data-i="${i}" ${b.disabled ? 'disabled' : ''}>${b.label}</button>`).join('')}</div>`;
+	c.classList.add('on'); box.scrollTop = 0;
+	onOpen?.(box);
+	return new Promise((resolve) => {
+		box.querySelectorAll('.row .go').forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; const v = buttons[+b.dataset.i].v; if (v === 'stay') return; c.classList.remove('on'); resolve(v); }));
+		if (FAST) setTimeout(() => box.querySelector('.row .go:not([disabled])')?.click(), 20);
+	});
+}
+const readBtn = (id) => `<button class="rd" id="${id}" aria-label="לקרוא בגדול">📖</button>`;
+
+// Card pick (the mission's chest): three cards face down, choose one.
+function cardPick(title, boost = 0) {
+	const deal = [L.dealCard(boost), L.dealCard(boost), L.dealCard(boost)];
+	return new Promise((resolve) => {
+		const wrap = document.createElement('div'); wrap.className = 'cardpick';
+		wrap.innerHTML = `<h2>${esc(title)}</h2><p>${boost ? '✨ עניתם נכון בפעם הראשונה: הסיכוי לקלף נדיר גדל!' : 'בחרו קלף אחד מתוך שלושה'}</p><div class="cp-row">${deal.map((c, i) => `<button class="pcard" style="--i:${i}"><div class="pc-inner"><div class="pc-back">+</div><div class="pc-face ${RARITY[c.p.r].cls}"><div class="pc-art">${plusonSvg(c.p)}</div><b class="pc-name">${esc(c.p.name)}</b><span class="pc-rar">${RARITY[c.p.r].name}</span><span class="pc-bonus">${esc(c.b.t)}</span></div></div></button>`).join('')}</div><button class="go" hidden>אוספים וממשיכים ←</button>`;
+		document.body.append(wrap);
+		const btns = [...wrap.querySelectorAll('.pcard')], done = wrap.querySelector('.go');
+		let chosen = -1;
+		btns.forEach((b, i) => b.addEventListener('click', () => {
+			if (chosen >= 0) return; chosen = i;
+			b.classList.add('flip'); deal[i].p.r >= 2 ? sfx.fanfare() : sfx.good();
+			setTimeout(() => btns.forEach((o) => { if (o !== b) o.classList.add('flip', 'missed'); }), 900);
+			setTimeout(() => { done.hidden = false; }, 1300);
+			const isNew = L.applyCard(st, deal[i]);
+			setPlus();
+			toast(`${isNew ? '🆕 חדש באוסף: ' : ''}${deal[i].p.name} (${RARITY[deal[i].p.r].name}) · ${deal[i].b.t}`);
+			L.FEED.emit('card', {pluson: deal[i].p.id, rarity: deal[i].p.r, bonus: deal[i].b.k});
+		}));
+		done.addEventListener('click', () => { wrap.remove(); resolve(); });
+		if (FAST) setTimeout(() => { btns[0].click(); setTimeout(() => done.click(), 10); }, 10);
+	});
+}
+
+// ---- Timing (the lesson clock) ------------------------------------------------------------------
+const minutes = () => (Date.now() - st.started) / 60000;
+const late = () => !FAST && minutes() > C.LESSON.maxMinutes;
+
+// ---- The parts of the lesson ------------------------------------------------------------------
+const say = async (b) => { const r = await speak(b); capHide(); return r; };
+// Onboarding: each control lights up in turn with one sentence; the pace bar must be tried once.
+// After the first time on a device, it can be skipped.
+async function onboarding() {
+	const o = $('#onb'), spot = o.querySelector('.spot'), bub = o.querySelector('.bub');
+	const seen = localStorage.getItem('ahub-onb-v2');
+	o.classList.add('on');
+	for (const [i, step] of C.ONBOARD.entries()) {
+		if (step.target === '#ctrl') setCtrl(true, true); else setCtrl(false);
+		const el = step.target ? $(step.target) : null;
+		const r = el?.getBoundingClientRect();
+		spot.classList.toggle('none', !r);
+		if (r) Object.assign(spot.style, {left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px`});
+		const last = i === C.ONBOARD.length - 1;
+		bub.innerHTML = `<div class="n">הדרכה קצרה · ${i + 1} מתוך ${C.ONBOARD.length}</div><p>${esc(step.c)}</p><div class="row"><button class="ok">${last ? 'מתחילים ▶' : 'הבנתי ←'}</button>${seen && !last ? '<button class="skip">דילוג על ההדרכה</button>' : ''}</div>`;
+		bub.style.width = '';
+		if (r && r.width < 90) { // the pace bar: the bubble stands beside it
+			const w = Math.min(420, innerWidth - r.right - 28);
+			bub.style.width = `${w}px`;
+			Object.assign(bub.style, {left: `${r.right + 16}px`, top: `${clamp(r.top + r.height / 2 - bub.offsetHeight / 2, 10, innerHeight - bub.offsetHeight - 10)}px`});
+		} else if (r) {
+			Object.assign(bub.style, {left: `${clamp(r.left + r.width / 2 - bub.offsetWidth / 2, 10, innerWidth - bub.offsetWidth - 10)}px`, top: `${Math.max(10, r.top - bub.offsetHeight - 18)}px`});
+		} else Object.assign(bub.style, {left: `${(innerWidth - bub.offsetWidth) / 2}px`, top: `${innerHeight * 0.4}px`});
+		const ok = bub.querySelector('.ok');
+		if (step.needPace && !FAST && !BOT) { ok.disabled = true; paceWaiter = () => { ok.disabled = false; }; }
+		speak({s: step.s}, {caption: false});
+		const v = await new Promise((res) => {
+			ok.addEventListener('click', () => res('ok'));
+			bub.querySelector('.skip')?.addEventListener('click', () => res('skip'));
+			if (FAST || BOT) setTimeout(() => res('ok'), 30);
+		});
+		paceWaiter = null;
+		ctl.wake?.('skip'); // stops the sentence if it is still playing
+		if (v === 'skip') break;
+	}
+	setCtrl(false);
+	o.classList.remove('on');
+	localStorage.setItem('ahub-onb-v2', '1');
+	L.FEED.emit('onboard', {pace});
+}
+// The notebook gates: copy the example / solve the exercise. The button opens after a minimum time.
+function gate(min, text, label, id) {
+	const bar = $('#copybar');
+	return new Promise((resolve) => {
+		let left = FAST || BOT ? 0 : min;
+		const t0 = Date.now();
+		bar.innerHTML = `<span class="t">${esc(text)}</span><span class="tm"></span><button class="rdb" aria-label="לקרוא בגדול">📖</button><button class="ok">${esc(label)}</button>`;
+		setCtrl(false); capHide(); bar.classList.add('on');
+		const tm = bar.querySelector('.tm'), ok = bar.querySelector('.ok');
+		const show = () => { tm.textContent = left > 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : ''; ok.disabled = left > 0; };
+		show();
+		const iv = setInterval(() => { left = Math.max(0, left - 1); show(); if (!left) clearInterval(iv); }, 1000);
+		bar.querySelector('.rdb').addEventListener('click', wbReader);
+		ok.addEventListener('click', () => {
+			if (left > 0) return;
+			clearInterval(iv); bar.classList.remove('on');
+			const sec = Math.round((Date.now() - t0) / 1000);
+			resolve(sec);
+		});
+		if (FAST || BOT) setTimeout(() => ok.click(), 40);
+	});
+}
+async function copyGate(id) {
+	wbLines.querySelectorAll('.now').forEach((e) => e.classList.remove('now'));
+	pop('✎ עכשיו מעתיקים למחברת');
+	await say(C.COPY);
+	const sec = await gate(C.COPY.min[pace], '✎ מעתיקים למחברת', 'העתקתי ✓', id);
+	pop('');
+	st.copies.push({id, sec});
+	L.FEED.emit('copy', {id, sec, pace});
+	st.plus += 15; setPlus(15);
+}
+// The scene at the start of encounter n (all earlier scene changes applied), for the world demos.
+function stateBefore(n) {
+	let s = {...BASE};
+	for (const e of C.ENCOUNTERS.slice(0, n)) for (const b of e.beats) if (b.set) s = nextState(s, b.set);
+	return s;
+}
+// 1. Opening: the world shows the topic; then the board: what we learn today, what we will do,
+// and the refresh of what the entry questions ask.
+async function partOpening() {
+	dots(0);
+	await chapter('פתיחה', C.LESSON.title, 'מה רואים היום, ומה נעשה בשיעור');
+	scn.b = await playSeq(C.OPEN_WORLD, scn.b);
+	await boardSeq(C.TODAY);
+	await boardSeq(C.REFRESH);
+	await boardClose();
+}
+async function partEntry() {
+	dots(1);
+	flyTo('lobby');
+	await chapter('שלוש שאלות קצרות', 'על מה שרעננו', 'לא מבחן: זה עוזר לבחור את הקצב שלכם');
+	pop('עכשיו קראו כל שאלה וענו');
+	let score = 0;
+	for (const q of C.ENTRY) { const r = await ask(q, {skill: q.skill}); if (r.first) score++; }
+	st.level = score === C.ENTRY.length ? 2 : 1;
+	setTrack();
+	L.FEED.emit('entry', {score, level: st.level});
+	toast(st.level === 2 ? 'מתחילים במסלול הרגיל' : 'מתחילים במסלול צעד אחר צעד');
+}
+// A concept: the demo in the world, then the board (definition, formula with its key), a check
+// question, and its explanation on the board.
+const CONCEPT_AT = {c1: 1, c2: 2, c3: 3, c4: 4, c5: 5};
+async function partConcept(c, i, dot) {
+	dots(dot); setNames(i);
+	await chapter(`מושג ${i + 1}`, c.title, 'קודם רואים בהאנגר, ואז כותבים על הלוח');
+	sceneSet(stateBefore(CONCEPT_AT[c.id]));
+	scn.b = await playSeq(c.world, scn.b);
+	await boardSeq(c.board);
+	await boardClose();
+	const r = await ask(c.check, {skill: c.skill});
+	await explainSeq(c.check.explain ?? [], 'ההסבר');
+	L.FEED.emit('concept', {id: c.id, first: r.first});
+}
+// A worked example on the board, then copying it into the notebook.
+const EX_SUB = {ex1: 'מטען ומספר אלקטרונים'};
+async function partExample(key, dot) {
+	const X = C.EXAMPLES[key];
+	dots(dot);
+	await chapter(X.title, EX_SUB[key] ?? '', 'צופים בפתרון, ואז מעתיקים למחברת');
+	await boardSeq(X.beats);
+	if (X.copy) await copyGate(key);
+	await boardClose();
+}
+// Before the first "connected or isolated" exercise: the twin worlds, then the board, then copying.
+async function partEx3() {
+	st.ex3 = true;
+	const X = C.EXAMPLES.ex3;
+	await chapter(X.title, 'מחובר או מנותק?', 'הכלל החשוב של הבגרות');
+	sceneSet(stateBefore(5));
+	scn.b = await playSeq(X.world, scn.b);
+	await boardSeq(X.beats);
+	await copyGate('ex3');
+	await boardClose();
+	sceneSet({...scn.b, twin: 0, glasses: false});
+}
+// Practice together: the board writes the solution; at each missing step the student picks it.
+// A wrong pick leaves its note until the next try; the right pick is written on the board.
+function wbPick(step) {
+	return new Promise((resolve) => {
+		const opts = arrange(step.options);
+		const box = document.createElement('div'); box.className = 'pick';
+		box.innerHTML = `<b>✋ ${autoMath(step.pick)}</b>${opts.map((o, i) => `<button class="po" data-i="${i}">${autoMath(o.t)}</button>`).join('')}<div class="pf" hidden></div>`;
+		wbLines.append(box); wbScroll();
+		pop('עכשיו בחרו מה כותבים על הלוח');
+		let first = true;
+		box.querySelectorAll('.po').forEach((b) => b.addEventListener('click', () => {
+			const o = opts[+b.dataset.i];
+			if (o.ok) { box.remove(); pop(''); sfx.good(); resolve({first}); return; }
+			first = false; b.classList.add('wrong'); b.disabled = true; sfx.soft();
+			const f = box.querySelector('.pf'); f.hidden = false; f.innerHTML = `כמעט! ${autoMath(o.fb ?? '')}`;
+		}));
+		if (FAST || BOT) setTimeout(() => {
+			const ri = opts.findIndex((o) => o.ok), wi = opts.findIndex((o) => !o.ok);
+			if (BOT === 'mixed') { box.querySelector(`[data-i="${wi}"]`).click(); setTimeout(() => box.querySelector(`[data-i="${ri}"]`)?.click(), 60); } else box.querySelector(`[data-i="${ri}"]`).click();
+		}, 60);
+	});
+}
+const GUIDED_SKILL = ['qcv', 'plate'];
+async function partGuided() {
+	dots(7);
+	await chapter('תרגול יחד', 'אני כותבת, אתם בוחרים', 'בכל צעד חסר בוחרים מה כותבים');
+	await boardOpen();
+	for (const [n, item] of C.GUIDED.items.entries()) {
+		wbPage('');
+		wbAdd([{h: `תרגול יחד ${n + 1}`}, {q: item.q}]);
+		await say(n ? C.GUIDED.next : C.GUIDED.intro);
+		let clean = true;
+		for (const step of item.steps) {
+			if (step.pick) {
+				const r = await wbPick(step);
+				L.learn(st, GUIDED_SKILL[n], r.first, step.options.length);
+				if (!r.first) clean = false;
+			}
+			wbAdd(step.w);
+			await wait(0.4 + 0.3 * step.w.length);
+		}
+		st.plus += clean ? 20 : 10; setPlus(clean ? 20 : 10);
+		L.FEED.emit('guided', {item: n, clean});
+		await waitTap();
+	}
+	await boardClose();
+}
+// Practice alone: the adaptive pool. The level is the track (lesson rules) moved one step by the pace.
+function pickExercise(lv, done) {
+	const left = C.PRACTICE.pool.filter((p) => !done.has(p.id));
+	if (!left.length) return null;
+	const best = Math.min(...left.map((p) => Math.abs(p.level - lv)));
+	const near = left.filter((p) => Math.abs(p.level - lv) === best);
+	return near[0];
+}
+async function suggestPace(to) {
+	const down = to === 'slow';
+	const v = await card(`<div class="big">${down ? '🐢' : '🚀'}</div><h2>${down ? 'רוצים להאט קצת?' : 'הולך לכם מצוין! רוצים להגביר?'}</h2><p>${down ? 'אפשר לעבור לקצב רגיל: הסברים מלאים יותר ותרגילים ברמה שלכם.' : 'אפשר לעבור לקצב רגיל: פחות חזרות ותרגילים קשים יותר.'}</p>`,
+		[{label: down ? 'כן, להאט' : 'כן, להגביר', v: 1}, {label: 'נשארים בקצב הזה', v: 0, alt: true}]);
+	L.FEED.emit('paceSuggest', {to, yes: !!v});
+	if (v) setPace('normal', 'suggestion');
+}
+async function partPractice() {
+	dots(8);
+	await chapter('תרגול לבד', 'הרמה מתאימה את עצמה אליכם', 'אחרי כל תרגיל: הפתרון המלא על הלוח');
+	flyTo('board');
+	await say(C.PRACTICE.intro);
+	const done = new Set();
+	let n = 0, wrongRow = 0, cleanRow = 0;
+	while (n < 5 && (n < 2 || !late())) {
+		const ex = pickExercise(effLevel(), done);
+		if (!ex) break;
+		done.add(ex.id); n++;
+		if (ex.link && !st.ex3) await partEx3();
+		flyTo('board');
+		S.whiteboard.draw(`תרגיל ${n}`, [{t: ex.q}, ...(ex.data ? [{t: ex.data, k: 'sec'}] : [])]);
+		const r = await ask({q: ex.q, data: ex.data, find: ex.find, options: ex.options}, {skill: ex.skill});
+		await boardSeq([{...C.PRACTICE.solved, w: [{h: `פתרון: תרגיל ${n}`}, {q: ex.q}, ...ex.solve]}]);
+		await boardClose();
+		const move = L.moveTrack(st, {clean: r.first && !r.helped, failed: !r.ok, helpedThenWrong: r.helped && !r.first});
+		setTrack();
+		L.FEED.emit('practice', {id: ex.id, level: ex.level, first: r.first, track: st.level, pace});
+		if (move > 0) { await say(C.PRACTICE.up); toast(`עולים למסלול ${TRACKS[st.level]}`); }
+		if (move < 0) toast(`ממשיכים במסלול ${TRACKS[st.level]}`);
+		if (r.first) { cleanRow++; wrongRow = 0; } else { wrongRow++; cleanRow = 0; }
+		if (pace === 'fast' && wrongRow >= 2) { wrongRow = 0; await suggestPace('slow'); }
+		if (pace === 'slow' && cleanRow >= 3) { cleanRow = 0; await suggestPace('fast'); }
+		st.sections++;
+	}
+	if (effLevel() >= 3 && (minutes() < 27 || FAST)) await partBonus();
+	await cardPick('התרגול הושלם! קלף', st.firstTry >= st.asked * 0.7 ? 1 : 0);
+}
+async function partBonus() {
+	const X = C.CHALLENGE;
+	await chapter('סבב בונוס!', 'שלב האתגר', 'הגעתם לרמה המתקדמת');
+	await card(`<div class="kick">אתגר</div>${readBtn('xRd')}<h2>${esc(X.title)}</h2><p>${autoMath(X.statement)}</p><div class="data">${X.data.map((d) => `<span>${esc(d)}</span>`).join('')}</div>`, [{label: 'מתחילים ←', v: 1}], {onOpen: (box) => box.querySelector('#xRd').addEventListener('click', () => reader(`<p>${autoMath(X.statement)}</p>${eqHtml(X.data)}`))});
+	let good = 0;
+	for (const step of X.steps) {
+		const r = await ask({...step, data: X.data.join(' · ')}, {skill: step.skill});
+		if (r.first) good++;
+		await explainSeq(step.explain, 'ההסבר');
+	}
+	st.bonus = good === X.steps.length;
+	if (st.bonus) st.level = 4;
+	L.FEED.emit('bonus', {good: st.bonus});
+	await cardPick(st.bonus ? 'אתגר נפתר! קלף בונוס' : 'ניסיתם אתגר! קלף בונוס', st.bonus ? 2 : 1);
+}
+// The final exercise in the notebook (by level), a photo for the teacher, then the full solution
+// on the board and a self-check.
+async function partFinal() {
+	dots(8);
+	const lv = effLevel(), F = C.FINAL, V = F.versions[lv];
+	await chapter('המשימה המסכמת', 'פותרים במחברת', 'ובסוף מצלמים ומראים למורה');
+	await boardSeq([{...F.intro, w: [{h: V.title}, {q: V.q}, {sec: 'כותבים במחברת'}, 'נתונים ← מבוקש ← נוסחה ← הצבה ← תשובה עם יחידה']}]);
+	wbLines.querySelectorAll('.now').forEach((e) => e.classList.remove('now'));
+	pop('✎ פותרים במחברת');
+	const sec = await gate(F.min[pace], '✎ פותרים במחברת', 'סיימתי ✓', 'final');
+	pop('');
+	await playSeq([{...F.photo}], scn.b, {wb: true});
+	const sent = await card(`<div class="kick">מראים למורה</div><h2>📷 צלמו את המחברת</h2><p>הדוגמה שהעתקתם והמשימה המסכמת, בתמונה ברורה. אחר כך שלחו או הראו למורה.</p><input type="file" accept="image/*" capture="environment" multiple id="ph" style="font-size:16px;margin:8px 0">`,
+		[{label: 'צילמתי ✓', v: 1}, {label: 'אראה למורה במחברת', v: 0, alt: true}], {onOpen: (box) => box.querySelector('#ph').addEventListener('change', async (e) => {
+			const files = [...e.target.files];
+			st.photos = files.length;
+			if (files.length && navigator.canShare?.({files})) { try { await navigator.share({files, title: V.title}); } catch {} }
+		})});
+	if (sent && st.photos) { st.plus += 50; setPlus(50); }
+	wbPage('');
+	await playSeq([{...F.check, w: [{h: 'הפתרון המלא'}, {q: V.q}, ...V.solve]}], scn.b, {wb: true});
+	const self = await card(`<div class="kick">בדיקה עצמית</div><h2>כמה יצא לכם נכון?</h2><p>השוו את המחברת לפתרון שעל הלוח, ותקנו בעט בצבע אחר.</p>`,
+		[{label: 'הכול נכון ✓', v: 3}, {label: 'רוב הסעיפים', v: 2, alt: true}, {label: 'מעט', v: 1, alt: true}]);
+	st.finalSelf = self;
+	L.FEED.emit('final', {version: lv, sec, self, photos: st.photos ?? 0});
+	st.plus += self * 10; setPlus(self * 10);
+	await boardClose();
+	await cardPick(self === 3 ? 'משימה מסכמת מושלמת! קלף' : 'המשימה המסכמת הושלמה! קלף', self === 3 ? 1 : 0);
+}
+async function partSummary() {
+	dots(9);
+	await boardSeq(C.SUMMARY);
+	await boardClose();
+}
+async function partEnd() {
+	dots(9);
+	flyTo('gate');
+	sfx.fanfare();
+	st.rank = Math.min(4, st.level);
+	const code = L.achievement(st, C.LESSON.num ?? 0);
+	L.FEED.emit('achievement', {code, plus: st.plus, rank: st.rank, stars: L.stars(st), sections: st.sections, copies: st.copies, pace: st.paceLog});
+	const strong = Object.entries(C.SKILLS).filter(([k]) => L.know(st, k) >= 0.8).map(([, s]) => s.name);
+	const weak = Object.entries(C.SKILLS).filter(([k]) => (st.know[k] ?? 1) < 0.5).map(([, s]) => s.name);
+	await card(`<div class="kick">סיימתם!</div><h2>${esc(C.RANKS[st.rank])}</h2><div class="big">${'⭐'.repeat(L.stars(st))}</div>
+		<p>עניתם נכון בניסיון הראשון על ${st.firstTry} מתוך ${st.asked} שאלות · ★ ${st.plus} פלוסים · ${st.cards.length} קלפים</p>
+		<p style="font-size:14px;color:#9fb3d6;margin-bottom:0">קוד ההישג ללוח הכיתה:</p><div class="code">${code}</div>
+		${strong.length ? `<p style="font-size:15px">💪 כבר חזק אצלכם: ${strong.map(esc).join(', ')}</p>` : ''}${weak.length ? `<p style="font-size:15px">🎯 כדאי לחזק: ${weak.map(esc).join(', ')}</p>` : ''}
+		<h3 style="margin:10px 0 4px">שלושה דברים לזכור</h3><ul>${C.RECAP.map((r) => `<li>${autoMath(r)}</li>`).join('')}</ul>
+		<div class="surv">${C.SURVEY.map((s, i) => `<p style="font-size:15px;margin:10px 0 6px"><b>${esc(s.q)}</b></p><div class="opts" data-s="${i}">${s.options.map((o, j) => `<button class="opt" data-j="${j}">${esc(o)}</button>`).join('')}</div>`).join('')}</div>`,
+	[{label: 'לסיום ←', v: 1}], {onOpen: (box) => box.querySelectorAll('.surv .opts').forEach((g) => g.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => {
+		g.querySelectorAll('.opt').forEach((x) => x.classList.toggle('right', x === b));
+		L.FEED.emit('survey', {q: +g.dataset.s, a: +b.dataset.j});
+	})))});
+	await playSeq([C.TEASER], scn.b);
+	window.__done = {...st, code, pace};
+	if (BOT) return;
+	await card(`<div class="big">🔋</div><h2>נתראה בשיעור הבא!</h2><p>${esc(C.TEASER.c)}</p>`, [{label: 'מתחילים מחדש ↻', v: 1}]);
+	location.reload();
+}
+
+// ---- The run -----------------------------------------------------------------------------------
+const ORDER = ['open', 'entry', 'c1', 'c2', 'c3', 'ex1', 'c4', 'c5', 'final', 'end'];
+const SCENE_AT = [0, 0, 1, 2, 3, 4, 4, 5, 6, 6];
+async function run() {
+	const jump = START ?? 'open';
+	const from = Math.max(0, ORDER.indexOf(jump));
+	sceneSet(stateBefore(SCENE_AT[from]));
+	if (from > 1) st.level = 2;
+	$('#top').classList.add('on'); $('#pace').classList.add('on'); paintPace(); setTrack(); setPlus(); dots(from);
+	if (from === 0 && !NO_ONB) await onboarding();
+	if (from <= 0) await partOpening();
+	if (from <= 1) await partEntry();
+	if (from <= 2) await partConcept(C.CONCEPTS[0], 0, 2);
+	if (from <= 3) await partConcept(C.CONCEPTS[1], 1, 3);
+	if (from <= 4) await partConcept(C.CONCEPTS[2], 2, 4);
+	if (from <= 5) await partExample('ex1', 5);
+	if (from <= 6) await partConcept(C.CONCEPTS[3], 3, 6);
+	if (from <= 7) await partConcept(C.CONCEPTS[4], 4, 7);
+	if (from <= 8) await partFinal();
+	await partSummary();
+	await partEnd();
+}
+// The build stamp, small on the intro: tells at a glance which version a phone is running.
+if (VER) { const v = document.createElement('div'); v.className = 'ver'; v.textContent = `גרסה ${VER}`; $('#intro')?.appendChild(v); }
+let started = false;
+$('#start').addEventListener('click', () => {
+	if (started) return; started = true;
+	const n = $('#nick').value.trim(); if (n) L.FEED.nick(n);
+	sfx.start();
+	unlockVoice();
+	$('#intro').classList.add('off');
+	setTimeout(() => $('#intro')?.remove(), 900);
+	run();
+});
+$('#mute').addEventListener('click', () => { const m = $('#mute').textContent === '🔊'; sfx.mute(m); VOICE_EL.muted = m; $('#mute').textContent = m ? '🔇' : '🔊'; });
+if (FAST || params.has('auto')) setTimeout(() => $('#start').click(), 300);
+
+// ---- Labels never sit on each other or on the screen's panels ----------------------------------
+// In order of importance, each shown label takes the nearest free spot (up or down, up to 140 px);
+// with no free spot it hides for this frame. Panels, the instruction, the board and the caption win.
+const BLOCKERS = ['#top', '#qgraph.on', '#pop.on .in', '#holo.on', '#cap.on .in', '#panel.on', '#ctrl.on', '#tap.on'];
+let blockT = 0, blocks = [];
+function declutter() {
+	const now = performance.now();
+	if (now - blockT > 200) { // the panels move rarely: measure them five times a second
+		blockT = now;
+		blocks = BLOCKERS.flatMap((q) => [...document.querySelectorAll(q)]).map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+	}
+	const taken = [...blocks], pad = 6;
+	const hit = (a) => taken.some((b) => a.l < b.right + pad && a.r > b.left - pad && a.t < b.bottom + pad && a.b > b.top - pad);
+	for (const l of allLabels) {
+		if (!l.shown || !l.vis) continue;
+		const wl = l.el.offsetWidth, hl = l.el.offsetHeight;
+		const left = l.ax === '0%' ? l.sx : l.ax === '-100%' ? l.sx - wl : l.sx - wl / 2;
+		let spot = null;
+		for (const dy of [0, -14, 14, -28, 28, -42, 42, -56, 56, -70, 70, -90, 90, -115, 115, -140, 140]) {
+			const r = {l: left, r: left + wl, t: l.sy - hl / 2 + dy, b: l.sy + hl / 2 + dy};
+			if (r.t < 0 || r.b > innerHeight) continue;
+			if (!hit(r)) { spot = {r, dy}; break; }
+		}
+		if (!spot) { l.el.style.visibility = 'hidden'; continue; }
+		if (spot.dy) l.el.style.transform += ` translateY(${spot.dy}px)`;
+		taken.push({left: spot.r.l, right: spot.r.r, top: spot.r.t, bottom: spot.r.b});
+	}
+}
+
+// ---- The gate's live q–t graph (shown with the section shot) -----------------------------------
+const meter = {t: 0, q: 0, pts: []};
+const gEl = $('#qgraph'), gx = gEl.getContext('2d');
+function drawGraph(show) {
+	gEl.classList.toggle('on', show);
+	if (!show) return;
+	const w = gEl.width, h = gEl.height, X = (t) => 44 + (t / 12) * (w - 60), Y = (q) => h - 34 - (q / 26) * (h - 60);
+	gx.clearRect(0, 0, w, h); gx.direction = 'ltr'; gx.textAlign = 'left';
+	gx.strokeStyle = '#cbd5e1'; gx.lineWidth = 2; gx.beginPath(); gx.moveTo(44, 14); gx.lineTo(44, h - 34); gx.lineTo(w - 10, h - 34); gx.stroke();
+	gx.fillStyle = '#e2e8f0'; gx.font = 'italic 20px Times New Roman'; gx.fillText('q (C)', 6, 22); gx.fillText('t (s)', w - 56, h - 8);
+	gx.font = '14px Heebo'; for (let k = 0; k <= 12; k += 3) gx.fillText(String(k), X(k) - 4, h - 16);
+	gx.strokeStyle = '#ffc23d'; gx.lineWidth = 4; gx.beginPath();
+	meter.pts.forEach(([t, q], i) => (i ? gx.lineTo(X(t), Y(q)) : gx.moveTo(X(t), Y(q)))); gx.stroke();
+}
+
+// ---- Frame loop ----------------------------------------------------------------------------------
+let last = performance.now(), fpsT = 0, fpsN = 0, wbT = 0;
+applyView();
+function frame(now) {
+	requestAnimationFrame(frame);
+	const dt = Math.min(0.05, (now - last) / 1000); last = now;
+	const t = now / 1000;
+	// scene transition
+	if (scn.k < 1) { scn.k = Math.min(1, scn.k + dt / scn.dur); if (scn.k >= 1) { const d = scn.done; scn.done = null; d?.(); } }
+	const s = blendState(scn.a, scn.b, ease(scn.k));
+
+
+	scn.s = s;
+	wire.update(s, t, dt);
+	// the gate's counter: charge and time since the gate opened (q = ∫I dt, the picture's current)
+	if (s.gate > 0.5 && scn.b.gate) { meter.t += dt; meter.q += Math.max(0, wire.drive) * dt; if (meter.t > 12) { meter.t = 0; meter.q = 0; meter.pts = []; } if (!meter.pts.length || meter.t - meter.pts.at(-1)[0] > 0.1) meter.pts.push([meter.t, meter.q]); }
+	else { meter.t = 0; meter.q = 0; meter.pts = []; }
+	drawGraph(s.gate > 0.5 && scn.b.on > 0.5 && !WB.open && cam.shot === 'section');
+	// Mia talks with her hands when the camera is on her
+	mia.pose?.({reach: cam.shot === 'holo' || cam.shot === 'board' ? 0.25 + 0.15 * Math.sin(t * 2.6) : 0.05});
+	kids.forEach((k, i) => { k.root.rotation.z = Math.sin(t * 1.3 + i) * 0.02; });
+	// camera
+	cam.drive?.(dt);
+	if (cam.shot === 'chase' && !cam.drive) { const p = wire.star.position; cam.look.lerp(p, Math.min(1, dt * 3)); cam.pos.lerp(new THREE.Vector3(p.x, p.y + 0.6, p.z + 3.4), Math.min(1, dt * 2)); }
+	cam.yaw += (cam.yawT - cam.yaw) * Math.min(1, dt * 6); cam.pitch += (cam.pitchT - cam.pitch) * Math.min(1, dt * 6);
+	if (!drag) { cam.yawT *= 0.985; cam.pitchT *= 0.985; }
+	camera.position.copy(cam.pos);
+	// Portrait phones see a narrow slice: wide hangar shots move closer so the capacitor stays big.
+	if (innerWidth < innerHeight) {
+		const dist = cam.pos.distanceTo(cam.look);
+		if (dist > 9 && dist < 60) camera.position.lerpVectors(cam.look, cam.pos, (9 + (dist - 9) * 0.55) / dist);
+	}
+	camera.position.x += Math.sin(t * 0.37) * 0.04; camera.position.y += Math.sin(t * 0.53) * 0.03;
+	camera.lookAt(cam.look);
+	camera.rotateY(cam.yaw); camera.rotateX(-cam.pitch);
+	// view offset follows the panel
+	view.sx += (view.tx - view.sx) * Math.min(1, dt * 7); view.sy += (view.ty - view.sy) * Math.min(1, dt * 7);
+	if (Math.abs(view.tx - view.sx) > 0.5 || Math.abs(view.ty - view.sy) > 0.5 || view.sx || view.sy) applyView();
+	// labels
+	const inHangar = cam.shot !== 'holo' && cam.shot !== 'wall' && cam.shot !== 'board' && cam.shot !== 'boardWide' && !WB.open;
+	const near = (...shots) => inHangar && shots.includes(cam.shot);
+	const on = s.on > 0.5, I = wire.drive;
+	hiLbl.show(on && s.ac < 0.5 && near('wire', 'arrows', 'gate')).at(wire.at('high')).html('<b>גבוה</b> +');
+	loLbl.show(on && s.ac < 0.5 && near('wire', 'arrows', 'gate')).at(wire.at('low')).html('<b>נמוך</b> −');
+	iLbl.show(s.arrows > 0.5 && on && near('arrows', 'wire')).at(wire.at('iArrow')).html(`<b>הזרם I</b> ${I >= 0 ? '→' : '←'}`);
+	eLbl.show(s.arrows > 0.5 && on && near('arrows', 'wire')).at(wire.at('eArrow')).html(`<b>האלקטרונים</b> ${I >= 0 ? '←' : '→'}`);
+	gateLbl.show(s.gate > 0.5 && near('section')).at(wire.at('gate')).html(on ? `Δt = ${fx(meter.t)} s<br>Δq = ${fx(meter.q)} C<br><b>I = ${fx(Math.abs(I))} A</b>` : '<b>מטען נטו: 0</b>');
+	batLbl.show(near('battery')).at(wire.at('bat')).html('<b>הסוללה</b><br>מרימה את המטען מ-(−) ל-(+)');
+	starLbl.show(s.chase > 0.5 && near('chase', 'bulb')).at(wire.at('star')).html('<b>≈ 0.06 mm/s</b>');
+	bulbLbl.show(near('bulb') && s.chase > 0.5).at(wire.at('bulb')).html(on ? '<b>דולקת!</b>' : 'כבויה');
+	tankLbl.show(s.tank > 0.5 && near('tank')).at(wire.at('tank')).html('<b>תמיסת מלח</b>');
+	plusLbl.show(s.tank > 0.5 && near('tank')).at(wire.at('plus')).html('<b>+</b>');
+	minusLbl.show(s.tank > 0.5 && near('tank')).at(wire.at('minus')).html('<b>−</b>');
+	nameLbls.forEach((l, i) => l.at(kids[i].root.position.clone().add(new THREE.Vector3(0, 1.95, 0))));
+	const w = innerWidth, h = innerHeight;
+	for (const l of [...allLabels]) l.place(camera, w, h, view.sy / 2);
+	declutter();
+	if (WB.open && now - wbT > 250) { wbT = now; wbLayout(); }
+	renderer.render(scene, camera);
+	// frame-rate guard
+	fpsT += dt; fpsN++;
+	if (fpsT > 2) {
+		const fps = fpsN / fpsT; fpsT = 0; fpsN = 0;
+		const pr = renderer.getPixelRatio();
+		if (fps < 40 && pr > 0.75) { renderer.setPixelRatio(Math.max(0.75, pr - 0.25)); applyView(); }
+		else if (fps > 57 && pr < Q.dprMax) { renderer.setPixelRatio(Math.min(Q.dprMax, pr + 0.25)); applyView(); }
+	}
+}
+requestAnimationFrame(frame);
+window.__lesson = {st, scn, S, cam, C, flyTo, sceneSet, WB, boardSeq, boardClose, voice: VOICE_EL, get pace() { return pace; }};
