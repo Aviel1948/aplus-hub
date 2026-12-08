@@ -3,10 +3,10 @@
 // force pair drawn to scale → one question aimed at a known misconception (M1–M4, docs/PHYSICS.md).
 // All motion is closed-form from the shared units/phys.mjs (copied here by scripts/build-world.mjs).
 import * as THREE from 'three';
-import {createWorld, buildProps, createSpace, PLACES, glowTexture, WATER_Y} from './world.js?v=0712-2305';
-import {makePerson, makeFPArms, Arrow3D, Label} from './actors.js?v=0712-2305';
-import {sfx} from './audio.js?v=0712-2305';
-import {pushOff, pushOffStop, fly as flyMotion, G} from './phys.js?v=0712-2305';
+import {createWorld, buildProps, createSpace, PLACES, glowTexture, WATER_Y} from './world.js?v=0812-1248';
+import {makePerson, makeFPArms, Arrow3D, Label} from './actors.js?v=0812-1248';
+import {sfx} from './audio.js?v=0812-1248';
+import {pushOff, pushOffStop, fly as flyMotion, G} from './phys.js?v=0812-1248';
 
 const $ = (s) => document.querySelector(s);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);

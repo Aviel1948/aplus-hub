@@ -2,9 +2,9 @@
 // Everything is built in code (no downloads). The capacitor is drawn from its physical state:
 // the charges, the field lines and the meters all come from q, V, C computed here.
 import * as THREE from 'three';
-import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js?v=0712-2305';
-import {RoomEnvironment} from './vendor/RoomEnvironment.js?v=0712-2305';
-import {makePerson} from './actors.js?v=0712-2305';
+import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js?v=0812-1248';
+import {RoomEnvironment} from './vendor/RoomEnvironment.js?v=0812-1248';
+import {makePerson} from './actors.js?v=0812-1248';
 
 export const E0 = 8.85e-12;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -448,7 +448,8 @@ export function createStage(canvas, Q) {
 	const mia = makePerson({H: 1.66, shirt: 0x14b8a6, pants: 0x1f2937, hair: 0x3b2314, skin: 0xe8b48f, shirtLogo: 0xffc23d});
 	const pony = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshStandardMaterial({color: 0x3b2314, roughness: 0.9}));
 	pony.position.set(0, 1.58, -0.14); pony.scale.set(1, 1.6, 1); mia.root.add(pony);
-	mia.root.position.set(-9.2, 0, 5.2); mia.root.rotation.y = 0.9; scene.add(mia.root);
+	// Mia stands beside the classroom whiteboard (to its left), facing the students.
+	mia.root.position.set(-12.4, 0, 6.5); mia.root.rotation.y = 0.9; scene.add(mia.root);
 	const kidLooks = [{shirt: 0xff7a2e, hair: 0x6a3d1e, skin: 0xf0c09a}, {shirt: 0x7c3aed, hair: 0x111111, skin: 0xa8714f}, {shirt: 0xe11d48, hair: 0xc8a165, skin: 0xf3cfb0}];
 	const kids = kidLooks.map((l, i) => { const p = makePerson({H: 1.55 + i * 0.05, pants: 0x274060, ...l}); scene.add(p.root); return p; });
 	kids[0].root.position.set(5.5, 0, 9); kids[0].root.rotation.y = -2.4;
@@ -456,9 +457,67 @@ export function createStage(canvas, Q) {
 	kids[2].root.position.set(12.5, 0, 6.5); kids[2].root.rotation.y = -1.2;
 	// The holo board frame next to Mia (the text itself is crisp HTML over it).
 	const holo = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.4), new THREE.MeshBasicMaterial({color: 0x3ad1ff, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false}));
-	holo.position.set(-11, 2.4, 3.6); holo.rotation.y = 0.9; scene.add(holo);
+	holo.position.set(-11, 2.4, 3.6); holo.rotation.y = 0.9; holo.visible = false; scene.add(holo);
 	const holoEdge = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(3.6, 2.4)), new THREE.LineBasicMaterial({color: 0x7de8ff, toneMapped: false}));
-	holoEdge.position.copy(holo.position); holoEdge.rotation.copy(holo.rotation); scene.add(holoEdge);
+	holoEdge.position.copy(holo.position); holoEdge.rotation.copy(holo.rotation); holoEdge.visible = false; scene.add(holoEdge);
+
+	// The classroom whiteboard (lesson version 2): a real board on a stand next to Mia. The clean
+	// board on screen grows out of it and shrinks back into it, and its face keeps what was written
+	// (whiteboard.draw), like a classroom board that stays up all lesson.
+	const wb = {W: 5.2, H: 3.25, y: 2.6};
+	const wbCanvas = document.createElement('canvas'); wbCanvas.width = 2048; wbCanvas.height = 1280;
+	const wbTex = new THREE.CanvasTexture(wbCanvas); wbTex.colorSpace = THREE.SRGBColorSpace; wbTex.anisotropy = 8;
+	const whiteboardGroup = new THREE.Group();
+	whiteboardGroup.position.set(-11, 0, 3.6); whiteboardGroup.rotation.y = 0.9;
+	const wbFace = new THREE.Mesh(new THREE.PlaneGeometry(wb.W, wb.H), new THREE.MeshBasicMaterial({map: wbTex, color: 0xe6e6e6}));
+	wbFace.position.y = wb.y; whiteboardGroup.add(wbFace);
+	const alu = new THREE.MeshStandardMaterial({color: 0xb8c0cc, metalness: 0.8, roughness: 0.35});
+	for (const [w, h, x, y] of [[wb.W + 0.16, 0.08, 0, wb.y + wb.H / 2], [wb.W + 0.16, 0.08, 0, wb.y - wb.H / 2], [0.08, wb.H, -wb.W / 2, wb.y], [0.08, wb.H, wb.W / 2, wb.y]]) {
+		const bar = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), alu); bar.position.set(x, y, 0.01); whiteboardGroup.add(bar);
+	}
+	const tray = new THREE.Mesh(new THREE.BoxGeometry(wb.W * 0.7, 0.05, 0.16), alu); tray.position.set(0, wb.y - wb.H / 2 - 0.06, 0.08); whiteboardGroup.add(tray);
+	[0x1d4ed8, 0xdc2626, 0x111827].forEach((c, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 10), new THREE.MeshStandardMaterial({color: c, roughness: 0.5})); m.rotation.z = Math.PI / 2; m.position.set(-0.5 + i * 0.4, wb.y - wb.H / 2 - 0.01, 0.1); whiteboardGroup.add(m); });
+	for (const x of [-wb.W / 2 + 0.3, wb.W / 2 - 0.3]) {
+		const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, wb.y - wb.H / 2 + 0.05, 10), alu); leg.position.set(x, (wb.y - wb.H / 2) / 2, -0.05); whiteboardGroup.add(leg);
+		const foot = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 1.1), alu); foot.position.set(x, 0.05, -0.05); whiteboardGroup.add(foot);
+	}
+	const wbLamp = new THREE.SpotLight(0xfff4dd, 40, 14, 0.55, 0.6, 1.6);
+	wbLamp.position.set(0, 7, 4); wbLamp.target = wbFace; whiteboardGroup.add(wbLamp);
+	scene.add(whiteboardGroup);
+	const isHeb = (t) => /[\u0590-\u05ff]/.test(t);
+	const whiteboard = {
+		group: whiteboardGroup,
+		// The four corners of the writing surface in world space (for the grow/shrink animation).
+		corners() { whiteboardGroup.updateMatrixWorld(); return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => wbFace.localToWorld(new THREE.Vector3(x * wb.W / 2, y * wb.H / 2, 0))); },
+		// Title + plain lines, in marker. Older lines scroll off the top, as on a full board.
+		draw(title, lines) {
+			const g = wbCanvas.getContext('2d'), w = wbCanvas.width, h = wbCanvas.height;
+			g.fillStyle = '#fbfbf7'; g.fillRect(0, 0, w, h);
+			g.strokeStyle = 'rgba(40,80,160,.07)'; g.lineWidth = 2;
+			for (let y = 158; y < h; y += 96) { g.beginPath(); g.moveTo(60, y); g.lineTo(w - 60, y); g.stroke(); }
+			g.textBaseline = 'middle';
+			if (title) { g.direction = 'rtl'; g.textAlign = 'right'; g.font = '800 92px Heebo'; g.fillStyle = '#1d4ed8'; g.fillText(title, w - 90, 90, w - 180); }
+			const rows = [];
+			g.font = '600 66px Heebo';
+			for (const raw of lines) {
+				const t = String(raw.t ?? raw);
+				const words = t.split(' '); let cur = '';
+				for (const wd of words) { const next = cur ? `${cur} ${wd}` : wd; if (g.measureText(next).width > w - 200 && cur) { rows.push({t: cur, k: raw.k}); cur = wd; } else cur = next; }
+				if (cur) rows.push({t: cur, k: raw.k});
+			}
+			const fit = Math.floor((h - 190) / 96);
+			rows.slice(-fit).forEach((r, i) => {
+				const y = 206 + i * 96, heb = isHeb(r.t);
+				g.direction = heb ? 'rtl' : 'ltr'; g.textAlign = heb ? 'right' : 'center';
+				g.font = r.k === 'ans' || r.k === 'f' ? '800 70px Heebo' : '600 66px Heebo';
+				g.fillStyle = r.k === 'note' ? '#b91c1c' : r.k === 'ans' ? '#047857' : r.k === 'sec' ? '#1d4ed8' : '#141414';
+				g.fillText(r.t, heb ? w - 100 : w / 2, y, w - 200);
+				if (r.k === 'f' || r.k === 'ans') { const tw = Math.min(w - 200, g.measureText(r.t).width) + 60; g.strokeStyle = g.fillStyle; g.lineWidth = 5; g.strokeRect(heb ? w - 100 - tw + 30 : w / 2 - tw / 2, y - 48, tw, 94); }
+			});
+			wbTex.needsUpdate = true;
+		},
+	};
+	whiteboard.draw('', []);
 
 	// Dust in the light.
 	const motes = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(Array.from({length: Q.motes * 3}, (_, i) => i % 3 === 1 ? Math.random() * 12 : (Math.random() - 0.5) * 40), 3)), new THREE.PointsMaterial({map: dotTex, size: 0.06, color: 0xfff1d0, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending}));
@@ -472,6 +531,9 @@ export function createStage(canvas, Q) {
 		battery: [V3(6.2, 3.8, 1.6), V3(0, 2.4, -4.4)],
 		side: [V3(0.6, 3.0, 9.5), V3(0, 2.2, 0)],
 		holo: [V3(-7.4, 2.3, 9.6), V3(-10.6, 2.2, 4.2)],
+		// in front of the whiteboard (its centre is (-11, 2.6, 3.6), facing (sin 0.9, 0, cos 0.9))
+		board: [V3(-6.95, 2.75, 6.82), V3(-11, 2.6, 3.6)],
+		boardWide: [V3(-3.2, 3.2, 11.2), V3(-11.2, 2.2, 4.2)],
 		sky: [V3(0, 7600, 5200), V3(0, 0, 0)],
 		glass: [V3(3.3, 2.7, 5.6), V3(0, 2.4, 0)],
 		twin: [V3(0, 4.2, 17), V3(0, 2.2, 0)],
@@ -481,5 +543,5 @@ export function createStage(canvas, Q) {
 		wall: [V3(-13, 4.6, 2), V3(-27, 6.6, 2)],
 		lobby: [V3(-3, 1.7, 15), V3(0, 2.0, 0)],
 	};
-	return {renderer, scene, camera, cap, twin, keyObj, city, mia, kids, motes, holo, rulesWall, fills, SHOTS, key, sky, floor};
+	return {renderer, scene, camera, cap, twin, keyObj, city, mia, kids, motes, holo, rulesWall, whiteboard, fills, SHOTS, key, sky, floor};
 }

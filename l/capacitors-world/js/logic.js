@@ -1,7 +1,7 @@
 // The lesson rules, without any drawing: knowledge per skill (BKT), the track (level), points,
 // the cards, and the events for the teacher. Same numbers as units/player.html and
 // units/mission/mission.js, so a world lesson behaves exactly like every A⁺-Hub lesson.
-import {PLUSONS, achCode, loadColl, saveColl} from './plusons.js?v=0712-2305';
+import {PLUSONS, achCode, loadColl, saveColl} from './plusons.js?v=0812-1248';
 
 export const BKT = {start: 0.35, learn: 0.15, slip: 0.1};
 export function makeState(lessonId) {

@@ -163,6 +163,67 @@ canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 #toast.on{opacity:1}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:15;transition:opacity .25s}
 #nogl{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;font-size:20px;background:#07090f;z-index:50}
+/* ---- Version 2: the clean board (black on white), the pace bar, the onboarding, the copy bar ---- */
+#wbBg{position:fixed;inset:0;z-index:3;background:rgba(5,8,14,.6);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .5s}
+#wbBg.on{opacity:1}
+#wb{position:fixed;top:calc(52px + var(--safe-t));left:calc(62px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px));bottom:calc(150px + var(--safe-b));max-width:900px;margin-inline:auto;z-index:3;display:none;transition:bottom .35s}
+#wb .paper{position:absolute;inset:0;background:#fbfbf7;color:#141414;border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.55);overflow:auto;padding:14px 20px 26px 16px;touch-action:pan-y;-webkit-overflow-scrolling:touch;border-right:6px solid rgba(220,38,38,.22)}
+#wb .rd{position:sticky;top:0;float:left;width:40px;height:40px;border-radius:12px;border:1px solid #d6dbe6;background:#fff;font-size:18px;cursor:pointer;z-index:1}
+.wbx{direction:rtl;text-align:right}
+.wbx .ln{font-size:clamp(18px,4.4vw,23px);line-height:1.55;margin:5px 0;padding:2px 10px;border-inline-start:4px solid transparent;border-radius:4px;transition:background .6s,border-color .6s;animation:wbw .8s ease-out both}
+.wbx .ln.now{border-color:#2563eb;background:rgba(37,99,235,.07)}
+@keyframes wbw{from{clip-path:inset(0 0 0 100%);opacity:.3}to{clip-path:inset(0 0 0 0);opacity:1}}
+.wbx .m,.wbx .eq,.wbx .fbox,.wbx .ab,.wbx .key .s,.wbx .tb{font-family:"Cambria Math","STIX Two Math","Latin Modern Math","Times New Roman",serif}
+.wbx .m{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.wbx .eq{direction:ltr;text-align:right;font-size:clamp(17px,4.6vw,25px);animation-name:wbwl}
+@keyframes wbwl{from{clip-path:inset(0 100% 0 0);opacity:.3}to{clip-path:inset(0 0 0 0);opacity:1}}
+.wbx .h{font-size:clamp(23px,6vw,31px);font-weight:900;color:#1d4ed8;border-bottom:3px solid #1d4ed8;border-radius:0;padding-bottom:4px;margin-bottom:10px}
+.wbx .sub{font-weight:900;margin-top:14px;text-decoration:underline;text-underline-offset:5px}
+.wbx .sec{color:#1d4ed8;font-weight:900;margin-top:12px;font-size:clamp(16px,4vw,20px)}
+.wbx .q{background:#eef2fa;border:2px solid #c3cee6;border-radius:10px;padding:10px 14px;margin:8px 0}
+.wbx .fm{margin:10px 0}
+.wbx .fbox{display:inline-block;direction:ltr;border:3px solid #141414;border-radius:8px;padding:4px 20px;font-size:clamp(22px,5.6vw,29px);font-weight:700;background:#fff}
+.wbx .key{border-collapse:collapse;margin-top:6px;font-size:clamp(15px,3.8vw,18px)}
+.wbx .key td{padding:2px 8px;border-bottom:1px dashed #d6d6cc;vertical-align:top}
+.wbx .key .s{direction:ltr;font-weight:700;font-size:1.15em}
+.wbx .key .u{color:#047857;font-weight:700}
+.wbx .an .ab{display:inline-block;direction:ltr;border:3px double #047857;border-radius:6px;color:#065f46;padding:3px 16px;font-weight:800;font-size:clamp(20px,5vw,26px)}
+.wbx .note{color:#b91c1c;font-weight:700}
+.wbx .tb{direction:ltr;border-collapse:collapse;margin:6px 0 6px auto;font-size:clamp(17px,4.2vw,21px)}
+.wbx .tb th,.wbx .tb td{border:1.5px solid #8b8b80;padding:4px 12px;text-align:center}
+.wbx .tb th{background:#eef2fa}
+.wbx .fig svg{width:min(260px,70%);height:auto;display:block;margin:4px auto}
+.wbx .pick{margin:10px 0;padding:12px;border:2px dashed #2563eb;border-radius:12px;background:#eef3ff;animation:wbw .5s ease-out both}
+.wbx .pick>b{display:block;margin-bottom:6px;font-size:clamp(17px,4.3vw,21px)}
+.wbx .pick .po{display:block;width:100%;text-align:right;margin:6px 0;padding:10px 12px;border-radius:10px;border:1.5px solid #9fb0d8;background:#fff;font:inherit;font-size:clamp(17px,4.2vw,21px);color:#111;cursor:pointer}
+.wbx .pick .po.wrong{border-color:#dc2626;background:#fef2f2;opacity:.75;text-decoration:line-through}
+.wbx .pick .pf{color:#b91c1c;font-weight:700;margin-top:6px;font-size:clamp(16px,4vw,19px)}
+#reader .wbx .ln{animation:none}
+#pace{position:fixed;left:calc(6px + env(safe-area-inset-left,0px));top:50%;transform:translateY(-50%);z-index:7;display:none;flex-direction:column;gap:4px;padding:5px 4px;border-radius:16px;background:rgba(10,14,26,.8);border:1px solid var(--line);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:top .4s}
+#pace.on{display:flex}
+#pace button{width:44px;height:50px;border:0;border-radius:12px;background:transparent;color:#fff;font-size:19px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;cursor:pointer;font-family:inherit;line-height:1.1;padding:0}
+#pace button small{font-size:10px;font-weight:700;opacity:.85}
+#pace button.sel{background:#fff;color:#0b1020}
+@media (orientation:portrait),(max-width:699px){body.pan #pace{top:24%}}
+#copybar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safe-b));z-index:6;display:none;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:16px;background:#111827;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);width:max-content;max-width:94vw}
+#copybar.on{display:flex}
+#copybar .t{font-weight:800;font-size:clamp(14px,3.8vw,17px)}
+#copybar .tm{font-variant-numeric:tabular-nums;color:#9fb3d6;font-size:14px;direction:ltr}
+#copybar button{min-height:46px;border:0;border-radius:12px;font:inherit;font-weight:900;cursor:pointer}
+#copybar .ok{padding:0 18px;font-size:17px;color:#1a1206;background:linear-gradient(180deg,#ffd666,#ffb020)}
+#copybar .ok:disabled{filter:grayscale(.8);opacity:.5}
+#copybar .rdb{width:46px;background:rgba(255,255,255,.1);color:#fff;font-size:18px}
+#onb{position:fixed;inset:0;z-index:25;display:none;pointer-events:none}
+#onb.on{display:block}
+#onb .spot{position:fixed;border-radius:16px;box-shadow:0 0 0 9999px rgba(3,5,10,.74);outline:3px solid var(--gold);transition:all .45s}
+#onb .spot.none{left:50%!important;top:40%!important;width:0!important;height:0!important;outline:0}
+#onb .bub{position:fixed;pointer-events:auto;width:min(88vw,420px);background:#fff;color:#0b1020;border-radius:18px;padding:14px 16px;box-shadow:0 14px 40px rgba(0,0,0,.5);font-size:clamp(16px,4.2vw,19px);line-height:1.5}
+#onb .bub p{margin:4px 0 10px}
+#onb .bub .n{font-size:12px;color:#6b7280;font-weight:700}
+#onb .bub .row{display:flex;gap:8px}
+#onb .bub button{flex:1;min-height:46px;border:0;border-radius:12px;font:inherit;font-weight:900;cursor:pointer;color:#1a1206;background:linear-gradient(180deg,#ffd666,#ffb020)}
+#onb .bub button:disabled{filter:grayscale(.8);opacity:.45}
+#onb .bub button.skip{background:#eef0f4;color:#374151;flex:.8}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
 </style>
 <script type="importmap">{"imports":{"three":"./js/vendor/three.module.js"}}</script>
@@ -171,27 +232,32 @@ canvas#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-a
 <canvas id="stage"></canvas>
 <div id="labels"></div>
 <div id="top"><img src="brand/logo-white.svg" alt="A+ Hub"><span id="track">צעד אחר צעד</span><div id="dots"></div><span id="plus">★ 0</span><button class="ib" id="mute" aria-label="השתקה">🔊</button></div>
+<div id="wbBg"></div>
+<div id="wb" aria-live="polite"><div class="paper"><button class="rd" id="wbRd" aria-label="לקרוא בגדול">📖</button><div class="lines wbx"></div></div></div>
 <div id="pop" role="status"><div class="in"><span class="ic">👉</span><span class="tx"></span></div></div>
 <div id="holo" aria-live="polite"><button class="rd" id="holoRd" aria-label="להגדלה">📖</button><h4>לוח הפתרון</h4><div class="lines"></div></div>
 <div id="cap"><div class="in"><button class="rd" id="capRd" aria-label="לקרוא בגדול">📖</button><span class="tx"></span></div></div>
 <div id="ctrl"><button id="cBack" aria-label="אחורה">⟲ אחורה</button><button id="cAgain" aria-label="שוב">↻ שוב</button><button id="cSkip" hidden>⏭ דלגו</button><span class="lock" id="cLock" hidden>🔒 קטע חשוב</span></div>
 <div id="tap">לחצו בכל מקום להמשך</div>
+<div id="pace" role="group" aria-label="קצב הלומדה"><button data-p="fast" aria-label="מהר יותר">🚀<small>מהר</small></button><button data-p="normal" aria-label="קצב רגיל">●<small>רגיל</small></button><button data-p="slow" aria-label="לאט יותר">🐢<small>לאט</small></button></div>
+<div id="copybar" role="status"></div>
 <div id="panel" role="dialog" aria-label="שאלה"></div>
 <div id="card"><div class="box"></div></div>
 <div id="chapter"><div><div class="k"></div><div class="t"></div><div class="p"></div></div></div>
 <div id="reader" role="dialog" aria-modal="true"><button class="x" aria-label="סגירה">✕</button><div class="body"></div></div>
+<div id="onb"><div class="spot"></div><div class="bub"></div></div>
 <div id="toast"></div>
 <div id="flash"></div>
 <div id="intro">
 	<div>
 		<img src="brand/logo-white.svg" alt="A+ Hub">
 		<h1>הקבל והקיבול</h1>
-		<div class="sub">לומדת עולם · חשמל · י״ב 5 יח״ל · כ-28 דקות</div>
+		<div class="sub">לומדת עולם · חשמל · י״ב 5 יח״ל · כ-35 דקות</div>
 		<input id="nick" maxlength="16" placeholder="הכינוי שלכם (לא חובה)" autocomplete="off">
 		<button class="go" id="start">נכנסים להאנגר ▶</button>
 		<div class="tip">הכינו מחברת ועט · הדליקו סאונד · עובד לאורך ולרוחב</div>
 	</div>
 </div>
-<script type="module" src="js/main.js?v=0712-2305"></script>
+<script type="module" src="js/main.js?v=0812-1248"></script>
 </body>
 </html>
