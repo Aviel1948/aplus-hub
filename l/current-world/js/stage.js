@@ -2,10 +2,10 @@
 // Everything is built in code (no downloads). The capacitor is drawn from its physical state:
 // the charges, the field lines and the meters all come from q, V, C computed here.
 import * as THREE from 'three';
-import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js?v=0812-1713';
-import {RoomEnvironment} from './vendor/RoomEnvironment.js?v=0812-1713';
-import {makePerson} from './actors.js?v=0812-1713';
-import {WireWorld} from './wire.js?v=0812-1713';
+import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js?v=0812-1736';
+import {RoomEnvironment} from './vendor/RoomEnvironment.js?v=0812-1736';
+import {makePerson} from './actors.js?v=0812-1736';
+import {WireWorld} from './wire.js?v=0812-1736';
 
 export const E0 = 8.85e-12;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
