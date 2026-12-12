@@ -184,7 +184,7 @@ async function renderImpact() {
 	${I.weeklyActive.length ? `<section class="card" style="margin-top:16px"><h3>אחוז התלמידים הפעילים בכל שבוע מתחילת השנה</h3><div class="spark" style="height:120px;margin-top:10px">${I.weeklyActive.map((w, i) => `<i style="height:${w * 100}%" title="שבוע ${i + 1}: ${pct(w)}"></i>`).join('')}</div></section>` : ''}`;
 }
 function renderMaterials() {
-	$('#tab-materials').innerHTML = `<div class="card grid" style="gap:10px"><h2>מערכי שיעור ודפי עבודה</h2><p class="muted" style="margin:0">היום החומרים נפתחים בדף הבית בכפתור המנעול (סיסמת מורים). כשהשרת יחובר, הם יופיעו כאן לכל מורה מחובר, בלי סיסמה נפרדת.</p><a class="btn small" href="../../">לדף הבית ← 🔒</a></div>`; // gap G8
+	$('#tab-materials').innerHTML = `<div class="card grid" style="gap:10px"><h2>מערכי שיעור ודפי עבודה</h2><p class="muted" style="margin:0">היום החומרים נפתחים בעמוד כל הלומדות, בכפתור המנעול (סיסמת מורים). כשהשרת יחובר, הם יופיעו כאן לכל מורה מחובר, בלי סיסמה נפרדת.</p><a class="btn small" href="../../lessons.html">לעמוד כל הלומדות ←</a></div>`; // gap G8
 }
 renderClasses();
 </script>
