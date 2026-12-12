@@ -96,7 +96,7 @@ async function render() {
 	<div class="top-grid">
 		<section class="card hero-card" aria-label="הדמות שלי">
 			<div class="portrait" style="--frame:${frame.color}">
-				${hero ? `<img src="${avatarImg(av.hero, '../')}" alt="${esc(hero.name)}">` : `<div class="empty"><div class="big-ico">🎒</div><b>עוד לא בחרת דמות</b></div>`}
+				${hero ? `<img src="${avatarImg(av.hero, '../', H.rank.n)}" alt="${esc(hero.name)}, ${esc(H.rank.name)}">` : `<div class="empty"><div class="big-ico">🎒</div><b>עוד לא בחרת דמות</b></div>`}
 				<div class="rank"><b>${esc(H.rank.name)}${hero ? ` · ${esc(hero.name)}` : ''}</b>${bar(toNext)}<span class="dim num">${H.next ? `עוד ${H.next.from - H.plus} פלוסים לדרגת ${esc(H.next.name)}` : 'הדרגה הגבוהה ביותר!'}</span></div>
 			</div>
 			<div class="body">

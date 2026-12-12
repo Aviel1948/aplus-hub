@@ -37,9 +37,22 @@ export const FRAMES = [
 	{id: 'mint', name: 'נענע', color: '#5EE0C0', need: 3},
 	{id: 'gold', name: 'זהב', color: '#FFC928', need: 6},
 ];
-export const avatarImg = (hero, base = '') => `${base}img/avatars/${HEROES[hero]?.img ?? 'knight.jpg'}`;
+// One picture per rank: the hero gains the gear of each rank (img/avatars/<hero>-<rank>.jpg; rank 3
+// is the hero's main picture, the one shown when choosing). No rank → the main picture.
+export const avatarImg = (hero, base = '', rank = 0) => {
+	const h = HEROES[hero] ? hero : 'knight';
+	return `${base}img/avatars/${rank && rank !== 3 ? `${h}-${Math.min(4, Math.max(1, rank))}.jpg` : HEROES[h].img}`;
+};
 
 // Student status in the live class (teacher screen), from the event stream.
+// The stages of every lesson, in order. Each event carries step (an index here) and stepName; the
+// live class screen (S6) draws one column per stage. Lessons set the stage with FEED.phase, and
+// feed-bridge.js infers it from the event type when a lesson does not.
+export const PHASES = ['פתיחה', 'בדיקת כניסה', 'הקנייה', 'הכתבה', 'תרגול', 'משימת מחברת', 'סיום'];
+export const PHASE_OF = {start: 0, onboard: 0, pace: 0, entry: 1, concept: 2, copy: 3, guided: 4, practice: 4, paceSuggest: 4, bonus: 4, section: 5, submit: 5, final: 5, photo: 5, achievement: 6, survey: 6};
+// The product-market-fit question (Sean Ellis), asked once per lesson at its end (event "survey", q "pmf").
+export const PMF = {q: 'איך תרגישו אם לא תוכלו להשתמש יותר ב-A⁺-Hub?', a: ['מאוד מאוכזבים', 'קצת מאוכזבים', 'לא מאוכזבים']};
+
 export const LIVE = {
 	stuckSec: 120,      // the same step for 2 minutes without a right answer → "stuck"
 	idleSec: 90,        // no event for 90 s → "idle"

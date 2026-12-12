@@ -45,7 +45,7 @@
 
 <script type="module">
 import {header, $, $$, esc, pct, n1, ago, bar} from '../js/ui.js';
-import {teacherSession, teacherClasses, classReport, impact, logContact, logout, DEMO} from '../js/api.js';
+import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, DEMO} from '../js/api.js';
 import {avatarImg, HEROES} from '../js/model.js';
 import {LESSONS} from '../js/lessons-data.js';
 import {SITE} from '../js/config.js';
@@ -98,10 +98,10 @@ async function openClass(id) {
 	show('class');
 	const k = R.kpi;
 	const need = R.students.filter((s) => s.flags.some((f) => !f.soft)).sort((a, b) => b.flags.length - a.flags.length);
-	const SK = (await import('../js/demo.js')).SKILLS; const MIS = (await import('../js/demo.js')).MIS;
-	const skillName = (k) => Object.values(SK).flat().find(([id]) => id === k)?.[1] ?? k;
+	const N = await names();
+	const skillName = (k) => N.skill[k] ?? k;
 	$('#tab-class').innerHTML = `
-	<div class="row" style="margin-bottom:14px"><button class="btn ghost small" id="backc">→ כל הכיתות</button><h1>${esc(CUR.title)}</h1><span class="sp"></span><a class="btn small" href="live/?class=${encodeURIComponent(CUR.id)}">📡 עולים לשידור חי</a></div>
+	<div class="row" style="margin-bottom:14px"><button class="btn ghost small" id="backc">→ כל הכיתות</button><h1>${esc(CUR.title)}</h1><span class="sp"></span><a class="btn ghost small" href="../../board/?class=${encodeURIComponent(CUR.id)}" target="_blank" rel="noopener">לוח הכיתה להקרנה</a><a class="btn small" href="live/?class=${encodeURIComponent(CUR.id)}">📡 עולים לשידור חי</a></div>
 	<div class="kpis">
 		${kpi(k.students, 'תלמידים', `${k.activeWeek} פעילים השבוע`)}
 		${kpi(pct(k.completion), 'השלמת לומדות', 'מתוך הלומדות שנפתחו לכיתה')}
@@ -120,7 +120,7 @@ async function openClass(id) {
 			<span class="dim">המיומנויות שהכי הרבה תלמידים עוד לא שולטים בהן (ידע מתחת ל־60%)</span>
 			${R.skills.slice(0, 5).map((s) => `<div class="skill"><span>${esc(skillName(s.skill))}</span>${bar(s.weak)}<b class="num">${pct(s.weak)}</b></div>`).join('') || '<span class="muted">עוד אין מספיק נתונים.</span>'}
 			<h3 style="margin-top:6px">טעויות נפוצות שעוד לא נוצחו</h3>
-			${R.misconceptions.slice(0, 4).map(([m, n]) => `<div class="row"><span class="chip warn">${esc(m)}</span><span>${esc(MIS[m] ?? '')}</span><span class="sp"></span><b class="num">${n} תלמידים</b></div>`).join('') || '<span class="muted">אין.</span>'}
+			${R.misconceptions.slice(0, 4).map(([m, n]) => `<div class="row"><span class="chip warn">${esc(misTag(m))}</span><span>${esc(N.mis[m] ?? '')}</span><span class="sp"></span><b class="num">${n} תלמידים</b></div>`).join('') || '<span class="muted">אין.</span>'}
 		</section>
 	</div>
 	<section class="card" style="margin-top:16px"><h2 style="margin-bottom:10px">הלומדות של הכיתה</h2><div class="tablebox"><table>
@@ -140,8 +140,8 @@ async function openClass(id) {
 
 async function openStudent(id) {
 	const s = R.students.find((x) => x.id === id);
-	const SK = (await import('../js/demo.js')).SKILLS, MIS = (await import('../js/demo.js')).MIS;
-	const skillName = (k) => Object.values(SK).flat().find(([i]) => i === k)?.[1] ?? k;
+	const N = await names();
+	const skillName = (k) => N.skill[k] ?? k;
 	const lessons = LESSONS.filter((l) => s.runs[l.id]);
 	$('#dlgbody').innerHTML = `
 	<div class="row">${avatar(s)}<h2>${esc(s.name)}</h2><span class="chip">${esc(s.rank.name)}</span><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>
@@ -150,7 +150,7 @@ async function openStudent(id) {
 	<h3>לפי לומדה</h3><div class="tablebox"><table><thead><tr><th>לומדה</th><th>כוכבים</th><th>כניסה</th><th>ניסיון ראשון</th><th>מסלול</th><th>עזרה</th><th>ניחושים</th><th>הכתבה</th><th>מחברת</th><th>קצב</th><th>דקות</th></tr></thead><tbody>
 	${lessons.map((l) => { const r = s.runs[l.id]; return `<tr><td>${l.num}. ${esc(l.title)}</td><td>${'⭐'.repeat(r.stars)}</td><td class="num">${r.entry == null ? '—' : pct(r.entry)}</td><td class="num">${pct(r.firstTry)}</td><td>${['', 'צעד אחר צעד', 'רגיל', 'מתקדם'][r.track] ?? '—'}</td><td class="num">${r.help ?? 0}</td><td class="num">${r.rapid ?? 0}</td><td class="num">${r.copies ?? 0}</td><td>${r.final ? `✅ ${r.self ? `(${['', 'לא הצלחתי', 'חלקית', 'הצלחתי'][r.self]})` : ''}` : '—'}</td><td>${r.turtle ? `🐢${r.turtle} ` : ''}${r.rocket ? `🚀${r.rocket}` : ''}</td><td class="num">${r.minutes ?? '—'}</td></tr>`; }).join('') || '<tr><td colspan="11" class="muted">עוד לא עשה לומדה.</td></tr>'}</tbody></table></div>
 	<div class="grid g2"><div class="grid" style="gap:8px"><h3>מיומנויות</h3>${Object.entries(s.skills ?? {}).map(([k, p]) => `<div class="skill"><span>${esc(skillName(k))}</span>${bar(p, p >= 0.7 ? 'ok' : '')}<b class="num">${pct(p)}</b></div>`).join('') || '<span class="muted">אין עדיין.</span>'}</div>
-	<div class="grid" style="gap:8px"><h3>טעויות נפוצות</h3>${Object.entries(s.mis ?? {}).map(([m, v]) => `<div class="row"><span class="chip ${v.beaten ? 'ok' : 'warn'}">${esc(m)}</span><span>${esc(MIS[m] ?? '')}</span><span class="sp"></span><span class="dim">${v.beaten ? 'ניצח/ה 🏅' : `${v.hits} פעמים`}</span></div>`).join('') || '<span class="muted">אין.</span>'}</div></div>
+	<div class="grid" style="gap:8px"><h3>טעויות נפוצות</h3>${Object.entries(s.mis ?? {}).map(([m, v]) => `<div class="row"><span class="chip ${v.beaten ? 'ok' : 'warn'}">${esc(misTag(m))}</span><span>${esc(N.mis[m] ?? '')}</span><span class="sp"></span><span class="dim">${v.beaten ? 'ניצח/ה 🏅' : `${v.hits} פעמים`}</span></div>`).join('') || '<span class="muted">אין.</span>'}</div></div>
 	${s.weeks?.length ? `<div class="grid" style="gap:6px"><h3>פעילות לאורך השנה (ימי למידה בשבוע)</h3><div class="spark">${s.weeks.map((w) => `<i style="height:${w * 20}%" title="${w} ימים"></i>`).join('')}</div></div>` : ''}
 	<div class="row"><span class="dim">קוד אישי לכניסה ממכשיר אחר: <b class="num">${esc(s.pin ?? '—')}</b> · שיחה אחרונה: ${ago(s.lastContact)}</span><span class="sp"></span><button class="btn small" data-contact="${esc(s.id)}">שוחחתי איתו/ה ✓</button></div>`;
 	$('#dlg').showModal();
@@ -177,7 +177,7 @@ async function renderImpact() {
 		${kpi(I.wau, 'פעילים השבוע (WAU)', pct(I.wau / Math.max(1, I.students)) + ' מהתלמידים')}
 		${kpi(I.retention4w == null ? '—' : pct(I.retention4w), 'שימור שבועי', 'פעילים השבוע מול השבוע הראשון')}
 		${kpi(pct(I.outOfSchool), 'לומדים גם מחוץ לשיעור', 'מרצונם, אחרי שעות בית הספר')}
-		${kpi(pct(I.pmf), '"מאוד מאוכזבים" בלעדיה', 'מבחן Sean Ellis, פיילוט 2026-11-30')}
+		${kpi(pct(I.pmf), '"מאוד מאוכזבים" בלעדיה', I.pmfN >= 10 ? `מבחן Sean Ellis, ${I.pmfN} תשובות בסוף הלומדות` : 'מבחן Sean Ellis, פיילוט 2026-11-30')}
 		${kpi(I.survey ? n1(I.survey + 1) + '/5' : '—', 'שביעות רצון התלמידים')}
 		${kpi(I.lessons, 'לומדות בספרייה')}
 	</div>

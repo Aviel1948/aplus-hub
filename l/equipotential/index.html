@@ -379,6 +379,26 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 .options.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .option.out { opacity: 0.35; text-decoration: line-through; }
 .options.locked .option { pointer-events: none; opacity: 0.5; }
+/* Think time (UNIT.answerWait): the answers are seen but open only after the wait (pilot: many guesses). */
+.options.waiting .option { pointer-events: none; opacity: 0.55; }
+.thinkbar { display: grid; gap: 6px; padding: 10px 14px; border-radius: 14px; background: var(--hint-bg); color: var(--hint-ink); font-weight: 700; font-size: 15px; }
+.thinkbar .track { height: 8px; border-radius: 99px; background: rgba(127,127,127,0.25); overflow: hidden; }
+.thinkbar .fill { height: 100%; width: 0; background: var(--fig-hl); border-radius: 99px; transition: width 1s linear; }
+/* The end quiz (UNIT.quiz): questions on screen, answers on paper, a photo to the teacher. */
+.quiz { display: grid; gap: 14px; text-align: right; }
+.quiz .timer { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 800; font-size: 18px; }
+.quiz .timer.low { background: #C0392B; }
+.quiz ol { margin: 0; padding-inline-start: 26px; display: grid; gap: 18px; }
+.quiz li { line-height: 1.55; }
+.quiz .qfig { max-width: 420px; margin: 8px 0; }
+.quiz .qfig svg { width: 100%; height: auto; display: block; }
+.quiz .diagrams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 520px; }
+.quiz .diagrams .qfig { margin: 0; padding: 6px; border: 1px solid var(--line, rgba(255,255,255,.2)); border-radius: 12px; }
+.quiz .diagrams b { display: block; text-align: center; font-size: 18px; }
+.quiz .qopts { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.quiz .qpts { color: var(--muted); font-size: 14px; font-weight: 700; }
+.quiz .photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.quiz .photos img { width: 96px; height: 128px; object-fit: cover; border-radius: 10px; border: 2px solid var(--fig-hl); }
 .vbtn.speed { font-size: 14px; min-width: 52px; }
 @media (max-width: 700px), (orientation: landscape) and (max-height: 520px) {
 	body.theater .lesson-card > .answer { gap: 8px; padding: 10px 12px 12px; }
@@ -420,6 +440,101 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 .skill-chip.strong { border-color: var(--success); background: rgba(94, 224, 192, 0.12); }
 .skill-chip.weak { border-color: var(--almost); background: rgba(255, 143, 163, 0.10); }
 @media (prefers-reduced-motion: reduce) { .fx .burst, .fx .glow, .stars.pop svg { animation: none; } }
+
+/* ===== Arcade Lab (owner, 2026-12-04): the night lab, brighter and more playful. Soft neon
+   glows behind everything, chunky buttons that press in, holographic cards for rarity. ===== */
+body { background:
+	radial-gradient(900px 520px at 88% -8%, rgba(143, 211, 255, 0.16), transparent 62%),
+	radial-gradient(760px 480px at -6% 108%, rgba(255, 143, 163, 0.13), transparent 60%),
+	radial-gradient(640px 420px at 50% 120%, rgba(94, 224, 192, 0.10), transparent 60%),
+	var(--bg); background-attachment: fixed; }
+.card { background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015)), var(--surface); border-color: rgba(255, 255, 255, 0.10); }
+.btn, .ab-btn { box-shadow: 0 5px 0 #B98A00, 0 10px 24px rgba(255, 201, 40, 0.22); transition: transform .08s, box-shadow .08s; }
+.btn:active, .ab-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #B98A00, 0 4px 10px rgba(255, 201, 40, 0.18); }
+.btn.ghost { box-shadow: none; }
+.btn:disabled { opacity: .55; cursor: default; transform: none; }
+
+/* The task card and the paper */
+.mx-task { display: grid; gap: 10px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(135deg, rgba(143, 211, 255, .14), rgba(94, 224, 192, .08)); border: 1px solid rgba(143, 211, 255, .35); }
+.mx-task-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 18px; }
+.mx-chip { padding: 3px 12px; border-radius: 999px; background: var(--info); color: var(--bg); font-weight: 800; font-size: 14px; }
+.mx-statement { font-size: 17px; line-height: 1.6; }
+.mx-fig { max-width: 420px; justify-self: center; width: 100%; }
+.mx-task.compact .mx-statement { font-size: 15px; color: var(--muted); }
+.mx-sheet { --paper: #FFFCF2; --rule: rgba(60, 90, 200, .16); color: #1B2150; background:
+	linear-gradient(90deg, transparent 0 34px, rgba(255, 110, 130, .45) 34px 36px, transparent 36px),
+	repeating-linear-gradient(180deg, var(--paper) 0 31px, var(--rule) 31px 32px), var(--paper);
+	border-radius: 16px; padding: 14px 16px 16px 46px; display: grid; gap: 10px; box-shadow: 0 2px 0 rgba(0,0,0,.25), 0 14px 30px rgba(0, 0, 0, .35); transform: rotate(-0.4deg); }
+.mx-sheet .m { color: #0F1C77; }
+.mx-sheet-head { display: flex; gap: 12px; align-items: center; }
+.mx-sheet-head b { display: block; font-size: 19px; line-height: 1.3; }
+.mx-letter { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 26px; font-weight: 900; color: #0A1356; background: linear-gradient(135deg, #FFE27A, #FFC928 55%, #FF9F43); box-shadow: 0 3px 0 #B98A00; }
+.mx-lv { font-size: 13px; font-weight: 800; color: #5B3FD6; background: rgba(91, 63, 214, .10); padding: 2px 10px; border-radius: 999px; }
+.mx-given { font-size: 14px; color: #4A5280; }
+.mx-write-text { font-size: 18px; font-weight: 700; line-height: 1.6; }
+.mx-hint { font-size: 14px; color: #4A5280; }
+.mx-help { background: #FFF0B8; border-radius: 12px; padding: 8px 12px; font-size: 15px; }
+.mx-done { justify-self: stretch; font-size: 18px; padding: 14px 20px; }
+.mx-nick-row { display: grid; gap: 6px; font-size: 15px; color: var(--muted); }
+.mx-nick { max-width: 280px; font-size: 20px !important; letter-spacing: 0 !important; text-align: start !important; }
+
+/* The card pick */
+.cardpick { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 20px; background: radial-gradient(circle at 50% 40%, rgba(24, 40, 140, .97), rgba(7, 13, 61, .99)); backdrop-filter: blur(8px); animation: cpIn .25s ease-out; }
+@keyframes cpIn { from { opacity: 0; } }
+.cp-head { text-align: center; display: grid; gap: 4px; }
+.cp-head h2 { font-size: clamp(24px, 5vw, 34px); background: linear-gradient(90deg, #FFE27A, #FFC928, #FF8FA3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cp-head p { color: var(--muted); }
+.cp-row { display: flex; gap: clamp(10px, 3vw, 22px); justify-content: center; perspective: 1000px; }
+.pcard { width: clamp(96px, 26vw, 170px); aspect-ratio: 3 / 4.2; border: 0; padding: 0; background: none; cursor: pointer; animation: deal .5s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(var(--i) * .12s); }
+@keyframes deal { from { transform: translateY(60px) rotate(-8deg) scale(.6); opacity: 0; } }
+.pcard:hover .pc-inner, .pcard:focus-visible .pc-inner { transform: translateY(-8px) rotate(-2deg); }
+.pc-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3, 1.3, .5, 1); }
+.pcard.flip .pc-inner { transform: rotateY(180deg); }
+.pcard.picked .pc-inner { transform: rotateY(180deg) scale(1.12); }
+.pcard.missed { opacity: .55; filter: saturate(.6); }
+.pc-back, .pc-face { position: absolute; inset: 0; border-radius: 18px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pc-back { display: grid; place-items: center; background: radial-gradient(circle at 30% 20%, #3A4FD8, #18288C 60%, #0F1C77); border: 3px solid rgba(255, 201, 40, .7); box-shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 0 30px rgba(143, 211, 255, .25); }
+.pc-back span { font-size: clamp(54px, 14vw, 90px); font-weight: 900; color: var(--plus); text-shadow: 0 0 24px rgba(255, 201, 40, .7); }
+.pc-face { transform: rotateY(180deg); display: grid; grid-template-rows: 1fr auto auto auto; justify-items: center; align-content: center; gap: 2px; padding: 10px 8px; text-align: center; background: linear-gradient(160deg, #23339F, #131E70); border: 3px solid var(--rc, #8E9AD6); box-shadow: 0 0 0 2px rgba(0,0,0,.3), 0 0 28px var(--rg, transparent); overflow: hidden; }
+.pc-art { width: 100%; max-width: 110px; aspect-ratio: 1; }
+.pc-art svg { width: 100%; height: 100%; display: block; }
+.pc-name { font-size: clamp(14px, 3.4vw, 18px); }
+.pc-rar { font-size: 12px; font-weight: 800; color: var(--rc, #C9D2F2); text-transform: uppercase; }
+.pc-bonus { font-size: clamp(12px, 3vw, 14px); font-weight: 800; color: var(--plus); }
+.r0 { --rc: #A9B4E6; }
+.r1 { --rc: #8FD3FF; --rg: rgba(143, 211, 255, .45); }
+.r2 { --rc: #D58CFF; --rg: rgba(213, 140, 255, .6); }
+.r3 { --rc: #FFC928; --rg: rgba(255, 201, 40, .75); }
+.pc-face.r2::after, .pc-face.r3::after, .ach-best.r3::after { content: ""; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .45) 48%, rgba(143, 211, 255, .35) 52%, transparent 65%); animation: holo 2.4s linear infinite; pointer-events: none; }
+@keyframes holo { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+
+/* The achievement card */
+.mx-end { justify-items: stretch; }
+.ach-card { position: relative; overflow: hidden; display: grid; gap: 12px; justify-items: center; text-align: center; padding: 20px 16px; border-radius: 26px; background: radial-gradient(circle at 20% 0%, rgba(255, 226, 122, .35), transparent 50%), radial-gradient(circle at 100% 100%, rgba(213, 140, 255, .35), transparent 55%), linear-gradient(160deg, #2A3BB0, #121C6E); border: 3px solid rgba(255, 201, 40, .8); box-shadow: 0 0 40px rgba(255, 201, 40, .25), 0 18px 40px rgba(0, 0, 0, .45); max-width: 520px; width: 100%; justify-self: center; }
+.ach-card::before { content: ""; position: absolute; inset: -50%; background: conic-gradient(from 0deg, transparent, rgba(255, 255, 255, .08), transparent 30%); animation: spin 8s linear infinite; pointer-events: none; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.ach-top { display: grid; gap: 2px; }
+.ach-lesson { font-size: 13px; color: var(--muted); font-weight: 700; }
+.ach-name { font-size: 22px; }
+.ach-rank { display: grid; justify-items: center; gap: 2px; }
+.ach-medal { font-size: 54px; line-height: 1; filter: drop-shadow(0 4px 12px rgba(255, 201, 40, .5)); }
+.ach-rank b { font-size: clamp(26px, 6vw, 36px); background: linear-gradient(90deg, #FFE27A, #FFC928, #FF9F43); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ach-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.ach-stats div { display: grid; gap: 0; padding: 8px 4px; border-radius: 14px; background: rgba(255, 255, 255, .08); }
+.ach-stats b { font-size: 20px; }
+.ach-stats span { font-size: 12px; color: var(--muted); }
+.ach-best { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 16px; border: 2px solid var(--rc); background: rgba(0, 0, 0, .2); text-align: start; box-shadow: 0 0 20px var(--rg, transparent); }
+.ach-best .pc-art { width: 64px; }
+.ach-best span { display: block; font-size: 12px; color: var(--muted); }
+.ach-code { display: grid; gap: 2px; padding: 10px 18px; border-radius: 16px; background: #0A1356; border: 2px dashed rgba(255, 255, 255, .3); }
+.ach-code span { font-size: 12px; color: var(--muted); }
+.ach-code b { direction: ltr; font: 900 30px/1.1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 3px; color: var(--plus); }
+.coll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 10px; }
+.coll-item { display: grid; justify-items: center; gap: 2px; padding: 6px; border-radius: 14px; border: 2px solid var(--rc, var(--line)); background: rgba(255, 255, 255, .04); font-size: 13px; font-weight: 700; text-align: center; }
+.coll-item .pc-art { width: 60px; }
+.coll-item.locked { color: var(--dim); border-style: dashed; }
+@media (prefers-reduced-motion: reduce) { .pcard, .cardpick { animation: none; } .pc-inner { transition: none; } .ach-card::before, .pc-face::after, .ach-best::after { animation: none; display: none; } }
+@media (max-width: 520px) { .ach-stats { grid-template-columns: repeat(2, 1fr); } }
 </style>
 
 <header class="bar">
@@ -511,7 +626,19 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 		download: [[C, TRAY], [Y, 'M12 14.2l5.2-5.2H14V2.6h-4V9H6.8z']],
 		phone: [[C, rr(6.4, 1.8, 11.2, 20.4, 2.6)], [K, rr(8, 4.4, 8, 13.6, 1)], [Y, rr(10.4, 19.2, 3.2, 1.4, .7)]],
 		telescope: [[C, 'M10.4 15.2l-3 6.2M10.4 15.2l3 6.2', 1.9], [C, 'M2.6 14.4l13.2-6.1 1.8 4-13.2 6.1z'], [Y, 'M15.8 8.3l3.6-1.7 1.8 4-3.6 1.7z']],
-		shield: [[I, 'M12 2.2l8.3 3.1v6.1c0 5.2-3.6 8.9-8.3 10.4-4.7-1.5-8.3-5.2-8.3-10.4V5.3z'], [Y, 'M10.9 7.6h2.2v3.2h3.2V13h-3.2v3.2h-2.2V13H7.7v-2.2h3.2z']],
+		// App screens (2026-12-12): who am I, the teacher's tools, the live class.
+		student: [[I, 'M5 10.5c0-3.9 3.1-7 7-7s7 3.1 7 7v8.2c0 1.5-1.2 2.8-2.8 2.8H7.8C6.2 21.5 5 20.3 5 18.7z'], [B, rr(8, 12.6, 8, 5.4, 1.6)], [Y, 'M11.2 13.4h1.6v1.4h1.4v1.6h-1.4v1.4h-1.6v-1.4H9.8v-1.6h1.4z'], [C, 'M9 3.9c0-1.2 1.3-1.9 3-1.9s3 .7 3 1.9', 1.8]],
+		teacher: [[C, rr(2.5, 3, 19, 13, 2)], [K, rr(4.3, 4.8, 15.4, 9.4, 1.2)], [Y, 'M7 11.6l3-3 2.4 2.2 4-4.2', 2], [C, 'M8 20.8l4-4.6 4 4.6', 2]],
+		parent: [[I, 'M12 2.8l9.2 7.6c.6.5.3 1.4-.5 1.4H19v8.1c0 .9-.7 1.6-1.6 1.6H6.6c-.9 0-1.6-.7-1.6-1.6v-8.1H3.3c-.8 0-1.1-.9-.5-1.4z'], [Y, 'M12 19.6c-3.4-2.3-5.2-4.2-5.2-6.2 0-1.6 1.2-2.7 2.6-2.7 1.1 0 2 .6 2.6 1.5.6-.9 1.5-1.5 2.6-1.5 1.4 0 2.6 1.1 2.6 2.7 0 2-1.8 3.9-5.2 6.2z']],
+		gear: [[C, 'M10.3 2.2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z'], [K, ring(12, 12, 3.6)], [Y, ring(12, 12, 1.7)]],
+		live: [[A, ring(12, 12, 3.4)], [C, 'M7.4 7.4a6.5 6.5 0 0 0 0 9.2M16.6 7.4a6.5 6.5 0 0 1 0 9.2', 2.1], [C, 'M4.4 4.4a10.7 10.7 0 0 0 0 15.2M19.6 4.4a10.7 10.7 0 0 1 0 15.2', 2.1]],
+		users: [[I, ring(8.5, 7.6, 3.4)], [I, 'M2 19.4c0-3.8 2.9-6.4 6.5-6.4s6.5 2.6 6.5 6.4c0 .6-.5 1.1-1.1 1.1H3.1c-.6 0-1.1-.5-1.1-1.1z'], [Y, ring(16.6, 8.6, 2.8)], [Y, 'M15.8 13.1c3.6-.4 6.2 2 6.2 5.4 0 .5-.4.9-.9.9h-4.3c0-2.4-.4-4.6-1-6.3z']],
+		chart: [[C, 'M3 3.5v17h17.5', 2], [I, rr(6, 12, 3.2, 6.5, 1)], [S, rr(11, 8.5, 3.2, 10, 1)], [Y, rr(16, 5, 3.2, 13.5, 1)]],
+		clock: [[C, ring(12, 12.8, 8.6)], [K, ring(12, 12.8, 6.6)], [Y, 'M12 8.6v4.4l3 2', 2.1], [C, rr(9.6, 1.8, 4.8, 2.2, 1)]],
+		message: [[I, BUBBLE], [K, ring(7.6, 10.4, 1.2)], [K, ring(12, 10.4, 1.2)], [K, ring(16.4, 10.4, 1.2)]],
+		map: [[C, 'M2.5 5.6l6-2.4 7 2.6 6-2.4v15l-6 2.4-7-2.6-6 2.4z'], [K, 'M8.5 3.2v15M15.5 5.8v15', 1.2], [Y, PLUS.replace(/[\d.]+/g, (n) => (+n * .42).toFixed(2)).replace(/^M[\d.]+ [\d.]+/, 'M10.2 7.3')]],
+		sword: [[I, 'M19.8 2.2l2 2-10.2 10.2-2-2z'], [Y, 'M6.2 12.2l5.6 5.6-1.4 1.4-1.9-1.2-3.5 3.5-1.6-1.6 3.5-3.5-1.2-1.9z']],
+		shield: [[I,'M12 2.2l8.3 3.1v6.1c0 5.2-3.6 8.9-8.3 10.4-4.7-1.5-8.3-5.2-8.3-10.4V5.3z'], [Y, 'M10.9 7.6h2.2v3.2h3.2V13h-3.2v3.2h-2.2V13H7.7v-2.2h3.2z']],
 		compass: [[C, ring(12, 12, 9.8)], [K, ring(12, 12, 7.6)], [A, 'M12 4.9l2.4 7.1H9.6z'], [C, 'M12 19.1l2.4-7.1H9.6z']],
 		bolt: [[Y, 'M13.6 1.8L4.8 13.6h6.4L9.6 22.2l9.6-12.6h-6.4z']],
 		face1: face(A, [[K, 'M7.3 8.4l2.7 1.6-2.7 1.6M16.7 8.4L14 10l2.7 1.6', 1.6]], [[K, 'M8.4 17.2c2.1-2.2 5.1-2.2 7.2 0', 1.8]]),
@@ -537,6 +664,7 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 		'🔥': 'flame', '🏅': 'medal', '🏆': 'trophy', '👑': 'crown', '💜': 'heart', '🎁': 'gift', '📝': 'note', '📤': 'send', '📱': 'phone',
 		'🔭': 'telescope', '🛡': 'shield', '🧭': 'compass', '⚡': 'bolt', '😣': 'face1', '🙁': 'face2', '😐': 'face3', '🙂': 'face4', '😄': 'face5',
 		'❓': 'ask', '🔮': 'predict', '🤔': 'think', '👀': 'eyes', '✅': 'check', '👐': 'push', '🛼': 'apart', '🦘': 'jump', '🖨': 'printer', '⬇': 'download',
+		'🎒': 'student', '🏫': 'teacher', '🏠': 'parent', '⚙': 'gear', '📡': 'live', '👥': 'users', '📊': 'chart', '⏱': 'clock', '💬': 'message', '🗺': 'map', '⚔': 'sword',
 	};
 	const paint = (parts) => parts.map(([c, d, w]) => (w ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="${d}" fill="${c}"/>`)).join('');
 	// The logo's shadow: the same shapes in dark ink, nudged down and to the side.
@@ -589,6 +717,7 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 //   ground: true                      a floor at y = 0
 //   bodies: {A: {kind, x, y?, w?, h?, m?, name?, face?, skates?, color?}}
 //           kind: box | cart | person | wall | scale | ball | car | truck | earth | table | balloon | hammer | nail | magnet | air | rope | none (off-screen pusher)
+//                 | ramp (a slope: up: 1 rises to the right) | blob (a schematic body: an ellipse with its name inside, as drawn in a notebook)
 //           x, y: bottom middle of the body (earth: top of its surface)
 //   forces: [{by: 'A', on: 'B', F: 30, dir: [1, 0], at?: 'left'|'right'|'top'|'bottom'|'center'|'hand'|'feet'|[dx, dy px], atW?: [x, y] m, live?: true,
 //             pair?: 1|2|3, label?: '30 N', lane?: px, shift?: [dx, dy] px, hidden?: true, grow?: true}]
@@ -713,6 +842,7 @@ const r1 = (n) => (Math.round(n * 10) / 10).toString();
 const SIZES = {
 	box: [0.8, 0.6], cart: [1, 0.5], person: [0.5, 1.6], wall: [0.3, 2.0], scale: [1.1, 0.28], ball: [0.4, 0.4],
 	car: [1.8, 0.8], truck: [3, 1.5], earth: [8, 0.5], table: [1.6, 0.8], balloon: [0.9, 0.45], hammer: [0.5, 0.9], nail: [0.12, 0.6],
+	ramp: [3, 1.5], blob: [0.8, 0.6],
 };
 
 function physSvg(scene, over = {}, {ariaLabel = 'שרטוט', width = 400, height = 280} = {}) {
@@ -862,6 +992,17 @@ function drawBody(b, B, on, mo) {
 			else o.push(`<line class="${c} limb" x1="${r1(B.l)}" y1="${r1(B.cy)}" x2="${r1(B.r)}" y2="${r1(B.cy)}"/>`);
 			break;
 		case 'none':
+			break;
+		case 'ramp': {
+			const up = b.up ?? 1;
+			const [lo, hi] = up > 0 ? [B.l, B.r] : [B.r, B.l];
+			o.push(`<path class="${c} solid" d="M${r1(lo)},${r1(B.b)} L${r1(hi)},${r1(B.b)} L${r1(hi)},${r1(B.t)} Z"/>`);
+			o.push(name(B.b + 18));
+			break;
+		}
+		case 'blob':
+			o.push(`<ellipse class="${c}" cx="${r1(B.cx)}" cy="${r1(B.cy)}" rx="${r1(B.w / 2)}" ry="${r1(B.h / 2)}"/>`);
+			if (b.name) o.push(`<text class="bname in" x="${r1(B.cx)}" y="${r1(B.cy + 6)}" text-anchor="middle">${pesc(b.name)}</text>`);
 			break;
 		case 'ball':
 			o.push(`<circle class="${c}" cx="${r1(B.cx)}" cy="${r1(B.cy)}" r="${r1(B.w / 2)}"/>`);
@@ -1895,7 +2036,7 @@ function checkLabels(fig) {
 // ---------------------------------------------------------------------------
 // Data: the unit (units/<id>/unit.json, checked by build-unit.mjs) and the video timings.
 // ---------------------------------------------------------------------------
-const DATA = {"unit":{"id":"equipotential","subject":"physics","code":"G12-PHY-ELE-04","grade":"י״ב (מופ״ת) · 5 יח״ל","title":"קווים שווי פוטנציאל","source":"פיזיקה 5 יח\"ל, חשמל ומגנטיות: פוטנציאל חשמלי, קווים ומשטחים שווי פוטנציאל (תוכנית משרד החינוך; בגרות קיץ תשפ\"ג, 36371, שאלה 1)","outDir":"lessons/equipotential","path":{"1":2,"2":2,"3":2},"levels":{"1":"קוראים את המפה","2":"מחשבים","3":"רמת בגרות","4":"אתגר"},"cleanFor":[3],"cutOf":{"e01":"work0","e02":"dir","e03":"dir","e04":"read","e05":"work0","e06":"read","e07":"dir","e08":"dir","e09":"read","e10":"dir","c1":"dir","c2":"read","w1":"work0","w2":"work0","w3":"read"},"goals":{"e01":{"tex":"W = ?","keys":["W ="]},"e02":{"tex":"\\vec{E} = ?","keys":["E"]},"e03":{"tex":"\\vec{F} = ?","keys":["F"]},"e04":{"tex":"E = ?","keys":["E ="]},"e05":{"tex":"W = ?","keys":["W ="]},"e06":{"tex":"r = ?","keys":["r ="]},"e07":{"tex":"V_M = ?","keys":["V"]},"e08":{"tex":"v_B = ?","keys":["v =","v_B"]},"e09":{"tex":"E_A = ?","keys":["E ="]},"e10":{"tex":"K = ?","keys":["K ="]},"c1":{"tex":"K_\\alpha = ?","keys":["K_"]},"c2":{"tex":"Q = ?","keys":["Q ="]},"w1":{"tex":"W = ?","keys":["W ="]},"w2":{"tex":"W = ?","keys":["W ="]},"w3":{"tex":"E = ?","keys":["E ="]},"demo-1":{"tex":"V_B = ?","keys":["V"]},"demo-2":{"tex":"W = ?","keys":["W ="]},"demo-3":{"tex":"v_B = ?","keys":["v_B ="]}},"misconceptions":{"M1":"צריך עבודה כדי להזיז מטען לאורך קו שווה פוטנציאל, או שהעבודה תלויה במסלול","M2":"קווים שווי פוטנציאל סביב מטען נקודתי נמצאים במרווחים שווים","M3":"כל מטען נע לפוטנציאל נמוך; סימן העבודה והאנרגיה לא תלוי בסימן המטען","M4":"איפה שהפוטנציאל אפס גם השדה אפס, ובתוך מוליך גם הפוטנציאל אפס","M5":"השדה חזק איפה שהקווים רחוקים, או שהשדה פונה לאורך הקווים"},"badges":{"M1":"בלי עבודה על הקו","M2":"מרווחים שגדלים","M3":"שולטים בסימנים","M4":"V = 0 ≠ E = 0","M5":"קוראים צפיפות"},"recap":["על קו שווה פוטנציאל, כל הנקודות באותו פוטנציאל, ולכן W = 0 לאורכו.","השדה מאונך לקווים, פונה לפוטנציאל יורד, וחזק איפה שהקווים צפופים.","שדה אחיד: E = ΔV/d. כדור מוליך: V = kQ/r בחוץ, ובפנים E = 0 ו־V קבוע."],"welcomeFig":{"efield":{"world":[-11,11,-10,10],"sphere":{"x":0,"y":0,"R":3,"q":3e-7},"levels":[75000,60000,45000,30000],"lines":16,"points":{"A":[6,0],"B":[9,0],"C":[-4.242640687119286,-4.242640687119286],"P":[-1.5,-1]},"on":{"A":45000,"B":30000,"C":45000,"P":90000}}},"writeTask":{"after":2,"byLevel":{"1":"w1","2":"w2","3":"w3","4":"w3"}},"maxExercises":6,"maxMinutes":20,"num":5},"entry":[{"skill":"field","q":"מה הכיוון של השדה החשמלי בנקודה A, ליד הכדור הטעון במטען חיובי?","options":[{"t":"פנימה, אל הכדור","fb":"שדה של מטען חיובי פונה החוצה ממנו."},{"t":"החוצה מהכדור, ימינה","ok":true},{"t":"למעלה, משיק לכדור","fb":"קווי השדה של כדור טעון יוצאים ממנו ישר החוצה."}]},{"skill":"work","q":"כוח פועל על גוף בכיוון מאונך לתנועה שלו. כמה עבודה הכוח עושה?","options":[{"t":"כוח כפול דרך","fb":"רק הרכיב של הכוח בכיוון התנועה עושה עבודה. כאן אין כזה."},{"t":"תלוי בגודל הכוח","fb":"כוח מאונך לתנועה לא עושה עבודה, מכל גודל."},{"t":"אפס","ok":true}]},{"skill":"units","q":"כמה הם [[6 cm]] במטרים?","options":[{"t":"[[600 m]]","fb":"מחלקים ב־100, לא כופלים."},{"t":"[[0.6 m]]","fb":"במטר יש 100 סנטימטרים: מחלקים ב־100."},{"t":"[[0.06 m]]","ok":true}]}],"teach":[{"title":"מה זה קו שווה פוטנציאל","q":"הנקודה C נמצאת על אותו קו כמו A. מה הפוטנציאל ב־C?","options":[{"t":"[[45,000 V]]","ok":true},{"t":"[[30,000 V]]","fb":"C על הקו של [[45,000 V]], כמו A."},{"t":"אי אפשר לדעת בלי המרחק מהכדור","fb":"על אותו קו שווה פוטנציאל, הפוטנציאל שווה בכל נקודה."}]},{"title":"עבודה, ולמה הקווים מאונכים לשדה","q":"מעבירים מטען של [[2 µC]] מ־A ל־C. כמה עבודה עושה השדה?","options":[{"t":"תלוי במסלול שבו מעבירים","fb":"העבודה של השדה תלויה רק בפוטנציאל בהתחלה ובסוף, לא במסלול.","mis":"M1"},{"t":"[[0 J]]","ok":true},{"t":"[[2 µJ]]","fb":"A ו־C על אותו קו: הפרש הפוטנציאל אפס, ולכן העבודה אפס.","mis":"M1"}]},{"title":"שדה אחיד: E = ΔV/d","q":"בין שני לוחות יש מתח של [[120 V]], והמרחק ביניהם [[6 cm]]. מה עוצמת השדה?","options":[{"t":"[[20 V/m]]","fb":"צריך את המרחק במטרים: [[0.06 m]], לא 6."},{"t":"[[720 V/m]]","fb":"מחלקים את המתח במרחק, לא כופלים."},{"t":"[[2,000 V/m]]","ok":true}]},{"title":"מטען נקודתי וכדור מוליך","q":"מה הפוטנציאל בנקודה P, בתוך הכדור?","options":[{"t":"[[90,000 V]]","ok":true},{"t":"[[0 V]], כי השדה בתוך הכדור אפס","fb":"השדה אפס, אבל הפוטנציאל קבוע ושווה לפוטנציאל על הפנים: [[90,000 V]].","mis":"M4"},{"t":"יותר מ־[[90,000 V]], כי P קרובה יותר למרכז","fb":"בתוך מוליך אין שדה, ולכן הפוטנציאל לא משתנה: [[90,000 V]] בכל מקום בפנים."}]}],"prepost":null,"dictation":{"lines":5},"pilot":null,"levelIntros":{"3":{"title":"רמת בגרות: שימור אנרגיה","q":"גוף שמטענו [[3 µC]] עובר מ־A ([[45,000 V]]) ל־B ([[30,000 V]]). בכמה גדלה האנרגיה הקינטית שלו?","options":[{"t":"[[−0.045 J]]","fb":"מטען חיובי שעובר מפוטנציאל גבוה לנמוך מאיץ: האנרגיה הקינטית גדלה.","mis":"M3"},{"t":"[[0.045 J]]","ok":true},{"t":"[[0.09 J]]","fb":"כופלים בהפרש [[15,000 V]], לא ב־[[30,000 V]]."}]}},"cuts":{"read":{"q":"A ו־C על אותו קו שווה פוטנציאל. הפוטנציאל ב־A הוא [[100 V]]. מה הפוטנציאל ב־C?","options":[{"t":"[[100 V]]","ok":true},{"t":"[[0 V]]","fb":"על אותו קו, אותו פוטנציאל: [[100 V]]."},{"t":"[[40 V]]","fb":"[[40 V]] הוא קו אחר. C על הקו של [[100 V]]."}]},"work0":{"q":"מעבירים מטען לאורך קו שווה פוטנציאל. כמה עבודה עושה השדה?","options":[{"t":"הרבה, כי השדה חזק","fb":"בלי הפרש פוטנציאל אין עבודה, גם בשדה חזק."},{"t":"קצת, כי המטען זז","fb":"הכוח מאונך לתנועה, ולכן העבודה אפס.","mis":"M1"},{"t":"[[0 J]]","ok":true}]},"dir":{"q":"בין הלוחות, לאן פונה השדה?","options":[{"t":"מ־[[0 V]] ל־[[120 V]], שמאלה","fb":"השדה פונה לכיוון שבו הפוטנציאל יורד.","mis":"M3"},{"t":"מ־[[120 V]] ל־[[0 V]], ימינה","ok":true},{"t":"למעלה, לאורך הקווים","fb":"השדה מאונך לקווים שווי הפוטנציאל."}]}},"skills":{"field":{"name":"שדה חשמלי: כיוון וקווי שדה"},"work":{"name":"עבודה של כוח"},"potential":{"name":"פוטנציאל חשמלי"},"units":{"name":"יחידות: סנטימטרים למטרים"},"map":{"name":"קריאת מפת קווים שווי פוטנציאל"},"energy":{"name":"שימור אנרגיה בשדה חשמלי"}},"exercises":[{"id":"e01","level":1,"write":false,"title":"בין שני לוחות","final":"C ב־[[100 V]], והעבודה מ־A ל־C היא [[0 J]]","statement":"שני לוחות: [[120 V]] ו־[[0 V]], ובשרטוט חמישה קווים שווי פוטנציאל.","steps":[{"id":"read","title":"קוראים","q":"מה הפוטנציאל בנקודה C?","skill":"map","notebook":false,"options":[{"t":"[[100 V]]","ok":true},{"t":"[[40 V]]","fb":"C על הקו הראשון מהלוח החיובי: [[100 V]]. [[40 V]] הוא הקו של B."},{"t":"[[120 V]]","fb":"[[120 V]] הוא הלוח עצמו. C על הקו של [[100 V]]."}]},{"id":"work","title":"העבודה","q":"מעבירים מטען של [[2 µC]] מ־A ל־C. כמה עבודה עושה השדה?","skill":"work","notebook":false,"options":[{"t":"[[2 µJ]]","fb":"העבודה היא q כפול הפרש הפוטנציאל, וההפרש כאן אפס.","mis":"M1"},{"t":"[[200 µJ]]","fb":"A ו־C באותו פוטנציאל: אין הפרש, ולכן אין עבודה.","mis":"M1"},{"t":"[[0 J]]","ok":true}]}]},{"id":"e02","level":1,"write":false,"title":"כדור טעון: כיוון וחוזק","final":"בנקודה A השדה פונה החוצה, והוא חזק יותר מאשר ב־B","statement":"כדור מוליך טעון במטען חיובי, וסביבו קווים שווי פוטנציאל.","steps":[{"id":"dir","title":"הכיוון","q":"לאיזה כיוון פונה השדה בנקודה A?","skill":"field","notebook":false,"options":[{"t":"שמאלה: לכיוון הפוטנציאל הגבוה","fb":"השדה פונה לכיוון שבו הפוטנציאל יורד, כלומר החוצה.","mis":"M3"},{"t":"ימינה: מאונך לקו, לכיוון הפוטנציאל הנמוך","ok":true},{"t":"למעלה: לאורך הקו","fb":"השדה מאונך לקווים שווי הפוטנציאל, לא לאורכם.","mis":"M5"}]},{"id":"strong","title":"איפה חזק יותר","q":"איפה השדה חזק יותר: ב־A או ב־B?","skill":"map","notebook":false,"options":[{"t":"שווה: שתיהן על קווים","fb":"הקווים צפופים יותר ליד A, ולכן השדה שם חזק יותר.","mis":"M2"},{"t":"ב־B: שם המרווח בין הקווים גדול יותר","fb":"מרווח גדול פירושו שדה חלש: צריך ללכת רחוק כדי לרדת באותו פוטנציאל.","mis":"M5"},{"t":"ב־A: שם הקווים צפופים יותר","ok":true}]}]},{"id":"e03","level":1,"write":false,"title":"אלקטרון בין הלוחות","final":"האלקטרון נע שמאלה, אל הלוח של [[120 V]]","statement":"מניחים אלקטרון בנקודה B, בין הלוחות של [[120 V]] ו־[[0 V]].","steps":[{"id":"dir","title":"לאן ינוע","q":"לאן ינוע האלקטרון?","skill":"field","notebook":false,"options":[{"t":"הוא יישאר במקום","fb":"יש שדה, ולכן יש כוח: [[F = qE]]."},{"t":"שמאלה, אל הפוטנציאל הגבוה","ok":true},{"t":"ימינה, עם כיוון השדה","fb":"על מטען שלילי הכוח הפוך לשדה: שמאלה.","mis":"M3"}]}]},{"id":"e04","level":2,"write":false,"title":"השדה מתוך הקווים","final":"[[E = 2,000 V/m]]","statement":"A על הקו של [[100 V]], והנקודה B על הקו של [[40 V]], והמרחק ביניהם [[3 cm]].","steps":[{"id":"dv","title":"הפרש הפוטנציאל","q":"מה הפרש הפוטנציאל בין A ל־B?","skill":"map","notebook":false,"options":[{"t":"[[60 V]]","ok":true},{"t":"[[140 V]]","fb":"מחסרים, לא מחברים: [[100 − 40 = 60 V]]."},{"t":"[[40 V]]","fb":"[[40 V]] הוא הפוטנציאל ב־B. ההפרש: [[60 V]]."}]},{"id":"E","title":"השדה","q":"מה עוצמת השדה בין הלוחות?","skill":"units","notebook":false,"options":[{"t":"[[20 V/m]]","fb":"המרחק במטרים: [[0.03 m]]."},{"t":"[[180 V/m]]","fb":"מחלקים את ההפרש במרחק, לא כופלים."},{"t":"[[2,000 V/m]]","ok":true}]}]},{"id":"e05","level":2,"write":false,"title":"עבודה מ־A ל־B","final":"[[W = 0.12 mJ]], חיובית","statement":"מטען של [[2 µC]] עובר מ־A ([[100 V]]) ל־B ([[40 V]]).","steps":[{"id":"W","title":"העבודה","q":"כמה עבודה עושה השדה על המטען?","skill":"work","notebook":false,"options":[{"t":"[[0.12 mJ]]","ok":true},{"t":"[[0.08 mJ]]","fb":"מכפילים בהפרש [[60 V]], לא ב־[[40 V]]."},{"t":"[[−0.12 mJ]]","fb":"מטען חיובי שיורד בפוטנציאל: השדה עושה עבודה חיובית.","mis":"M3"}]},{"id":"path","title":"מסלול אחר","q":"עכשיו מעבירים את המטען מ־A ל־C ומשם ל־B. כמה עבודה עושה השדה בסך הכול?","skill":"work","notebook":false,"options":[{"t":"[[0 J]], כי עברו דרך C","fb":"מ־A ל־C אין עבודה, אבל מ־C ל־B יש: [[0.12 mJ]]."},{"t":"[[0.12 mJ]], כמו קודם","ok":true},{"t":"יותר, כי המסלול ארוך יותר","fb":"העבודה של השדה תלויה רק בהתחלה ובסוף, לא במסלול.","mis":"M1"}]}]},{"id":"e06","level":2,"write":false,"title":"הרדיוסים סביב הכדור","final":"הקו של [[45,000 V]] ב־[[6 cm]], והמרווחים גדלים","statement":"על פני כדור שרדיוסו [[3 cm]] הפוטנציאל [[90,000 V]].","steps":[{"id":"r","title":"הרדיוס","q":"באיזה מרחק מהמרכז נמצא הקו של [[45,000 V]]?","skill":"potential","notebook":false,"options":[{"t":"[[1.5 cm]]","fb":"מחוץ לכדור הפוטנציאל קטן כשמתרחקים: חצי פוטנציאל, פי שניים מרחק."},{"t":"[[6 cm]]","ok":true},{"t":"[[4.5 cm]]","fb":"הפוטנציאל הפוך למרחק: חצי פוטנציאל, פי שניים מרחק.","mis":"M2"}]},{"id":"gaps","title":"המרווחים","q":"בין כל שני קווים יש הפרש של [[15,000 V]]. מה נכון לגבי המרווחים ביניהם?","skill":"map","notebook":false,"options":[{"t":"הם גדלים ככל שמתרחקים מהכדור","ok":true},{"t":"הם שווים, כי ההפרש שווה","fb":"זה נכון רק בשדה אחיד. כאן השדה נחלש, והמרווחים גדלים.","mis":"M2"},{"t":"הם קטנים ככל שמתרחקים","fb":"השדה נחלש כשמתרחקים, ולכן צריך מרחק גדול יותר לאותו הפרש."}]}]},{"id":"e07","level":2,"write":false,"title":"דיפול: פוטנציאל אפס","final":"ב־M הפוטנציאל אפס, אבל השדה לא: הוא פונה ימינה","statement":"שני מטענים: [[+1 nC]] ו־[[−1 nC]], במרחק [[6 cm]] זה מזה. M באמצע.","steps":[{"id":"V","title":"הפוטנציאל","q":"מה הפוטנציאל בנקודה M?","skill":"potential","notebook":false,"options":[{"t":"לא מוגדר, כי שני מטענים","fb":"מחברים את הפוטנציאלים של שני המטענים: [[+600]] ועוד [[−600]] נותן אפס.","mis":"M4"},{"t":"[[600 V]]","fb":"התרומות של שני המטענים שוות והפוכות: הפוטנציאל ב־M אפס."},{"t":"[[0 V]]","ok":true}]},{"id":"E","title":"השדה","q":"האם השדה ב־M הוא אפס?","skill":"field","notebook":false,"options":[{"t":"כן, כי הפוטנציאל שם אפס","fb":"פוטנציאל אפס לא אומר שדה אפס. השדה תלוי בשינוי של הפוטנציאל.","mis":"M4"},{"t":"לא: השדה פונה ימינה, אל המטען השלילי","ok":true},{"t":"כן, כי השדות של המטענים מבטלים זה את זה","fb":"שני השדות ב־M פונים לאותו כיוון, ימינה, ולכן הם מתחברים."}]}]},{"id":"e08","level":3,"write":false,"title":"בגרות: המהירות ב־B","final":"[[ΔK = 0.045 J]], [[v = 10 m/s]]","statement":"גוף שמסתו [[0.9 g]] ומטענו [[3 µC]] משוחרר ממנוחה ב־A ([[45,000 V]]), ועובר ב־B ([[30,000 V]]).","steps":[{"id":"K","title":"האנרגיה","q":"מה האנרגיה הקינטית של הגוף ב־B?","skill":"energy","notebook":false,"options":[{"t":"[[0.135 J]]","fb":"כופלים בהפרש [[45,000 − 30,000]], לא בפוטנציאל של A."},{"t":"[[−0.045 J]]","fb":"הגוף חיובי ויורד בפוטנציאל: הוא מאיץ, והאנרגיה חיובית.","mis":"M3"},{"t":"[[0.045 J]]","ok":true}]},{"id":"v","title":"המהירות","q":"מה גודל המהירות של הגוף ב־B?","skill":"units","notebook":false,"options":[{"t":"[[10 m/s]]","ok":true},{"t":"[[100 m/s]]","fb":"זה v בריבוע. מוציאים שורש: [[10 m/s]]."},{"t":"[[0.32 m/s]]","fb":"המסה בקילוגרמים: [[0.9 g = 9·10⁻⁴ kg]]."}]}]},{"id":"e09","level":3,"write":false,"title":"בגרות: השדה ב־A","final":"[[E = 750,000 V/m]], ימינה","statement":"כדור מוליך: [[90,000 V]] על פניו, ברדיוס [[3 cm]]. הנקודה A על הקו של [[45,000 V]], במרחק [[6 cm]] מהמרכז.","steps":[{"id":"E","title":"השדה","q":"מה גודל השדה החשמלי ב־A?","skill":"potential","notebook":false,"options":[{"t":"[[0 V/m]]","fb":"השדה אפס רק בתוך הכדור. A בחוץ.","mis":"M4"},{"t":"[[750,000 V/m]]","ok":true},{"t":"[[7,500 V/m]]","fb":"המרחק במטרים: [[0.06 m]]."}]},{"id":"P","title":"בתוך הכדור","q":"ומה השדה בנקודה P, בתוך הכדור?","skill":"potential","notebook":false,"options":[{"t":"[[90,000 V/m]]","fb":"זה הפוטנציאל, לא השדה. בתוך מוליך השדה אפס.","mis":"M4"},{"t":"יותר מ־A, כי P קרובה למרכז","fb":"בתוך מוליך במצב סטטי השדה תמיד אפס."},{"t":"[[0 V/m]]","ok":true}]}]},{"id":"e10","level":3,"write":false,"title":"בגרות: אלקטרון בין הלוחות","final":"[[120 eV]]","statement":"אלקטרון משוחרר ממנוחה ליד הלוח של [[0 V]], ומגיע ללוח של [[120 V]].","steps":[{"id":"K","title":"האנרגיה","q":"מה האנרגיה הקינטית של האלקטרון כשהוא מגיע ללוח של [[120 V]]?","skill":"energy","notebook":false,"options":[{"t":"[[120 eV]]","ok":true},{"t":"[[−120 eV]]","fb":"אנרגיה קינטית לא שלילית. מטען שלילי שעולה בפוטנציאל מאיץ.","mis":"M3"},{"t":"[[0 eV]], כי השדה דוחף אותו אחורה","fb":"על מטען שלילי הכוח נגד השדה: אל הלוח החיובי. הוא מאיץ.","mis":"M3"}]}]},{"id":"w1","level":1,"write":true,"title":"משימת מחברת: מפה בין לוחות","final":"חמישה קווים במרווחים של [[1 cm]], קווי שדה מאונכים ימינה, ו־[[W(A→C) = 0]]","statement":"שני לוחות: [[120 V]] ו־[[0 V]], במרחק [[6 cm]].","steps":[{"id":"map","title":"המפה","q":"במחברת: (א) שרטטו את הלוחות וחמישה קווים שווי פוטנציאל: [[100]], [[80]], [[60]], [[40]], [[20 V]], וכתבו את המרחק של כל קו מהלוח החיובי. (ב) הוסיפו ארבעה קווי שדה עם חצים. (ג) סמנו שתי נקודות על אותו קו, והסבירו במשפט למה השדה לא עושה עבודה כשמעבירים מטען ביניהן. באיזה מרחק מהלוח החיובי נמצא הקו של [[40 V]]?","skill":"map","notebook":true,"options":[{"t":"[[3 cm]]","fb":"כל סנטימטר יורדים [[20 V]]: מ־[[120]] ל־[[40]] זה [[4 cm]]."},{"t":"[[4 cm]]","ok":true},{"t":"[[2 cm]]","fb":"[[2 cm]] הוא הקו של [[80 V]]. כל סנטימטר יורדים [[20 V]]."}]}]},{"id":"w2","level":2,"write":true,"title":"משימת מחברת: שדה ועבודה","final":"[[E = 2,500 V/m]], [[W = 0.4 mJ]]","statement":"שני לוחות: [[200 V]] ו־[[0 V]], במרחק [[8 cm]]. הנקודה K על הקו של [[150 V]], ו־L על הקו של [[50 V]].","steps":[{"id":"calc","title":"שדה ועבודה","q":"במחברת, עם נוסחה, הצבה ויחידות: (א) חשבו את עוצמת השדה בין הלוחות. (ב) חשבו את המרחק בין K ל־L. (ג) חשבו את העבודה של השדה על מטען של [[4 µC]] שעובר מ־K ל־L. כמה עבודה יצאה לכם?","skill":"work","notebook":true,"options":[{"t":"[[0.4 mJ]]","ok":true},{"t":"[[−0.4 mJ]]","fb":"מטען חיובי שיורד בפוטנציאל: השדה עושה עבודה חיובית.","mis":"M3"},{"t":"[[0.6 mJ]]","fb":"ההפרש הוא [[150 − 50 = 100 V]], לא [[150 V]]."}]}]},{"id":"w3","level":3,"write":true,"title":"משימת מחברת: שאלת בגרות","final":"[[r = 7.5 cm]], [[E = 480,000 V/m]], [[W = 27 mJ]]","statement":"כדור מוליך ברדיוס [[3 cm]], ועל פניו [[90,000 V]]. הנקודה A על הקו של [[45,000 V]].","steps":[{"id":"bagrut","title":"שאלת בגרות","q":"במחברת, עם נוסחה, הצבה ויחידות: (א) חשבו את המרחק מהמרכז של הקו של [[36,000 V]]. (ב) חשבו את גודל השדה על הקו הזה, וקבעו את כיוונו. (ג) גוף שמטענו [[3 µC]] עובר מ־A אל הקו של [[36,000 V]]. כמה עבודה עושה השדה? מה גודל השדה על הקו של [[36,000 V]]?","skill":"potential","notebook":true,"options":[{"t":"[[4,800 V/m]]","fb":"המרחק במטרים: [[0.075 m]]."},{"t":"[[1,200,000 V/m]]","fb":"השדה מחוץ לכדור הוא [[V/r]] עם r של הנקודה עצמה: [[7.5 cm]]."},{"t":"[[480,000 V/m]]","ok":true}]}]},{"id":"c1","level":4,"write":false,"title":"אתגר: פרוטון מול חלקיק אלפא","final":"[[K_α = 240 eV]], כפול מהפרוטון; הפרוטון מהיר פי [[√2]]","statement":"פרוטון (מטען [[e]], מסה [[m]]) וחלקיק אלפא (מטען [[2e]], מסה [[4m]]) משוחררים ממנוחה ליד הלוח של [[120 V]], ומגיעים ללוח של [[0 V]].","steps":[{"id":"K","title":"האנרגיה של האלפא","q":"הפרוטון מגיע ללוח של [[0 V]] עם [[120 eV]]. מה האנרגיה הקינטית של חלקיק האלפא שם?","skill":"energy","notebook":false,"options":[{"t":"[[240 eV]]","ok":true},{"t":"[[120 eV]], כמו הפרוטון","fb":"האנרגיה היא q כפול הפרש הפוטנציאל, והמטען של האלפא כפול.","mis":"M3"},{"t":"[[480 eV]]","fb":"המסה לא נכנסת לאנרגיה: [[K = qΔV = 2e · 120 V]]."}]},{"id":"v","title":"מי מהיר יותר","q":"פי כמה מהירות הפרוטון גדולה ממהירות האלפא, כשהם מגיעים ללוח?","skill":"energy","notebook":false,"options":[{"t":"פי 2","fb":"מהאנרגיה: [[v = √(2qΔV/m)]]. היחס הוא שורש של יחס q/m.","pure":true},{"t":"המהירויות שוות, כי הפרש הפוטנציאל שווה","fb":"הפרש הפוטנציאל שווה, אבל q/m שונה."},{"t":"פי [[√2]], בערך [[1.4]]","ok":true,"pure":true}]}]},{"id":"c2","level":4,"write":false,"title":"אתגר: הכדור והפרוטון","final":"[[Q = 0.3 µC]]; בקו של [[30,000 V]] לפרוטון [[60 keV]]","statement":"כדור מוליך ברדיוס [[3 cm]], בפוטנציאל [[90,000 V]] על פניו. פרוטון משוחרר ממנוחה על פני הכדור.","steps":[{"id":"Q","title":"המטען של הכדור","q":"מה המטען של הכדור?","skill":"potential","notebook":false,"options":[{"t":"[[30 µC]]","fb":"את הרדיוס מציבים במטרים: [[0.03 m]]."},{"t":"[[0.3 µC]]","ok":true},{"t":"[[0.009 µC]]","fb":"בפוטנציאל הרדיוס בחזקה אחת: [[V = kQ/R]], לא [[R²]].","mis":"M4"}]},{"id":"K","title":"האנרגיה ב־B","q":"מה האנרגיה הקינטית של הפרוטון כשהוא חוצה את הקו של [[30,000 V]]?","skill":"energy","notebook":false,"options":[{"t":"[[60 keV]]","ok":true},{"t":"[[30 keV]]","fb":"האנרגיה היא e כפול הפרש הפוטנציאל: [[90,000 − 30,000]]."},{"t":"[[90 keV]]","fb":"עד הקו של [[30,000 V]], לא עד אינסוף."}]}]}]};
+const DATA = {"unit":{"videoStandard":1,"id":"equipotential","subject":"physics","code":"G12-PHY-ELE-04","grade":"י״ב (מופ״ת) · 5 יח״ל","title":"קווים שווי פוטנציאל","source":"פיזיקה 5 יח\"ל, חשמל ומגנטיות: פוטנציאל חשמלי, קווים ומשטחים שווי פוטנציאל (תוכנית משרד החינוך; בגרות קיץ תשפ\"ג, 36371, שאלה 1)","outDir":"lessons/equipotential","path":{"1":2,"2":2,"3":2},"levels":{"1":"קוראים את המפה","2":"מחשבים","3":"רמת בגרות","4":"אתגר"},"cleanFor":[3],"cutOf":{"e01":"work0","e02":"dir","e03":"dir","e04":"read","e05":"work0","e06":"read","e07":"dir","e08":"dir","e09":"read","e10":"dir","c1":"dir","c2":"read","w1":"work0","w2":"work0","w3":"read"},"goals":{"e01":{"tex":"W = ?","keys":["W ="]},"e02":{"tex":"\\vec{E} = ?","keys":["E"]},"e03":{"tex":"\\vec{F} = ?","keys":["F"]},"e04":{"tex":"E = ?","keys":["E ="]},"e05":{"tex":"W = ?","keys":["W ="]},"e06":{"tex":"r = ?","keys":["r ="]},"e07":{"tex":"V_M = ?","keys":["V"]},"e08":{"tex":"v_B = ?","keys":["v =","v_B"]},"e09":{"tex":"E_A = ?","keys":["E ="]},"e10":{"tex":"K = ?","keys":["K ="]},"c1":{"tex":"K_\\alpha = ?","keys":["K_"]},"c2":{"tex":"Q = ?","keys":["Q ="]},"w1":{"tex":"W = ?","keys":["W ="]},"w2":{"tex":"W = ?","keys":["W ="]},"w3":{"tex":"E = ?","keys":["E ="]},"demo-1":{"tex":"V_B = ?","keys":["V"]},"demo-2":{"tex":"W = ?","keys":["W ="]},"demo-3":{"tex":"v_B = ?","keys":["v_B ="]}},"misconceptions":{"M1":"צריך עבודה כדי להזיז מטען לאורך קו שווה פוטנציאל, או שהעבודה תלויה במסלול","M2":"קווים שווי פוטנציאל סביב מטען נקודתי נמצאים במרווחים שווים","M3":"כל מטען נע לפוטנציאל נמוך; סימן העבודה והאנרגיה לא תלוי בסימן המטען","M4":"איפה שהפוטנציאל אפס גם השדה אפס, ובתוך מוליך גם הפוטנציאל אפס","M5":"השדה חזק איפה שהקווים רחוקים, או שהשדה פונה לאורך הקווים"},"badges":{"M1":"בלי עבודה על הקו","M2":"מרווחים שגדלים","M3":"שולטים בסימנים","M4":"V = 0 ≠ E = 0","M5":"קוראים צפיפות"},"recap":["על קו שווה פוטנציאל, כל הנקודות באותו פוטנציאל, ולכן W = 0 לאורכו.","השדה מאונך לקווים, פונה לפוטנציאל יורד, וחזק איפה שהקווים צפופים.","שדה אחיד: E = ΔV/d. כדור מוליך: V = kQ/r בחוץ, ובפנים E = 0 ו־V קבוע."],"welcomeFig":{"efield":{"world":[-11,11,-10,10],"sphere":{"x":0,"y":0,"R":3,"q":3e-7},"levels":[75000,60000,45000,30000],"lines":16,"points":{"A":[6,0],"B":[9,0],"C":[-4.242640687119286,-4.242640687119286],"P":[-1.5,-1]},"on":{"A":45000,"B":30000,"C":45000,"P":90000}}},"writeTask":{"after":2,"byLevel":{"1":"w1","2":"w2","3":"w3","4":"w3"}},"maxExercises":6,"maxMinutes":20,"num":5},"entry":[{"skill":"field","q":"מה הכיוון של השדה החשמלי בנקודה A, ליד הכדור הטעון במטען חיובי?","options":[{"t":"פנימה, אל הכדור","fb":"שדה של מטען חיובי פונה החוצה ממנו."},{"t":"החוצה מהכדור, ימינה","ok":true},{"t":"למעלה, משיק לכדור","fb":"קווי השדה של כדור טעון יוצאים ממנו ישר החוצה."}]},{"skill":"work","q":"כוח פועל על גוף בכיוון מאונך לתנועה שלו. כמה עבודה הכוח עושה?","options":[{"t":"כוח כפול דרך","fb":"רק הרכיב של הכוח בכיוון התנועה עושה עבודה. כאן אין כזה."},{"t":"תלוי בגודל הכוח","fb":"כוח מאונך לתנועה לא עושה עבודה, מכל גודל."},{"t":"אפס","ok":true}]},{"skill":"units","q":"כמה הם [[6 cm]] במטרים?","options":[{"t":"[[600 m]]","fb":"מחלקים ב־100, לא כופלים."},{"t":"[[0.6 m]]","fb":"במטר יש 100 סנטימטרים: מחלקים ב־100."},{"t":"[[0.06 m]]","ok":true}]}],"teach":[{"title":"מה זה קו שווה פוטנציאל","q":"הנקודה C נמצאת על אותו קו כמו A. מה הפוטנציאל ב־C?","options":[{"t":"[[45,000 V]]","ok":true},{"t":"[[30,000 V]]","fb":"C על הקו של [[45,000 V]], כמו A."},{"t":"אי אפשר לדעת בלי המרחק מהכדור","fb":"על אותו קו שווה פוטנציאל, הפוטנציאל שווה בכל נקודה."}]},{"title":"עבודה, ולמה הקווים מאונכים לשדה","q":"מעבירים מטען של [[2 µC]] מ־A ל־C. כמה עבודה עושה השדה?","options":[{"t":"תלוי במסלול שבו מעבירים","fb":"העבודה של השדה תלויה רק בפוטנציאל בהתחלה ובסוף, לא במסלול.","mis":"M1"},{"t":"[[0 J]]","ok":true},{"t":"[[2 µJ]]","fb":"A ו־C על אותו קו: הפרש הפוטנציאל אפס, ולכן העבודה אפס.","mis":"M1"}]},{"title":"שדה אחיד: E = ΔV/d","q":"בין שני לוחות יש מתח של [[120 V]], והמרחק ביניהם [[6 cm]]. מה עוצמת השדה?","options":[{"t":"[[20 V/m]]","fb":"צריך את המרחק במטרים: [[0.06 m]], לא 6."},{"t":"[[720 V/m]]","fb":"מחלקים את המתח במרחק, לא כופלים."},{"t":"[[2,000 V/m]]","ok":true}]},{"title":"מטען נקודתי וכדור מוליך","q":"מה הפוטנציאל בנקודה P, בתוך הכדור?","options":[{"t":"[[90,000 V]]","ok":true},{"t":"[[0 V]], כי השדה בתוך הכדור אפס","fb":"השדה אפס, אבל הפוטנציאל קבוע ושווה לפוטנציאל על הפנים: [[90,000 V]].","mis":"M4"},{"t":"יותר מ־[[90,000 V]], כי P קרובה יותר למרכז","fb":"בתוך מוליך אין שדה, ולכן הפוטנציאל לא משתנה: [[90,000 V]] בכל מקום בפנים."}]}],"prepost":null,"dictation":{"lines":5},"pilot":null,"levelIntros":{"3":{"title":"רמת בגרות: שימור אנרגיה","q":"גוף שמטענו [[3 µC]] עובר מ־A ([[45,000 V]]) ל־B ([[30,000 V]]). בכמה גדלה האנרגיה הקינטית שלו?","options":[{"t":"[[−0.045 J]]","fb":"מטען חיובי שעובר מפוטנציאל גבוה לנמוך מאיץ: האנרגיה הקינטית גדלה.","mis":"M3"},{"t":"[[0.045 J]]","ok":true},{"t":"[[0.09 J]]","fb":"כופלים בהפרש [[15,000 V]], לא ב־[[30,000 V]]."}]}},"cuts":{"read":{"q":"A ו־C על אותו קו שווה פוטנציאל. הפוטנציאל ב־A הוא [[100 V]]. מה הפוטנציאל ב־C?","options":[{"t":"[[100 V]]","ok":true},{"t":"[[0 V]]","fb":"על אותו קו, אותו פוטנציאל: [[100 V]]."},{"t":"[[40 V]]","fb":"[[40 V]] הוא קו אחר. C על הקו של [[100 V]]."}]},"work0":{"q":"מעבירים מטען לאורך קו שווה פוטנציאל. כמה עבודה עושה השדה?","options":[{"t":"הרבה, כי השדה חזק","fb":"בלי הפרש פוטנציאל אין עבודה, גם בשדה חזק."},{"t":"קצת, כי המטען זז","fb":"הכוח מאונך לתנועה, ולכן העבודה אפס.","mis":"M1"},{"t":"[[0 J]]","ok":true}]},"dir":{"q":"בין הלוחות, לאן פונה השדה?","options":[{"t":"מ־[[0 V]] ל־[[120 V]], שמאלה","fb":"השדה פונה לכיוון שבו הפוטנציאל יורד.","mis":"M3"},{"t":"מ־[[120 V]] ל־[[0 V]], ימינה","ok":true},{"t":"למעלה, לאורך הקווים","fb":"השדה מאונך לקווים שווי הפוטנציאל."}]}},"skills":{"field":{"name":"שדה חשמלי: כיוון וקווי שדה"},"work":{"name":"עבודה של כוח"},"potential":{"name":"פוטנציאל חשמלי"},"units":{"name":"יחידות: סנטימטרים למטרים"},"map":{"name":"קריאת מפת קווים שווי פוטנציאל"},"energy":{"name":"שימור אנרגיה בשדה חשמלי"}},"exercises":[{"id":"e01","level":1,"write":false,"title":"בין שני לוחות","final":"C ב־[[100 V]], והעבודה מ־A ל־C היא [[0 J]]","statement":"שני לוחות: [[120 V]] ו־[[0 V]], ובשרטוט חמישה קווים שווי פוטנציאל.","steps":[{"id":"read","title":"קוראים","q":"מה הפוטנציאל בנקודה C?","skill":"map","notebook":false,"options":[{"t":"[[100 V]]","ok":true},{"t":"[[40 V]]","fb":"C על הקו הראשון מהלוח החיובי: [[100 V]]. [[40 V]] הוא הקו של B."},{"t":"[[120 V]]","fb":"[[120 V]] הוא הלוח עצמו. C על הקו של [[100 V]]."}]},{"id":"work","title":"העבודה","q":"מעבירים מטען של [[2 µC]] מ־A ל־C. כמה עבודה עושה השדה?","skill":"work","notebook":false,"options":[{"t":"[[2 µJ]]","fb":"העבודה היא q כפול הפרש הפוטנציאל, וההפרש כאן אפס.","mis":"M1"},{"t":"[[200 µJ]]","fb":"A ו־C באותו פוטנציאל: אין הפרש, ולכן אין עבודה.","mis":"M1"},{"t":"[[0 J]]","ok":true}]}]},{"id":"e02","level":1,"write":false,"title":"כדור טעון: כיוון וחוזק","final":"בנקודה A השדה פונה החוצה, והוא חזק יותר מאשר ב־B","statement":"כדור מוליך טעון במטען חיובי, וסביבו קווים שווי פוטנציאל.","steps":[{"id":"dir","title":"הכיוון","q":"לאיזה כיוון פונה השדה בנקודה A?","skill":"field","notebook":false,"options":[{"t":"שמאלה: לכיוון הפוטנציאל הגבוה","fb":"השדה פונה לכיוון שבו הפוטנציאל יורד, כלומר החוצה.","mis":"M3"},{"t":"ימינה: מאונך לקו, לכיוון הפוטנציאל הנמוך","ok":true},{"t":"למעלה: לאורך הקו","fb":"השדה מאונך לקווים שווי הפוטנציאל, לא לאורכם.","mis":"M5"}]},{"id":"strong","title":"איפה חזק יותר","q":"איפה השדה חזק יותר: ב־A או ב־B?","skill":"map","notebook":false,"options":[{"t":"שווה: שתיהן על קווים","fb":"הקווים צפופים יותר ליד A, ולכן השדה שם חזק יותר.","mis":"M2"},{"t":"ב־B: שם המרווח בין הקווים גדול יותר","fb":"מרווח גדול פירושו שדה חלש: צריך ללכת רחוק כדי לרדת באותו פוטנציאל.","mis":"M5"},{"t":"ב־A: שם הקווים צפופים יותר","ok":true}]}]},{"id":"e03","level":1,"write":false,"title":"אלקטרון בין הלוחות","final":"האלקטרון נע שמאלה, אל הלוח של [[120 V]]","statement":"מניחים אלקטרון בנקודה B, בין הלוחות של [[120 V]] ו־[[0 V]].","steps":[{"id":"dir","title":"לאן ינוע","q":"לאן ינוע האלקטרון?","skill":"field","notebook":false,"options":[{"t":"הוא יישאר במקום","fb":"יש שדה, ולכן יש כוח: [[F = qE]]."},{"t":"שמאלה, אל הפוטנציאל הגבוה","ok":true},{"t":"ימינה, עם כיוון השדה","fb":"על מטען שלילי הכוח הפוך לשדה: שמאלה.","mis":"M3"}]}]},{"id":"e04","level":2,"write":false,"title":"השדה מתוך הקווים","final":"[[E = 2,000 V/m]]","statement":"A על הקו של [[100 V]], והנקודה B על הקו של [[40 V]], והמרחק ביניהם [[3 cm]].","steps":[{"id":"dv","title":"הפרש הפוטנציאל","q":"מה הפרש הפוטנציאל בין A ל־B?","skill":"map","notebook":false,"options":[{"t":"[[60 V]]","ok":true},{"t":"[[140 V]]","fb":"מחסרים, לא מחברים: [[100 − 40 = 60 V]]."},{"t":"[[40 V]]","fb":"[[40 V]] הוא הפוטנציאל ב־B. ההפרש: [[60 V]]."}]},{"id":"E","title":"השדה","q":"מה עוצמת השדה בין הלוחות?","skill":"units","notebook":false,"options":[{"t":"[[20 V/m]]","fb":"המרחק במטרים: [[0.03 m]]."},{"t":"[[180 V/m]]","fb":"מחלקים את ההפרש במרחק, לא כופלים."},{"t":"[[2,000 V/m]]","ok":true}]}]},{"id":"e05","level":2,"write":false,"title":"עבודה מ־A ל־B","final":"[[W = 0.12 mJ]], חיובית","statement":"מטען של [[2 µC]] עובר מ־A ([[100 V]]) ל־B ([[40 V]]).","steps":[{"id":"W","title":"העבודה","q":"כמה עבודה עושה השדה על המטען?","skill":"work","notebook":false,"options":[{"t":"[[0.12 mJ]]","ok":true},{"t":"[[0.08 mJ]]","fb":"מכפילים בהפרש [[60 V]], לא ב־[[40 V]]."},{"t":"[[−0.12 mJ]]","fb":"מטען חיובי שיורד בפוטנציאל: השדה עושה עבודה חיובית.","mis":"M3"}]},{"id":"path","title":"מסלול אחר","q":"עכשיו מעבירים את המטען מ־A ל־C ומשם ל־B. כמה עבודה עושה השדה בסך הכול?","skill":"work","notebook":false,"options":[{"t":"[[0 J]], כי עברו דרך C","fb":"מ־A ל־C אין עבודה, אבל מ־C ל־B יש: [[0.12 mJ]]."},{"t":"[[0.12 mJ]], כמו קודם","ok":true},{"t":"יותר, כי המסלול ארוך יותר","fb":"העבודה של השדה תלויה רק בהתחלה ובסוף, לא במסלול.","mis":"M1"}]}]},{"id":"e06","level":2,"write":false,"title":"הרדיוסים סביב הכדור","final":"הקו של [[45,000 V]] ב־[[6 cm]], והמרווחים גדלים","statement":"על פני כדור שרדיוסו [[3 cm]] הפוטנציאל [[90,000 V]].","steps":[{"id":"r","title":"הרדיוס","q":"באיזה מרחק מהמרכז נמצא הקו של [[45,000 V]]?","skill":"potential","notebook":false,"options":[{"t":"[[1.5 cm]]","fb":"מחוץ לכדור הפוטנציאל קטן כשמתרחקים: חצי פוטנציאל, פי שניים מרחק."},{"t":"[[6 cm]]","ok":true},{"t":"[[4.5 cm]]","fb":"הפוטנציאל הפוך למרחק: חצי פוטנציאל, פי שניים מרחק.","mis":"M2"}]},{"id":"gaps","title":"המרווחים","q":"בין כל שני קווים יש הפרש של [[15,000 V]]. מה נכון לגבי המרווחים ביניהם?","skill":"map","notebook":false,"options":[{"t":"הם גדלים ככל שמתרחקים מהכדור","ok":true},{"t":"הם שווים, כי ההפרש שווה","fb":"זה נכון רק בשדה אחיד. כאן השדה נחלש, והמרווחים גדלים.","mis":"M2"},{"t":"הם קטנים ככל שמתרחקים","fb":"השדה נחלש כשמתרחקים, ולכן צריך מרחק גדול יותר לאותו הפרש."}]}]},{"id":"e07","level":2,"write":false,"title":"דיפול: פוטנציאל אפס","final":"ב־M הפוטנציאל אפס, אבל השדה לא: הוא פונה ימינה","statement":"שני מטענים: [[+1 nC]] ו־[[−1 nC]], במרחק [[6 cm]] זה מזה. M באמצע.","steps":[{"id":"V","title":"הפוטנציאל","q":"מה הפוטנציאל בנקודה M?","skill":"potential","notebook":false,"options":[{"t":"לא מוגדר, כי שני מטענים","fb":"מחברים את הפוטנציאלים של שני המטענים: [[+600]] ועוד [[−600]] נותן אפס.","mis":"M4"},{"t":"[[600 V]]","fb":"התרומות של שני המטענים שוות והפוכות: הפוטנציאל ב־M אפס."},{"t":"[[0 V]]","ok":true}]},{"id":"E","title":"השדה","q":"האם השדה ב־M הוא אפס?","skill":"field","notebook":false,"options":[{"t":"כן, כי הפוטנציאל שם אפס","fb":"פוטנציאל אפס לא אומר שדה אפס. השדה תלוי בשינוי של הפוטנציאל.","mis":"M4"},{"t":"לא: השדה פונה ימינה, אל המטען השלילי","ok":true},{"t":"כן, כי השדות של המטענים מבטלים זה את זה","fb":"שני השדות ב־M פונים לאותו כיוון, ימינה, ולכן הם מתחברים."}]}]},{"id":"e08","level":3,"write":false,"title":"בגרות: המהירות ב־B","final":"[[ΔK = 0.045 J]], [[v = 10 m/s]]","statement":"גוף שמסתו [[0.9 g]] ומטענו [[3 µC]] משוחרר ממנוחה ב־A ([[45,000 V]]), ועובר ב־B ([[30,000 V]]).","steps":[{"id":"K","title":"האנרגיה","q":"מה האנרגיה הקינטית של הגוף ב־B?","skill":"energy","notebook":false,"options":[{"t":"[[0.135 J]]","fb":"כופלים בהפרש [[45,000 − 30,000]], לא בפוטנציאל של A."},{"t":"[[−0.045 J]]","fb":"הגוף חיובי ויורד בפוטנציאל: הוא מאיץ, והאנרגיה חיובית.","mis":"M3"},{"t":"[[0.045 J]]","ok":true}]},{"id":"v","title":"המהירות","q":"מה גודל המהירות של הגוף ב־B?","skill":"units","notebook":false,"options":[{"t":"[[10 m/s]]","ok":true},{"t":"[[100 m/s]]","fb":"זה v בריבוע. מוציאים שורש: [[10 m/s]]."},{"t":"[[0.32 m/s]]","fb":"המסה בקילוגרמים: [[0.9 g = 9·10⁻⁴ kg]]."}]}]},{"id":"e09","level":3,"write":false,"title":"בגרות: השדה ב־A","final":"[[E = 750,000 V/m]], ימינה","statement":"כדור מוליך: [[90,000 V]] על פניו, ברדיוס [[3 cm]]. הנקודה A על הקו של [[45,000 V]], במרחק [[6 cm]] מהמרכז.","steps":[{"id":"E","title":"השדה","q":"מה גודל השדה החשמלי ב־A?","skill":"potential","notebook":false,"options":[{"t":"[[0 V/m]]","fb":"השדה אפס רק בתוך הכדור. A בחוץ.","mis":"M4"},{"t":"[[750,000 V/m]]","ok":true},{"t":"[[7,500 V/m]]","fb":"המרחק במטרים: [[0.06 m]]."}]},{"id":"P","title":"בתוך הכדור","q":"ומה השדה בנקודה P, בתוך הכדור?","skill":"potential","notebook":false,"options":[{"t":"[[90,000 V/m]]","fb":"זה הפוטנציאל, לא השדה. בתוך מוליך השדה אפס.","mis":"M4"},{"t":"יותר מ־A, כי P קרובה למרכז","fb":"בתוך מוליך במצב סטטי השדה תמיד אפס."},{"t":"[[0 V/m]]","ok":true}]}]},{"id":"e10","level":3,"write":false,"title":"בגרות: אלקטרון בין הלוחות","final":"[[120 eV]]","statement":"אלקטרון משוחרר ממנוחה ליד הלוח של [[0 V]], ומגיע ללוח של [[120 V]].","steps":[{"id":"K","title":"האנרגיה","q":"מה האנרגיה הקינטית של האלקטרון כשהוא מגיע ללוח של [[120 V]]?","skill":"energy","notebook":false,"options":[{"t":"[[120 eV]]","ok":true},{"t":"[[−120 eV]]","fb":"אנרגיה קינטית לא שלילית. מטען שלילי שעולה בפוטנציאל מאיץ.","mis":"M3"},{"t":"[[0 eV]], כי השדה דוחף אותו אחורה","fb":"על מטען שלילי הכוח נגד השדה: אל הלוח החיובי. הוא מאיץ.","mis":"M3"}]}]},{"id":"w1","level":1,"write":true,"title":"משימת מחברת: מפה בין לוחות","final":"חמישה קווים במרווחים של [[1 cm]], קווי שדה מאונכים ימינה, ו־[[W(A→C) = 0]]","statement":"שני לוחות: [[120 V]] ו־[[0 V]], במרחק [[6 cm]].","steps":[{"id":"map","title":"המפה","q":"במחברת: (א) שרטטו את הלוחות וחמישה קווים שווי פוטנציאל: [[100]], [[80]], [[60]], [[40]], [[20 V]], וכתבו את המרחק של כל קו מהלוח החיובי. (ב) הוסיפו ארבעה קווי שדה עם חצים. (ג) סמנו שתי נקודות על אותו קו, והסבירו במשפט למה השדה לא עושה עבודה כשמעבירים מטען ביניהן. באיזה מרחק מהלוח החיובי נמצא הקו של [[40 V]]?","skill":"map","notebook":true,"options":[{"t":"[[3 cm]]","fb":"כל סנטימטר יורדים [[20 V]]: מ־[[120]] ל־[[40]] זה [[4 cm]]."},{"t":"[[4 cm]]","ok":true},{"t":"[[2 cm]]","fb":"[[2 cm]] הוא הקו של [[80 V]]. כל סנטימטר יורדים [[20 V]]."}]}]},{"id":"w2","level":2,"write":true,"title":"משימת מחברת: שדה ועבודה","final":"[[E = 2,500 V/m]], [[W = 0.4 mJ]]","statement":"שני לוחות: [[200 V]] ו־[[0 V]], במרחק [[8 cm]]. הנקודה K על הקו של [[150 V]], ו־L על הקו של [[50 V]].","steps":[{"id":"calc","title":"שדה ועבודה","q":"במחברת, עם נוסחה, הצבה ויחידות: (א) חשבו את עוצמת השדה בין הלוחות. (ב) חשבו את המרחק בין K ל־L. (ג) חשבו את העבודה של השדה על מטען של [[4 µC]] שעובר מ־K ל־L. כמה עבודה יצאה לכם?","skill":"work","notebook":true,"options":[{"t":"[[0.4 mJ]]","ok":true},{"t":"[[−0.4 mJ]]","fb":"מטען חיובי שיורד בפוטנציאל: השדה עושה עבודה חיובית.","mis":"M3"},{"t":"[[0.6 mJ]]","fb":"ההפרש הוא [[150 − 50 = 100 V]], לא [[150 V]]."}]}]},{"id":"w3","level":3,"write":true,"title":"משימת מחברת: שאלת בגרות","final":"[[r = 7.5 cm]], [[E = 480,000 V/m]], [[W = 27 mJ]]","statement":"כדור מוליך ברדיוס [[3 cm]], ועל פניו [[90,000 V]]. הנקודה A על הקו של [[45,000 V]].","steps":[{"id":"bagrut","title":"שאלת בגרות","q":"במחברת, עם נוסחה, הצבה ויחידות: (א) חשבו את המרחק מהמרכז של הקו של [[36,000 V]]. (ב) חשבו את גודל השדה על הקו הזה, וקבעו את כיוונו. (ג) גוף שמטענו [[3 µC]] עובר מ־A אל הקו של [[36,000 V]]. כמה עבודה עושה השדה? מה גודל השדה על הקו של [[36,000 V]]?","skill":"potential","notebook":true,"options":[{"t":"[[4,800 V/m]]","fb":"המרחק במטרים: [[0.075 m]]."},{"t":"[[1,200,000 V/m]]","fb":"השדה מחוץ לכדור הוא [[V/r]] עם r של הנקודה עצמה: [[7.5 cm]]."},{"t":"[[480,000 V/m]]","ok":true}]}]},{"id":"c1","level":4,"write":false,"title":"אתגר: פרוטון מול חלקיק אלפא","final":"[[K_α = 240 eV]], כפול מהפרוטון; הפרוטון מהיר פי [[√2]]","statement":"פרוטון (מטען [[e]], מסה [[m]]) וחלקיק אלפא (מטען [[2e]], מסה [[4m]]) משוחררים ממנוחה ליד הלוח של [[120 V]], ומגיעים ללוח של [[0 V]].","steps":[{"id":"K","title":"האנרגיה של האלפא","q":"הפרוטון מגיע ללוח של [[0 V]] עם [[120 eV]]. מה האנרגיה הקינטית של חלקיק האלפא שם?","skill":"energy","notebook":false,"options":[{"t":"[[240 eV]]","ok":true},{"t":"[[120 eV]], כמו הפרוטון","fb":"האנרגיה היא q כפול הפרש הפוטנציאל, והמטען של האלפא כפול.","mis":"M3"},{"t":"[[480 eV]]","fb":"המסה לא נכנסת לאנרגיה: [[K = qΔV = 2e · 120 V]]."}]},{"id":"v","title":"מי מהיר יותר","q":"פי כמה מהירות הפרוטון גדולה ממהירות האלפא, כשהם מגיעים ללוח?","skill":"energy","notebook":false,"options":[{"t":"פי 2","fb":"מהאנרגיה: [[v = √(2qΔV/m)]]. היחס הוא שורש של יחס q/m.","pure":true},{"t":"המהירויות שוות, כי הפרש הפוטנציאל שווה","fb":"הפרש הפוטנציאל שווה, אבל q/m שונה."},{"t":"פי [[√2]], בערך [[1.4]]","ok":true,"pure":true}]}]},{"id":"c2","level":4,"write":false,"title":"אתגר: הכדור והפרוטון","final":"[[Q = 0.3 µC]]; בקו של [[30,000 V]] לפרוטון [[60 keV]]","statement":"כדור מוליך ברדיוס [[3 cm]], בפוטנציאל [[90,000 V]] על פניו. פרוטון משוחרר ממנוחה על פני הכדור.","steps":[{"id":"Q","title":"המטען של הכדור","q":"מה המטען של הכדור?","skill":"potential","notebook":false,"options":[{"t":"[[30 µC]]","fb":"את הרדיוס מציבים במטרים: [[0.03 m]]."},{"t":"[[0.3 µC]]","ok":true},{"t":"[[0.009 µC]]","fb":"בפוטנציאל הרדיוס בחזקה אחת: [[V = kQ/R]], לא [[R²]].","mis":"M4"}]},{"id":"K","title":"האנרגיה ב־B","q":"מה האנרגיה הקינטית של הפרוטון כשהוא חוצה את הקו של [[30,000 V]]?","skill":"energy","notebook":false,"options":[{"t":"[[60 keV]]","ok":true},{"t":"[[30 keV]]","fb":"האנרגיה היא e כפול הפרש הפוטנציאל: [[90,000 − 30,000]]."},{"t":"[[90 keV]]","fb":"עד הקו של [[30,000 V]], לא עד אינסוף."}]}]}]};
 const VIDEOS = {"equipotential-e01":{"duration":37.57,"segs":{"intro":[0,8.2],"q:read":[8,11.83],"a:read":[11.63,14.83],"q:work":[14.63,21.83],"a:work":[21.63,28.47],"outro":[28.27,37.57]}},"equipotential-e02":{"duration":41.4,"segs":{"intro":[0,7.67],"q:dir":[7.47,11.77],"a:dir":[11.57,20.27],"q:strong":[20.07,24.9],"a:strong":[24.7,32.2],"outro":[32,41.4]}},"equipotential-e03":{"duration":28.8,"segs":{"intro":[0,5.37],"q:dir":[5.17,8.47],"a:dir":[8.27,16.77],"outro":[16.57,28.8]}},"equipotential-e04":{"duration":37.4,"segs":{"intro":[0,8.4],"q:dv":[8.2,12.47],"a:dv":[12.27,15.6],"q:E":[15.4,19.23],"a:E":[19.03,26.93],"outro":[26.73,37.4]}},"equipotential-e05":{"duration":45.2,"segs":{"intro":[0,5.37],"q:W":[5.17,9.13],"a:W":[8.93,19.4],"q:path":[19.2,27.37],"a:path":[27.17,36.33],"outro":[36.13,45.2]}},"equipotential-e06":{"duration":48.07,"segs":{"intro":[0,7.6],"q:r":[7.4,13.5],"a:r":[13.3,23],"q:gaps":[22.8,30.43],"a:gaps":[30.23,38.73],"outro":[38.53,48.07]}},"equipotential-e07":{"duration":45.67,"segs":{"intro":[0,8.3],"q:V":[8.1,11.8],"a:V":[11.6,22.17],"q:E":[21.97,25.87],"a:E":[25.67,35.07],"outro":[34.87,45.67]}},"equipotential-e08":{"duration":47.63,"segs":{"intro":[0,9.8],"q:K":[9.6,13.77],"a:K":[13.57,23.7],"q:v":[23.5,27.5],"a:v":[27.3,39.87],"outro":[39.67,47.63]}},"equipotential-e09":{"duration":45.37,"segs":{"intro":[0,7.3],"q:E":[7.1,10.9],"a:E":[10.7,26.53],"q:P":[26.33,30.7],"a:P":[30.5,36.63],"outro":[36.43,45.37]}},"equipotential-e10":{"duration":31.57,"segs":{"intro":[0,5.67],"q:K":[5.47,11.83],"a:K":[11.63,21.33],"outro":[21.13,31.57]}},"equipotential-w1":{"duration":73.3,"segs":{"intro":[0,7.87],"q:map":[7.67,41.4],"a:map":[41.2,64.93],"outro":[64.73,73.3]}},"equipotential-w2":{"duration":68,"segs":{"intro":[0,11.67],"q:calc":[11.47,36.23],"a:calc":[36.03,58],"outro":[57.8,68]}},"equipotential-w3":{"duration":79.3,"segs":{"intro":[0,9.23],"q:bagrut":[9.03,38.17],"a:bagrut":[37.97,70.33],"outro":[70.13,79.3]}},"equipotential-c1":{"duration":64.1,"segs":{"intro":[0,12.53],"q:K":[12.33,21.77],"a:K":[21.57,33.73],"q:v":[33.53,39.93],"a:v":[39.73,54.7],"outro":[54.5,64.1]}},"equipotential-c2":{"duration":58.47,"segs":{"intro":[0,11.6],"q:Q":[11.4,14.93],"a:Q":[14.73,29.27],"q:K":[29.07,35.77],"a:K":[35.57,46.97],"outro":[46.77,58.47]}},"equipotential-entry":{"duration":43.3,"segs":{"intro":[0,6.4],"q:1":[6.2,13.03],"a:1":[12.83,20.27],"q:2":[20.07,26.7],"a:2":[26.5,32.8],"q:3":[32.6,36.77],"a:3":[36.57,42.3]}},"equipotential-teach-1":{"duration":57.67,"segs":{"intro":[0,44],"q":[43.8,50.1],"a":[49.9,56.67]}},"equipotential-teach-2":{"duration":57.67,"segs":{"intro":[0,42.5],"q":[42.3,49.13],"a":[48.93,56.67]}},"equipotential-teach-3":{"duration":47.43,"segs":{"intro":[0,30.33],"q":[30.13,38.9],"a":[38.7,46.43]}},"equipotential-teach-4":{"duration":52.47,"segs":{"intro":[0,38.7],"q":[38.5,43.03],"a":[42.83,51.47]}},"equipotential-level-3":{"duration":53.27,"segs":{"intro":[0,32.53],"q":[32.33,43.6],"a":[43.4,52.27]}},"equipotential-cut-read":{"duration":14.87,"segs":{"q":[1.3,9.9],"a":[9.7,13.87]}},"equipotential-cut-work0":{"duration":13.17,"segs":{"q":[1.3,8.13],"a":[7.93,12.17]}},"equipotential-cut-dir":{"duration":13.4,"segs":{"q":[1.3,5.63],"a":[5.43,12.4]}},"equipotential-demo-1":{"duration":21.8,"segs":{"all":[0,21.8]}},"equipotential-demo-2":{"duration":30.6,"segs":{"all":[0,30.6]}},"equipotential-demo-3":{"duration":32.23,"segs":{"all":[0,32.23]}},"equipotential-dictation":{"duration":64.03,"segs":{"l:0":[1.3,8.5],"l:1":[8.3,15.83],"l:2":[15.63,24],"l:3":[23.8,34.73],"l:4":[34.53,44.83],"l:5":[44.63,57.9],"l:end":[57.7,63.03]}},"equipotential-reel":{"duration":36.57,"segs":{"all":[0,36.57]}},"equipotential-skill-field":{"duration":21.67,"segs":{"all":[0,21.67]}},"equipotential-skill-work":{"duration":15.23,"segs":{"all":[0,15.23]}},"equipotential-skill-potential":{"duration":18.43,"segs":{"all":[0,18.43]}},"equipotential-skill-units":{"duration":16.13,"segs":{"all":[0,16.13]}},"equipotential-skill-map":{"duration":16.63,"segs":{"all":[0,16.63]}},"equipotential-skill-energy":{"duration":15.1,"segs":{"all":[0,15.1]}}};
 const {unit: UNIT, exercises: EXERCISES, entry: ENTRY, cuts: CUTS, skills: SKILLS, teach: TEACH = [], levelIntros: LEVEL_INTROS = {}} = DATA;
 // A class pilot (units/<id>/pilot.json): student codes, the teacher's Google Form. Off in teacher view.
@@ -2110,11 +2251,11 @@ function play(vid, seg, toSeg = seg) {
 	if (from == null || to == null) return Promise.resolve();
 	lastClip = {vid, from, to};
 	// What the student can watch again from the answers: the question, and the last explanation.
-	if (String(toSeg).startsWith('q')) lastQ = lastClip;
+	if (String(toSeg).startsWith('q')) { lastQ = lastClip; askedAt = Date.now(); }
 	else if (!/-dictation$/.test(vid)) lastX = lastClip;
 	return playRange(lastClip);
 }
-let lastQ = null, lastX = null;
+let lastQ = null, lastX = null, askedAt = 0;
 function replayClip(clip) {
 	if (!clip) return;
 	M.replays++;
@@ -2129,6 +2270,18 @@ function showPaused(paused) {
 	pauseBtn.setAttribute('aria-label', paused ? 'המשך' : 'עצירה');
 	pauseBtn.title = paused ? 'המשך' : 'עצירה';
 }
+let skipAt = 0;
+function skipNote() {
+	M.skips = (M.skips ?? 0) + 1;
+	if (Date.now() - skipAt > 6000) { skipAt = Date.now(); toast('צופים פעם אחת עד הסוף, ואז אפשר לחזור ולדלג 🙂'); }
+}
+// A video plays only while the lesson is in view: leaving the page pauses it, coming back goes on.
+let pausedHidden = false;
+document.addEventListener('visibilitychange', () => {
+	if (!active || video.webkitDisplayingFullscreen) return;
+	if (document.hidden && !video.paused) { video.pause(); pausedHidden = true; showPaused(true); }
+	else if (!document.hidden && pausedHidden) { pausedHidden = false; video.play().then(() => { showPaused(false); active?.tick(); }).catch(() => { startBtn.hidden = false; }); }
+});
 const blobs = new Map();
 function mediaUrl(vid) {
 	if (!blobs.has(vid)) {
@@ -2163,10 +2316,15 @@ function playRange(clip) {
 			wake();
 			resolve();
 		};
+		// Watched, not skipped: what was seen grows only with ordinary playing. A jump past it (the
+		// phone's own player in full screen, a scrub) goes back gently to the last moment seen.
 		const check = () => {
-			if (active && video.currentTime <= active.stopAt) active.seen = Math.max(active.seen, video.currentTime);
+			if (!active) return;
+			const t = video.currentTime;
+			if (t > active.seen + 2) { video.currentTime = active.seen; skipNote(); showTime(); return; }
+			if (t <= active.stopAt) active.seen = Math.max(active.seen, t);
 			showTime();
-			if (video.currentTime >= stopAt || video.ended) done();
+			if (t >= stopAt || (video.ended && active.seen >= stopAt - 2)) done();
 		};
 		const tick = () => { check(); if (token === playToken && !video.paused) raf = requestAnimationFrame(tick); };
 		// No skipping ahead: the student can go back anywhere, and forward only over what was seen.
@@ -2174,6 +2332,7 @@ function playRange(clip) {
 		showPaused(false);
 		wake();
 		video.addEventListener('timeupdate', check);
+		video.onseeking = () => { if (active && token === playToken && video.currentTime > active.seen + 2) { video.currentTime = active.seen; skipNote(); } };
 		const go = () => {
 			if (token !== playToken) return;
 			video.currentTime = from;
@@ -2296,10 +2455,30 @@ function choose(options, {q = '', given = '', prompt = '', note = '', out = -1, 
 		const why = el('p', {className: 'why', hidden: true});
 		const dk = el('button', {type: 'button', className: 'dont-know', textContent: 'אני לא יודע/ת'});
 		const shown = Date.now();
+		// Think time: from the moment the question was asked in the video (UNIT.answerWait seconds;
+		// a second try waits less). "I don't know" stays open: it brings a hint, not the answer.
+		const full = second ? UNIT.answerWaitSecond ?? Math.min(10, UNIT.answerWait ?? 0) : UNIT.answerWait ?? 0;
+		const since = askedAt && Date.now() - askedAt < 180000 ? (Date.now() - askedAt) / 1000 : 0;
+		let wait = window.__fast || TEACHER ? 0 : Math.max(0, Math.ceil(full - since));
+		const openAt = shown + wait * 1000;
+		let think = null;
+		if (wait > 0) {
+			list.classList.add('waiting');
+			const fill = el('div', {className: 'fill'}), label = el('span');
+			think = el('div', {className: 'thinkbar', role: 'status'}, [label, el('div', {className: 'track'}, fill)]);
+			const show = () => { label.textContent = wait > 0 ? `⏳ קוראים וחושבים. אפשר לענות בעוד ${wait} שניות` : '✓ אפשר לענות'; fill.style.width = `${Math.round(100 * (1 - wait / full))}%`; };
+			show();
+			const timer = setInterval(() => {
+				wait--;
+				show();
+				if (wait <= 0 || closed) { clearInterval(timer); list.classList.remove('waiting'); setTimeout(() => think.remove(), 1200); }
+			}, 1000);
+			M.waits = (M.waits ?? 0) + 1;
+		}
 		const finish = (r) => {
 			for (const b of list.children) b.disabled = true;
 			dk.hidden = true;
-			const fastWrong = !r.ok && !r.dontKnow && Date.now() - shown < 1500;
+			const fastWrong = !r.ok && !r.dontKnow && Date.now() - openAt < 1500;
 			guessRun = fastWrong ? guessRun + 1 : r.ok ? guessRun : 0;
 			resolve(r);
 		};
@@ -2307,7 +2486,9 @@ function choose(options, {q = '', given = '', prompt = '', note = '', out = -1, 
 			const b = el('button', {type: 'button', className: `option${i === out ? ' out' : ''}`}, [el('span', {className: 'key', textContent: 'אבגד'[i]}), el('span', {}, rich(o.t))]);
 			if (i === out) b.disabled = true;
 			b.addEventListener('click', () => {
+				if (list.classList.contains('waiting')) return; // still thinking: keyboard or script presses wait too
 				track(o);
+				answerEvent(o, second, Math.max(0, Date.now() - openAt), !o.ok && Date.now() - openAt < 1500);
 				scoreAnswer(o, b, options, second);
 				if (o.ok) { b.classList.add('right'); finish({ok: true, picked: plain(o.t), index: i}); return; }
 				b.classList.add('wrong');
@@ -2318,14 +2499,14 @@ function choose(options, {q = '', given = '', prompt = '', note = '', out = -1, 
 			});
 			list.append(b);
 		});
-		dk.addEventListener('click', () => { track(null); GAME.combo = 0; hud(); finish({ok: false, dontKnow: true}); });
+		dk.addEventListener('click', () => { track(null); FEED.emit('help', {}); GAME.combo = 0; hud(); finish({ok: false, dontKnow: true}); });
 		if (guessRun >= 2 && !window.__fast) {
 			guessRun = 0;
 			list.classList.add('locked');
 			toast('רגע! קוראים את השאלה עד הסוף, ורק אז בוחרים 🙂');
 			setTimeout(() => list.classList.remove('locked'), 4000);
 		}
-		answer.replaceChildren(...[qcard(q, given), prompt ? el('p', {className: 'prompt', textContent: prompt}) : null, note ? el('p', {className: 'note'}, rich(note)) : null, list, why, dk, qtools()].filter(Boolean));
+		answer.replaceChildren(...[qcard(q, given), prompt ? el('p', {className: 'prompt', textContent: prompt}) : null, note ? el('p', {className: 'note'}, rich(note)) : null, think, list, why, dk, qtools()].filter(Boolean));
 	});
 }
 
@@ -2365,6 +2546,7 @@ function learn(skill, ok, n = 3) {
 	const p = know(skill), g = 1 / Math.max(2, n), s = BKT.slip;
 	const post = ok ? (p * (1 - s)) / (p * (1 - s) + (1 - p) * g) : (p * s) / (p * s + (1 - p) * (1 - g));
 	state.know[skill] = post + (1 - post) * BKT.learn;
+	if (pendingAns) Object.assign(pendingAns, {skill, p: Math.round(state.know[skill] * 100) / 100});
 }
 
 // ---------------------------------------------------------------------------
@@ -2475,7 +2657,9 @@ const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 // An answer: pluses (10, or 15 in a streak of 3+), the streak, and the badge count.
 function scoreAnswer(o, button, options, second = false) {
 	if (!o || !o.ok) {
-		GAME.combo = 0;
+		// A shield card keeps the streak through one mistake.
+		if (GAME.shield && GAME.combo > 0) { GAME.shield = false; setTimeout(() => toast('🛡️ המגן שמר על הרצף שלכם!'), 600); }
+		else GAME.combo = 0;
 		hud();
 		tone(SOUND.almost);
 		buzz(30);
@@ -2498,6 +2682,7 @@ function scoreAnswer(o, button, options, second = false) {
 		GAME.beaten[m] = (GAME.beaten[m] ?? 0) + 1;
 		if (badges[m] && GAME.beaten[m] === 3 && !GAME.badges.includes(m)) {
 			GAME.badges.push(m);
+			FEED.emit('badge', {mis: m});
 			setTimeout(() => { tone(SOUND.badge); toast(`🏅 תג חדש: ${badges[m]}`); }, 900);
 		}
 	}
@@ -2546,6 +2731,32 @@ const starsEarned = () => {
 // reload continues where the student was. At the end it goes, with the survey, to the teacher's
 // Google Form (a page here cannot send data anywhere itself; a link can).
 // ---------------------------------------------------------------------------
+// The class feed: every action of the student is one event (docs/app/FOR-ROI.md). It stays on this
+// device and reaches a class board in the same browser; on the site, app/js/feed-bridge.js fills in
+// send() and the events reach the teacher's screens. FEED.phase is the lesson stage (app/js/model.js
+// PHASES): 0 opening, 1 entry check, 2 teaching, 3 dictation, 4 practice, 5 notebook task, 6 end.
+const FEED = (() => {
+	const KEY = 'ahub:feed';
+	const ch = 'BroadcastChannel' in window ? new BroadcastChannel('ahub-class') : null;
+	return {
+		phase: 0,
+		emit(type, payload = {}) {
+			const e = {type, lesson: UNIT.id, num: UNIT.num ?? null, who: NICK || null, t: Date.now(), step: this.phase, ...payload};
+			try { const a = JSON.parse(localStorage.getItem(KEY) ?? '[]'); a.push(e); localStorage.setItem(KEY, JSON.stringify(a.slice(-300))); } catch {}
+			try { ch?.postMessage(e); } catch {}
+			this.send(e);
+		},
+		send() {},
+	};
+})();
+window.AHUB_FEED = FEED;
+// One answer = one event, sent right after the answer (a tick later, so learn() can add the skill
+// and its new knowledge estimate p): {first, right, ms, rapid, mis, skill, p}.
+let pendingAns = null;
+function answerEvent(o, second, ms, rapid) {
+	pendingAns = {first: !second && !!o.ok, right: !!o.ok, second, ms, rapid: rapid ? 1 : 0, ...(!o.ok && o.mis ? {mis: o.mis} : {})};
+	setTimeout(() => { if (!pendingAns) return; const a = pendingAns; pendingAns = null; FEED.emit(FEED.phase >= 4 ? 'practice' : 'concept', a); }, 0);
+}
 const M = {code: null, answers: 0, right: 0, dk: 0, mis: {}, left: 0, outMs: 0, replays: 0, pre: null, post: null, phases: [], sent: false, survey: null};
 function track(o) {
 	if (!PILOT) return;
@@ -2694,6 +2905,7 @@ function dataLine() {
 		`left=${M.left}`, `out=${Math.round(M.outMs / 1000)}s`, `replays=${M.replays}`, `mis=${mis}`,
 		`plus=${GAME.plus}`, `best=${GAME.best}`, `stars=${starsEarned()}`, `badges=${GAME.badges.join(',') || '-'}`,
 		`dev=${matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'}`, `w=${innerWidth}`, `note=${state.teacherNote ? 1 : 0}`, `ex=${ex}`,
+		`skips=${M.skips ?? 0}`, `quiz=${M.quiz ? `${M.quiz.photos}p/${M.quiz.sent ? 'sent' : 'kept'}/${M.quiz.min}m` : '-'}`,
 	].join(' | ');
 }
 const surveyLine = () => SURVEY.filter((s) => !s.text).map((s) => `${s.k}=${M.survey?.[s.k] ?? '-'}`).join(' | ');
@@ -2760,6 +2972,7 @@ async function showDemo(level) {
 }
 
 async function runEntry() {
+	FEED.phase = 1;
 	const vid = `${UNIT.id}-entry`;
 	let score = 0;
 	const missed = [];
@@ -2788,6 +3001,13 @@ async function runEntry() {
 		await next('לשאלה הבאה', 'הבנו? +5 על הלמידה', '');
 	}
 	state.entryScore = score;
+	FEED.emit('entry', {score: Math.round((score / ENTRY.length) * 100) / 100, level: score === ENTRY.length ? 2 : 1});
+	// The main task teaches each skill in its section: the entry only sets the starting track.
+	if (MS) {
+		state.level = score === ENTRY.length ? 2 : 1;
+		state.log.push(`בדיקת כניסה: ${score}/${ENTRY.length}, מתחילים במסלול "${MLV[state.level]}"`);
+		return;
+	}
 	if (TEACH.length) {
 		// A new topic: everyone learns it first. A missing basic gets its short video before that.
 		state.level = 1;
@@ -2821,6 +3041,7 @@ async function runEntry() {
 async function runDictation() {
 	const vid = `${UNIT.id}-dictation`;
 	if (!VIDEOS[vid] && !window.__fast) return;
+	FEED.phase = 3;
 	const n = DATA.dictation.lines;
 	const dots = (k) => Array.from({length: n}, (_, i) => (i < k ? 'done' : i === k ? 'now' : ''));
 	showLesson('כותבים במחברת');
@@ -3034,9 +3255,9 @@ function startClock() {
 	clearInterval(clockTimer);
 	let warned = false;
 	clockTimer = setInterval(() => {
-		if (window.__fast || TEACHER || closed) return;
+		if (window.__fast || TEACHER || closed || inQuiz) return;
 		const min = (Date.now() - state.started) / 60000;
-		if (!warned && min >= HARD_MIN() - 5) { warned = true; toast('⏱️ עוד 5 דקות והלומדה נסגרת'); }
+		if (!warned && min >= HARD_MIN() - 5) { warned = true; toast(MS ? '⏱️ עוד 5 דקות: מסיימים לכתוב ומגישים' : QUIZ && !passed('quiz') ? '⏱️ עוד 5 דקות ועוברים למבדק' : '⏱️ עוד 5 דקות והלומדה נסגרת'); }
 		if (min >= HARD_MIN()) endNow();
 	}, 5000);
 }
@@ -3051,14 +3272,113 @@ function endNow() {
 	stopAuto();
 	document.getElementById('celebrate').hidden = true;
 	state.timeUp = true;
-	state.log.push(`עברו ${HARD_MIN()} דקות: הלומדה נסגרה.`);
+	state.log.push(`עברו ${HARD_MIN()} דקות: ${QUIZ && !passed('quiz') ? 'עוברים למבדק.' : 'הלומדה נסגרה.'}`);
 	save();
+	// A main-task lesson: time to photograph and submit the page, then the achievement card.
+	if (MS) { finalBar = true; (inQuiz ? Promise.resolve() : runSubmit()).then(achievement); return; }
+	// A lesson with an end quiz goes to the quiz, which has its own time (UNIT.quiz.minutes).
+	if (QUIZ && !passed('quiz')) { finalBar = true; runQuiz().then(() => { mark('quiz'); summary(RESULTS); }); return; }
 	summary(RESULTS);
 }
+
+// ---------------------------------------------------------------------------
+// The end quiz (UNIT.quiz, from the unit's QUIZ): a short test after the practice. The questions
+// are on screen; the student answers on paper, photographs the page and sends it to the teacher.
+// Its own clock (minutes); when time is up the questions close and only the photo remains.
+// ---------------------------------------------------------------------------
+const QUIZ = DATA.quiz ?? null;
+let inQuiz = false;
+function runQuiz() {
+	inQuiz = true;
+	finalBar = true;
+	stopAuto();
+	playToken++;
+	video.pause();
+	if (video.webkitDisplayingFullscreen) try { video.webkitExitFullscreen(); } catch {}
+	document.body.classList.remove('theater');
+	progress('מבדק');
+	// A start in the future (a changed clock) counts as now: the timer never shows more than the quiz length.
+	if (!(M.quizStart <= Date.now())) M.quizStart = Date.now();
+	const t0 = M.quizStart;
+	save();
+	const total = QUIZ.minutes * 60;
+	return new Promise((resolve) => {
+		const left = el('span'), timer = el('div', {className: 'timer', role: 'timer'}, [el('span', {textContent: `📝 ${QUIZ.title}`}), left]);
+		const list = el('ol');
+		for (const q of QUIZ.questions) {
+			const li = el('li', {}, [el('p', {}, [rich(q.q), q.points ? el('span', {className: 'qpts', textContent: ` (${q.points} נק׳)`}) : null].filter(Boolean))]);
+			if (q.fig) { const f = el('div', {className: 'qfig'}); f.innerHTML = geoSvg(q.fig, q.over ?? {}, {ariaLabel: 'שרטוט לשאלה'}); li.append(f); }
+			for (const part of q.parts ?? []) li.append(el('p', {}, rich(part)));
+			if (q.options) li.append(el('ul', {className: 'qopts'}, q.options.map((o, i) => el('li', {}, [el('b', {textContent: `${'אבגדה'[i]}. `}), rich(o)]))));
+			if (q.diagrams) {
+				const grid = el('div', {className: 'diagrams'});
+				for (const d of q.diagrams) { const f = el('div', {className: 'qfig'}); f.innerHTML = `<b>${d.label}</b>` + geoSvg(d.fig, {}, {ariaLabel: `תרשים ${d.label}`}); grid.append(f); }
+				li.append(grid);
+			}
+			list.append(li);
+		}
+		const how = el('p', {className: 'lead', textContent: QUIZ.intro});
+		const shots = el('div', {className: 'photos'});
+		const files = [];
+		const input = el('input', {type: 'file', accept: 'image/*', multiple: true, id: 'quiz-photo'});
+		input.setAttribute('capture', 'environment');
+		const upLabel = el('label', {className: 'upload-btn'}, [input, '📷 צילום הדף']);
+		const send = el('button', {type: 'button', className: 'btn', textContent: '📤 שליחה למורה', hidden: true});
+		const doneBtn = el('button', {type: 'button', className: 'btn ghost', textContent: 'סיימתי', hidden: true});
+		const sentNote = el('p', {className: 'uploaded', hidden: true});
+		const box = el('div', {className: 'upload'}, [upLabel, shots, send, sentNote, doneBtn]);
+		input.addEventListener('change', () => {
+			for (const f of input.files ?? []) { files.push(f); shots.append(el('img', {src: URL.createObjectURL(f), alt: `עמוד ${files.length}`})); }
+			input.value = '';
+			send.hidden = !files.length;
+			doneBtn.hidden = !files.length;
+			M.quiz = {photos: files.length, sent: M.quiz?.sent ?? false, min: Math.round((Date.now() - t0) / 60000)};
+			bar('צלמתם? שלחו למורה');
+		});
+		// Sending: the phone's share sheet (WhatsApp, mail…) with the photos; otherwise a download.
+		send.addEventListener('click', async () => {
+			const named = files.map((f, i) => new File([f], `מבדק-${UNIT.id}-${M.code ?? 'תלמיד'}-${i + 1}.jpg`, {type: f.type || 'image/jpeg'}));
+			const text = `${QUIZ.title} · ${UNIT.title}${M.code ? ` · קוד ${M.code}` : ''}`;
+			try {
+				if (navigator.canShare?.({files: named})) await navigator.share({files: named, title: text, text});
+				else for (const f of named) { const a = el('a', {href: URL.createObjectURL(f), download: f.name}); document.body.append(a); a.click(); a.remove(); }
+				M.quiz = {...M.quiz, sent: true};
+				sentNote.textContent = 'נשלח ✓';
+				sentNote.hidden = false;
+				save();
+			} catch { toast('השליחה בוטלה. אפשר לנסות שוב'); }
+		});
+		const finish = () => { clearInterval(tick); inQuiz = false; M.quiz = {...(M.quiz ?? {photos: 0, sent: false}), min: Math.round((Date.now() - t0) / 60000)}; save(); resolve(); };
+		doneBtn.addEventListener('click', () => { if (!M.quiz?.sent && !confirm('עוד לא שלחתם את הצילום למורה. לסיים בכל זאת?')) return; finish(); });
+		stage.replaceChildren(el('section', {className: 'card quiz'}, [timer, how, list, el('h2', {textContent: 'בסוף: מצלמים ושולחים'}), box]));
+		window.scrollTo(0, 0);
+		bar('עונים על הדף, ובסוף מצלמים');
+		let warned = false;
+		const tick = setInterval(() => {
+			const rest = Math.max(0, total - Math.round((Date.now() - t0) / 1000));
+			left.textContent = clock(rest);
+			timer.classList.toggle('low', rest <= 120);
+			if (!warned && rest <= 120 && rest > 0) { warned = true; toast('⏱️ עוד 2 דקות. סיימו וצלמו את הדף'); }
+			if (rest <= 0 && !list.hidden) {
+				list.hidden = true;
+				how.textContent = 'הזמן של המבדק נגמר. צלמו עכשיו את הדף ושלחו למורה.';
+				state.log.push(`המבדק: ${QUIZ.minutes} דקות נגמרו.`);
+				// Time for the photo, then the lesson ends by itself.
+				setTimeout(() => { if (inQuiz) finish(); }, 4 * 60000);
+			}
+		}, 500);
+		left.textContent = clock(total);
+		if (window.__fast) setTimeout(finish, 0);
+	});
+}
+
+const MS = null, MLV = {}, NICK_KEY = ''; let NICK = '';
 
 async function runUnit({from = null, resume = null} = {}) {
 	closed = false;
 	finalBar = false;
+	inQuiz = false;
+	if (!resume) delete M.quizStart;
 	// Starting over without a pilot code: every part comes again (the notebook task too).
 	if (!resume && !PILOT) M.phases = [];
 	Object.assign(state, fresh());
@@ -3079,12 +3399,16 @@ async function runUnit({from = null, resume = null} = {}) {
 		results.push(await runExercise(ex, 1));
 		return summary(results);
 	}
+	FEED.phase = 0;
+	FEED.emit('start', {});
+	// A main-task lesson (DATA.mission): its own flow, from the entry check to the achievement card.
+	if (MS) { await runMission(); return; }
 	if (!passed('entry')) { await runEntry(); mark('entry'); }
 	if (PILOT && PREPOST && !passed('pre')) {
 		M.pre = await assess(PREPOST.pre, 'לפני השיעור', 'שלוש שאלות על מה שנלמד היום. עוד לא למדנו את זה, אז פשוט תנחשו!');
 		mark('pre');
 	}
-	if (TEACH.length && !passed('teach')) { await runTeach(); mark('teach'); }
+	if (TEACH.length && !passed('teach')) { FEED.phase = 2; await runTeach(); mark('teach'); }
 	if (DATA.dictation && !passed('dictation')) { await runDictation(); mark('dictation'); }
 	let stopping = false;
 	while (results.length < UNIT.maxExercises * 2) {
@@ -3104,6 +3428,7 @@ async function runUnit({from = null, resume = null} = {}) {
 		const ex = writeNow ? writeEx : stopping ? null : pickExercise(state.level) ?? writeEx;
 		if (!ex) break;
 		if (ex.write) { M.phases.push('write'); M.writeLevel = state.level; }
+		FEED.phase = ex.write ? 5 : 4;
 		state.done.add(ex.id);
 		const r = await runExercise(ex, results.length + 1);
 		if (ex.write) r.write = true;
@@ -3140,6 +3465,11 @@ async function runUnit({from = null, resume = null} = {}) {
 			await showDemo(m.now);
 		} else state.log.push(`"${ex.title}": ${{clean: 'נפתר בלי טעות', good: 'נפתר היטב', hard: 'היה קשה'}[m.o]}. נשארים ברמה ${name(m.now)}.`);
 	}
+	if (QUIZ && !passed('quiz')) {
+		await next('למבדק', `סיימתם לתרגל! עכשיו מבדק קצר: ${QUIZ.minutes} דקות`);
+		await runQuiz();
+		mark('quiz');
+	}
 	if (PILOT && PREPOST && !passed('post')) {
 		M.post = await assess(PREPOST.post, 'שאלות סיום', 'לפני שמסיימים: שלוש שאלות אחרונות, בלי סרטון.');
 		mark('post');
@@ -3154,7 +3484,8 @@ function summary(results) {
 	clearInterval(clockTimer);
 	stage.replaceChildren();
 	progress('סיום');
-	bar(state.timeUp ? 'הזמן נגמר. עבודה יפה!' : 'סיימתם את היחידה!', 'good');
+	const quizEnd = QUIZ && passed('quiz') ? (M.quiz?.sent ? 'סיימתם! המבדק נשלח למורה' : 'סיימתם! עכשיו שלחו את צילום המבדק למורה') : null;
+	bar(quizEnd ?? (state.timeUp ? 'הזמן נגמר. עבודה יפה!' : 'סיימתם את היחידה!'), 'good');
 	const top = Math.max(0, ...results.filter((r) => r.good).map((r) => r.level));
 	const table = el('table', {className: 'steps-table'});
 	table.append(el('thead', {}, el('tr', {}, ['תרגיל', 'רמה', 'שאלות נכונות', '"לא יודע"', 'שאלה קלה', 'תוצאה'].map((t) => el('th', {textContent: t})))));
@@ -3169,6 +3500,8 @@ function summary(results) {
 	const lib = el('a', {className: 'btn ghost', href: LIBRARY_URL, textContent: 'לדף הבית'});
 	// The end of the session: what was learned, stars, pluses, badges, and a clear stop.
 	const stars = starsEarned();
+	FEED.phase = 6;
+	FEED.emit('achievement', {plus: GAME.plus, stars, rank: top, badges: GAME.badges.length});
 	const starRow = el('div', {className: 'stars pop', role: 'img', 'aria-label': `${stars} כוכבים מתוך 3`});
 	// Skill by skill: what is strong now and what to strengthen (from the knowledge estimate).
 	const seenSkills = Object.keys(state.know ?? {}).filter((k) => SKILLS[k]);
@@ -3182,7 +3515,7 @@ function summary(results) {
 	const badges = (UNIT.badges ? GAME.badges : []).map((m) => el('span', {className: 'badge-chip', textContent: UNIT.badges[m]}));
 	stage.replaceChildren(el('section', {className: 'card'}, [
 		el('div', {className: 'eyebrow', textContent: `${UNIT.num ? `לומדה ${UNIT.num} · ` : ''}${UNIT.title} · כיתה ${UNIT.grade}`}),
-		el('h1', {textContent: state.timeUp ? 'הזמן נגמר. עבודה יפה!' : 'סיימתם להיום!'}),
+		el('h1', {textContent: quizEnd ?? (state.timeUp ? 'הזמן נגמר. עבודה יפה!' : 'סיימתם להיום!')}),
 		starRow,
 		el('div', {className: 'stats'}, [
 			el('div', {className: 'stat'}, [plusNum, el('span', {textContent: 'פלוסים'})]),
@@ -3220,18 +3553,27 @@ function welcome() {
 	fig.innerHTML = UNIT.welcomeFig ? geoSvg(UNIT.welcomeFig, {}, {ariaLabel: UNIT.title}) : geoSvg({pts: {C: [0, 0], A: [0, 6], B: [8, 0]}, polys: [['C', 'A', 'B']], segs: [{a: 'C', b: 'A', label: '6'}, {a: 'C', b: 'B', label: '8'}, {a: 'A', b: 'B', label: '?'}], right: [['C', 'A', 'B']]}, {}, {ariaLabel: 'משולש ישר-זווית'});
 	stage.replaceChildren(el('section', {className: 'card'}, [
 		el('div', {className: 'eyebrow', textContent: `${UNIT.num ? `לומדה ${UNIT.num} · ` : ''}כיתה ${UNIT.grade} · ${UNIT.title}`}),
-		el('h1', {textContent: `${UNIT.title}: לומדים עם סרטון`}),
+		el('h1', {textContent: MS ? `${UNIT.title}: משימה` : `${UNIT.title}: לומדים עם סרטון`}),
 		el('div', {className: 'task-grid'}, [
 			el('div', {style: 'display:grid;gap:14px;min-width:0'}, [
 				el('h2', {textContent: 'איך זה עובד?'}),
-				el('ol', {className: 'how'}, [
+				MS ? el('ol', {className: 'how'}, [
+					el('li', {textContent: 'היום יש משימה אחת גדולה, ואתם כותבים אותה על דף, סעיף אחרי סעיף.'}),
+					el('li', {textContent: 'בכל סעיף: סרטון קצר, דוגמה עם מיה, כותבים בדף, ושאלה קצרה.'}),
+					el('li', {textContent: 'אחרי כל סעיף בוחרים קלף: פלוסים, בונוסים ופלוסונים לאוסף.'}),
+					el('li', {textContent: 'הסעיפים מתאימים את עצמם אליכם: מי שמצליח עולה למסלול מתקדם.'}),
+					el('li', {textContent: 'בסוף מצלמים את הדף ומגישים, ומקבלים כרטיס הישג עם קוד ללוח הכיתה.'}),
+				]) : el('ol', {className: 'how'}, [
 					el('li', {textContent: TEACH.length ? 'מתחילים בשיעור קצר בסרטון, ואז מתרגלים.' : 'הסרטון מציג תרגיל ושואל שאלה.'}),
 					el('li', {textContent: 'בוחרים תשובה. לא יודעים? לוחצים "אני לא יודע/ת" והסרטון יסביר.'}),
 					// Only lessons with notebook steps mention the notebook.
 					EXERCISES.some((e) => e.steps.some((st) => st.notebook)) ? el('li', {textContent: 'כשכתוב "במחברת": פותרים, מצלמים ומעלים.'}) : null,
+					UNIT.answerWait ? el('li', {textContent: 'בכל שאלה יש קצת זמן לקרוא ולחשוב לפני שעונים.'}) : null,
+					QUIZ ? el('li', {textContent: `בסוף: מבדק של ${QUIZ.minutes} דקות. כותבים על דף, מצלמים ושולחים למורה.`}) : null,
 					el('li', {textContent: 'הכפתור הגדול למטה תמיד מוביל הלאה.'}),
 				]),
-				el('p', {className: 'lead', textContent: EXERCISES.some((e) => e.steps.some((st) => st.notebook)) ? 'הכינו מחברת, עט ומחשבון. הפעילו את הקול.' : 'הפעילו את הקול, רצוי עם אוזניות.'}),
+				MS ? el('label', {className: 'mx-nick-row'}, [el('span', {textContent: 'השם או הכינוי שלך, לכרטיס ההישג (נשאר רק במכשיר):'}), (() => { const i = el('input', {className: 'code-input mx-nick', value: NICK, maxLength: 18, placeholder: 'למשל: מיה כ.', 'aria-label': 'שם או כינוי'}); i.addEventListener('input', () => { NICK = i.value.trim(); try { localStorage.setItem(NICK_KEY, NICK); } catch {} }); return i; })()]) : null,
+				el('p', {className: 'lead', textContent: MS ? 'הכינו דף, עט, והפעילו את הקול (רצוי אוזניות).' : EXERCISES.some((e) => e.steps.some((st) => st.notebook)) ? 'הכינו מחברת, עט ומחשבון. הפעילו את הקול.' : 'הפעילו את הקול, רצוי עם אוזניות.'}),
 			]),
 			fig,
 		]),
@@ -3281,7 +3623,8 @@ function choice(text, items) {
 if (location.hash === '#teacher') {
 	const sel = document.getElementById('jump');
 	sel.append(el('option', {value: '', textContent: 'לפי המסלול'}), ...EXERCISES.map((e, i) => el('option', {value: e.id, textContent: `${i + 1}. ${e.title} (${UNIT.levels[e.level]})`})));
-	sel.addEventListener('change', () => { if (sel.value) { abResolve = null; runUnit({from: sel.value}); } });
+	if (QUIZ) sel.append(el('option', {value: 'quiz', textContent: `📝 ${QUIZ.title}`}));
+	sel.addEventListener('change', () => { if (sel.value === 'quiz') { abResolve = null; runQuiz().then(() => summary(RESULTS)); } else if (sel.value) { abResolve = null; runUnit({from: sel.value}); } });
 	document.getElementById('teacher').classList.add('on');
 }
 
@@ -3308,4 +3651,4 @@ async function surveyOnly() {
 	}
 }
 </script>
-</body></html>
+<script type="module" src="../../app/js/feed-bridge.js?v=1312-0018"></script></body></html>

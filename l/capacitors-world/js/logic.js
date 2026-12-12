@@ -1,7 +1,7 @@
 // The lesson rules, without any drawing: knowledge per skill (BKT), the track (level), points,
 // the cards, and the events for the teacher. Same numbers as units/player.html and
 // units/mission/mission.js, so a world lesson behaves exactly like every A⁺-Hub lesson.
-import {PLUSONS, achCode, loadColl, saveColl} from './plusons.js?v=1212-2357';
+import {PLUSONS, achCode, loadColl, saveColl} from './plusons.js?v=1312-0018';
 
 export const BKT = {start: 0.35, learn: 0.15, slip: 0.1};
 export function makeState(lessonId) {
@@ -91,3 +91,5 @@ export const FEED = (() => {
 		nick(n) { who = n; try { localStorage.setItem('ahub:nick', n); } catch {} },
 	};
 })();
+// On the site, app/js/feed-bridge.js fills in send() and the events reach the teacher's screens.
+window.AHUB_FEED = FEED;

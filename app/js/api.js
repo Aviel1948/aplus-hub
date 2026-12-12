@@ -142,7 +142,7 @@ async function classStudents(classId) {
 		c.from('class_student_summary').select('*').eq('class_id', classId),
 		c.from('lesson_runs').select('*').eq('class_id', classId),
 		c.from('skill_mastery').select('student_id,skill,p'),
-		c.from('misconception_hits').select('student_id,mis,hits,beaten'),
+		c.from('misconception_hits').select('student_id,lesson_id,mis,hits,beaten'),
 	]);
 	return (st ?? []).map((s) => {
 		const my = (runs ?? []).filter((r) => r.student_id === s.student_id);
@@ -151,7 +151,7 @@ async function classStudents(classId) {
 		const entries = my.filter((r) => r.entry_score != null).sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
 		return {id: s.student_id, classId, name: s.display_name, avatar: s.avatar, plus: s.plus_total, runs: byLesson,
 			skills: Object.fromEntries((mastery ?? []).filter((m) => m.student_id === s.student_id).map((m) => [m.skill, +m.p])),
-			mis: Object.fromEntries((mis ?? []).filter((m) => m.student_id === s.student_id).map((m) => [m.mis, {hits: m.hits, beaten: m.beaten}])),
+			mis: Object.fromEntries((mis ?? []).filter((m) => m.student_id === s.student_id).map((m) => [`${m.lesson_id}:${m.mis}`, {hits: m.hits, beaten: m.beaten}])), // M1 of one lesson is not M1 of another
 			lastSeen: Date.parse(s.last_seen_at) || 0, lastContact: Date.parse(s.last_contact) || null,
 			baseline: entries[0]?.entry_score ?? null, now: entries.at(-1)?.entry_score ?? null, weeks: [], collection: 0, badges: 0};
 	});
@@ -230,6 +230,24 @@ export async function classReport(classId) {
 	};
 }
 
+// Display names of skills and misconception tags: {skill: {id: name}, mis: {key: name}}. In the
+// database they come from public.skills / public.misconceptions (scripts/build-db-seed.mjs); a
+// misconception key there is "<lesson>:<tag>", since M1 of one lesson is not M1 of another.
+let NAMES = null;
+export async function names() {
+	if (NAMES) return NAMES;
+	if (DEMO) {
+		const {SKILLS, MIS} = await demo();
+		NAMES = {skill: Object.fromEntries(Object.values(SKILLS).flat()), mis: {...MIS}};
+	} else {
+		const c = await client();
+		const [{data: sk}, {data: mi}] = await Promise.all([c.from('skills').select('lesson_id,id,name'), c.from('misconceptions').select('lesson_id,id,name')]);
+		NAMES = {skill: Object.fromEntries((sk ?? []).map((x) => [x.id, x.name])), mis: Object.fromEntries((mi ?? []).map((x) => [`${x.lesson_id}:${x.id}`, x.name]))};
+	}
+	return NAMES;
+}
+export const misTag = (key) => String(key).split(':').pop();
+
 export async function logContact(studentId, kind = 'talk', note = '') {
 	if (DEMO) { const {DB} = await demo(); const s = DB.students.find((x) => x.id === studentId); if (s) s.lastContact = Date.now(); return; }
 	const c = await client(); const t = teacherSession();
@@ -245,6 +263,15 @@ export async function impact() {
 	const avgW = (f) => sum((k) => f(k) * k.students) / Math.max(1, sum((k) => k.students));
 	let weeks = [];
 	if (DEMO) { const {DB} = await demo(); weeks = Array.from({length: DB.weeks}, (_, w) => DB.students.filter((s) => s.weeks[w] > 0).length / DB.students.length); }
+	// "Very disappointed without it" (Sean Ellis): the share of "survey" pmf answers that are 0. Before
+	// enough answers come in, the pilot's number (2026-11-30, Newton class).
+	let pmf = 0.52, pmfN = 0;
+	if (!DEMO) {
+		const c = await client();
+		const {data} = await c.from('events').select('payload').eq('type', 'survey').eq('payload->>q', 'pmf').limit(5000);
+		pmfN = data?.length ?? 0;
+		if (pmfN >= 10) pmf = data.filter((e) => +e.payload.a === 0).length / pmfN;
+	}
 	return {
 		schools: 1, teachers: 1, classes: classes.length, students: all.length, lessons: LESSONS.length,
 		wau: all.filter((s) => Date.now() - (s.lastSeen ?? 0) < 7 * 864e5).length,
@@ -255,7 +282,7 @@ export async function impact() {
 		minutesPerStudent: avgW((k) => k.minutesPerStudent), savedHours: sum((k) => k.savedHours),
 		autoChecked: sum((k) => k.autoChecked), contactCoverage: avgW((k) => k.contactCoverage),
 		survey: avgW((k) => k.survey), outOfSchool: avgW((k) => k.outOfSchool),
-		pmf: 0.52, // pilot 2026-11-30: "very disappointed without it" (Sean Ellis), Newton class; gap G9: ask it in every lesson
+		pmf, pmfN,
 	};
 }
 
@@ -275,7 +302,7 @@ export async function startLive(classId, lessonId, onEvent) {
 			type: e.type, student: e.student_id, step: e.payload.step ?? 0, stepName: e.payload.stepName ?? e.type, right: e.payload.first ?? e.payload.right,
 			ms: e.payload.ms, mis: e.payload.mis, t: Date.parse(e.t)}))
 		.subscribe();
-	// gap G2: lessons must send "step" + "stepName" in every event (today only some do).
+	// Every event carries step + stepName (feed-bridge.js); the columns are the shared PHASES.
 	return {session, steps: null, students: await classStudents(classId), stop: async () => { await c.removeChannel(ch); await c.from('live_sessions').update({ended_at: new Date().toISOString()}).eq('id', session.id); }};
 }
 export async function intervene(sessionId, studentId, kind, body) {

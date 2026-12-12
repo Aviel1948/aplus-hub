@@ -3,10 +3,31 @@
 // force pair drawn to scale → one question aimed at a known misconception (M1–M4, docs/PHYSICS.md).
 // All motion is closed-form from the shared units/phys.mjs (copied here by scripts/build-world.mjs).
 import * as THREE from 'three';
-import {createWorld, buildProps, createSpace, PLACES, glowTexture, WATER_Y} from './world.js?v=1212-2357';
-import {makePerson, makeFPArms, Arrow3D, Label} from './actors.js?v=1212-2357';
-import {sfx} from './audio.js?v=1212-2357';
-import {pushOff, pushOffStop, fly as flyMotion, G} from './phys.js?v=1212-2357';
+import {createWorld, buildProps, createSpace, PLACES, glowTexture, WATER_Y} from './world.js?v=1312-0018';
+import {makePerson, makeFPArms, Arrow3D, Label} from './actors.js?v=1312-0018';
+import {sfx} from './audio.js?v=1312-0018';
+import {pushOff, pushOffStop, fly as flyMotion, G} from './phys.js?v=1312-0018';
+
+// The class feed: the same events as every A⁺-Hub lesson (docs/app/FOR-ROI.md). It stays on this
+// device and reaches a class board in the same browser; on the site, app/js/feed-bridge.js fills in
+// send() and the events reach the teacher's screens. phase: 0 opening, 2 the stations, 6 the end.
+const FEED = (() => {
+	const KEY = 'ahub:feed';
+	const ch = 'BroadcastChannel' in window ? new BroadcastChannel('ahub-class') : null;
+	let who = '';
+	try { who = localStorage.getItem('ahub:nick') ?? ''; } catch {}
+	return {
+		phase: 0,
+		emit(type, payload = {}) {
+			const e = {type, lesson: 'newton-3-world', num: 10, who: who || null, t: Date.now(), step: this.phase, ...payload};
+			try { const a = JSON.parse(localStorage.getItem(KEY) ?? '[]'); a.push(e); localStorage.setItem(KEY, JSON.stringify(a.slice(-300))); } catch {}
+			try { ch?.postMessage(e); } catch {}
+			this.send(e);
+		},
+		send() {},
+	};
+})();
+window.AHUB_FEED = FEED;
 
 const $ = (s) => document.querySelector(s);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -193,9 +214,12 @@ function ask(q, seed = 1) {
 	instr(q.predict ? 'בחרו מה לדעתכם יקרה' : 'בחרו תשובה');
 	sfx.pop();
 	requestAnimationFrame(() => requestAnimationFrame(panelShift));
-	let tries = 0, usedIdk = false;
+	let tries = 0, usedIdk = false, firstPick = null;
+	const shown = performance.now();
 	return new Promise((res) => {
 		const finish = (result) => {
+			// One event per question: first try right or not, the time to the first answer, the mistake tag.
+			if (!q.predict) FEED.emit('concept', {first: !!result.first, right: !!result.correct, ms: Math.round((firstPick?.ms ?? performance.now() - shown)), ...(firstPick && !firstPick.o.ok && firstPick.o.mis ? {mis: firstPick.o.mis} : {}), ...(q.skill ? {skill: q.skill} : {})});
 			go.classList.add('on'); go.focus?.();
 			instr('לחצו "המשך"');
 			go.onclick = () => { sfx.click(); go.onclick = null; panel.classList.remove('on'); panelShift(); res(result); };
@@ -204,12 +228,13 @@ function ask(q, seed = 1) {
 		const lock = () => opts.querySelectorAll('.opt').forEach((b) => (b.disabled = true));
 		idk.onclick = () => {
 			sfx.click();
-			if (!usedIdk) { usedIdk = true; tries++; fb.className = 'on hint'; fb.innerHTML = '💡 ' + q.hint; return; }
+			if (!usedIdk) { usedIdk = true; tries++; FEED.emit('help', {}); fb.className = 'on hint'; fb.innerHTML = '💡 ' + q.hint; return; }
 		};
 		opts.onclick = (e) => {
 			const b = e.target.closest('.opt');
 			if (!b || b.disabled) return;
 			const o = list[+b.dataset.i];
+			firstPick ??= {o, ms: performance.now() - shown};
 			if (q.predict) {
 				sfx.click(); lock(); b.classList.add('picked'); idk.style.display = 'none';
 				fb.className = 'on hint'; fb.innerHTML = '👀 נשמר. עכשיו בואו נבדוק מה קורה באמת.';
@@ -800,6 +825,8 @@ async function ending() {
 		<li><i>4</i><span>הם פועלים <span class="em">על גופים שונים</span>, ולכן לא מבטלים זה את זה.</span></li></ul>`);
 	await button('לסיום ⭐', {pulse: true, instruction: 'כתבו את ארבעת הכללים במחברת, ואז לחצו'});
 	uncard($('#law'));
+	FEED.phase = 6;
+	FEED.emit('achievement', {plus: score * 10, stars: score >= 4 ? 3 : score >= 2 ? 2 : 1, rank: 0, first: score, of: 5});
 	const stars = '★'.repeat(score) + '☆'.repeat(Math.max(0, 5 - score));
 	card($('#fin'), `<div class="k">סיימתם את העולם של ניוטון</div>
 		<div class="big" style="margin:10px 0 4px;letter-spacing:.08em">${stars}</div>
@@ -843,6 +870,8 @@ $('#go').onclick = () => {
 	$('#intro').classList.add('gone');
 	setTimeout(() => $('#intro').remove(), 1500);
 	cam.drive = null;
+	FEED.emit('start', {});
+	FEED.phase = 2;
 	run();
 };
 $('#mute').onclick = () => { sfx.mute(!sfx.muted); $('#mute').textContent = sfx.muted ? '🔇' : '🔊'; };

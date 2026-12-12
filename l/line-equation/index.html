@@ -379,6 +379,26 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 .options.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .option.out { opacity: 0.35; text-decoration: line-through; }
 .options.locked .option { pointer-events: none; opacity: 0.5; }
+/* Think time (UNIT.answerWait): the answers are seen but open only after the wait (pilot: many guesses). */
+.options.waiting .option { pointer-events: none; opacity: 0.55; }
+.thinkbar { display: grid; gap: 6px; padding: 10px 14px; border-radius: 14px; background: var(--hint-bg); color: var(--hint-ink); font-weight: 700; font-size: 15px; }
+.thinkbar .track { height: 8px; border-radius: 99px; background: rgba(127,127,127,0.25); overflow: hidden; }
+.thinkbar .fill { height: 100%; width: 0; background: var(--fig-hl); border-radius: 99px; transition: width 1s linear; }
+/* The end quiz (UNIT.quiz): questions on screen, answers on paper, a photo to the teacher. */
+.quiz { display: grid; gap: 14px; text-align: right; }
+.quiz .timer { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 800; font-size: 18px; }
+.quiz .timer.low { background: #C0392B; }
+.quiz ol { margin: 0; padding-inline-start: 26px; display: grid; gap: 18px; }
+.quiz li { line-height: 1.55; }
+.quiz .qfig { max-width: 420px; margin: 8px 0; }
+.quiz .qfig svg { width: 100%; height: auto; display: block; }
+.quiz .diagrams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 520px; }
+.quiz .diagrams .qfig { margin: 0; padding: 6px; border: 1px solid var(--line, rgba(255,255,255,.2)); border-radius: 12px; }
+.quiz .diagrams b { display: block; text-align: center; font-size: 18px; }
+.quiz .qopts { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.quiz .qpts { color: var(--muted); font-size: 14px; font-weight: 700; }
+.quiz .photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.quiz .photos img { width: 96px; height: 128px; object-fit: cover; border-radius: 10px; border: 2px solid var(--fig-hl); }
 .vbtn.speed { font-size: 14px; min-width: 52px; }
 @media (max-width: 700px), (orientation: landscape) and (max-height: 520px) {
 	body.theater .lesson-card > .answer { gap: 8px; padding: 10px 12px 12px; }
@@ -420,6 +440,101 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 .skill-chip.strong { border-color: var(--success); background: rgba(94, 224, 192, 0.12); }
 .skill-chip.weak { border-color: var(--almost); background: rgba(255, 143, 163, 0.10); }
 @media (prefers-reduced-motion: reduce) { .fx .burst, .fx .glow, .stars.pop svg { animation: none; } }
+
+/* ===== Arcade Lab (owner, 2026-12-04): the night lab, brighter and more playful. Soft neon
+   glows behind everything, chunky buttons that press in, holographic cards for rarity. ===== */
+body { background:
+	radial-gradient(900px 520px at 88% -8%, rgba(143, 211, 255, 0.16), transparent 62%),
+	radial-gradient(760px 480px at -6% 108%, rgba(255, 143, 163, 0.13), transparent 60%),
+	radial-gradient(640px 420px at 50% 120%, rgba(94, 224, 192, 0.10), transparent 60%),
+	var(--bg); background-attachment: fixed; }
+.card { background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015)), var(--surface); border-color: rgba(255, 255, 255, 0.10); }
+.btn, .ab-btn { box-shadow: 0 5px 0 #B98A00, 0 10px 24px rgba(255, 201, 40, 0.22); transition: transform .08s, box-shadow .08s; }
+.btn:active, .ab-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #B98A00, 0 4px 10px rgba(255, 201, 40, 0.18); }
+.btn.ghost { box-shadow: none; }
+.btn:disabled { opacity: .55; cursor: default; transform: none; }
+
+/* The task card and the paper */
+.mx-task { display: grid; gap: 10px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(135deg, rgba(143, 211, 255, .14), rgba(94, 224, 192, .08)); border: 1px solid rgba(143, 211, 255, .35); }
+.mx-task-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 18px; }
+.mx-chip { padding: 3px 12px; border-radius: 999px; background: var(--info); color: var(--bg); font-weight: 800; font-size: 14px; }
+.mx-statement { font-size: 17px; line-height: 1.6; }
+.mx-fig { max-width: 420px; justify-self: center; width: 100%; }
+.mx-task.compact .mx-statement { font-size: 15px; color: var(--muted); }
+.mx-sheet { --paper: #FFFCF2; --rule: rgba(60, 90, 200, .16); color: #1B2150; background:
+	linear-gradient(90deg, transparent 0 34px, rgba(255, 110, 130, .45) 34px 36px, transparent 36px),
+	repeating-linear-gradient(180deg, var(--paper) 0 31px, var(--rule) 31px 32px), var(--paper);
+	border-radius: 16px; padding: 14px 16px 16px 46px; display: grid; gap: 10px; box-shadow: 0 2px 0 rgba(0,0,0,.25), 0 14px 30px rgba(0, 0, 0, .35); transform: rotate(-0.4deg); }
+.mx-sheet .m { color: #0F1C77; }
+.mx-sheet-head { display: flex; gap: 12px; align-items: center; }
+.mx-sheet-head b { display: block; font-size: 19px; line-height: 1.3; }
+.mx-letter { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 26px; font-weight: 900; color: #0A1356; background: linear-gradient(135deg, #FFE27A, #FFC928 55%, #FF9F43); box-shadow: 0 3px 0 #B98A00; }
+.mx-lv { font-size: 13px; font-weight: 800; color: #5B3FD6; background: rgba(91, 63, 214, .10); padding: 2px 10px; border-radius: 999px; }
+.mx-given { font-size: 14px; color: #4A5280; }
+.mx-write-text { font-size: 18px; font-weight: 700; line-height: 1.6; }
+.mx-hint { font-size: 14px; color: #4A5280; }
+.mx-help { background: #FFF0B8; border-radius: 12px; padding: 8px 12px; font-size: 15px; }
+.mx-done { justify-self: stretch; font-size: 18px; padding: 14px 20px; }
+.mx-nick-row { display: grid; gap: 6px; font-size: 15px; color: var(--muted); }
+.mx-nick { max-width: 280px; font-size: 20px !important; letter-spacing: 0 !important; text-align: start !important; }
+
+/* The card pick */
+.cardpick { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 20px; background: radial-gradient(circle at 50% 40%, rgba(24, 40, 140, .97), rgba(7, 13, 61, .99)); backdrop-filter: blur(8px); animation: cpIn .25s ease-out; }
+@keyframes cpIn { from { opacity: 0; } }
+.cp-head { text-align: center; display: grid; gap: 4px; }
+.cp-head h2 { font-size: clamp(24px, 5vw, 34px); background: linear-gradient(90deg, #FFE27A, #FFC928, #FF8FA3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cp-head p { color: var(--muted); }
+.cp-row { display: flex; gap: clamp(10px, 3vw, 22px); justify-content: center; perspective: 1000px; }
+.pcard { width: clamp(96px, 26vw, 170px); aspect-ratio: 3 / 4.2; border: 0; padding: 0; background: none; cursor: pointer; animation: deal .5s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(var(--i) * .12s); }
+@keyframes deal { from { transform: translateY(60px) rotate(-8deg) scale(.6); opacity: 0; } }
+.pcard:hover .pc-inner, .pcard:focus-visible .pc-inner { transform: translateY(-8px) rotate(-2deg); }
+.pc-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3, 1.3, .5, 1); }
+.pcard.flip .pc-inner { transform: rotateY(180deg); }
+.pcard.picked .pc-inner { transform: rotateY(180deg) scale(1.12); }
+.pcard.missed { opacity: .55; filter: saturate(.6); }
+.pc-back, .pc-face { position: absolute; inset: 0; border-radius: 18px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pc-back { display: grid; place-items: center; background: radial-gradient(circle at 30% 20%, #3A4FD8, #18288C 60%, #0F1C77); border: 3px solid rgba(255, 201, 40, .7); box-shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 0 30px rgba(143, 211, 255, .25); }
+.pc-back span { font-size: clamp(54px, 14vw, 90px); font-weight: 900; color: var(--plus); text-shadow: 0 0 24px rgba(255, 201, 40, .7); }
+.pc-face { transform: rotateY(180deg); display: grid; grid-template-rows: 1fr auto auto auto; justify-items: center; align-content: center; gap: 2px; padding: 10px 8px; text-align: center; background: linear-gradient(160deg, #23339F, #131E70); border: 3px solid var(--rc, #8E9AD6); box-shadow: 0 0 0 2px rgba(0,0,0,.3), 0 0 28px var(--rg, transparent); overflow: hidden; }
+.pc-art { width: 100%; max-width: 110px; aspect-ratio: 1; }
+.pc-art svg { width: 100%; height: 100%; display: block; }
+.pc-name { font-size: clamp(14px, 3.4vw, 18px); }
+.pc-rar { font-size: 12px; font-weight: 800; color: var(--rc, #C9D2F2); text-transform: uppercase; }
+.pc-bonus { font-size: clamp(12px, 3vw, 14px); font-weight: 800; color: var(--plus); }
+.r0 { --rc: #A9B4E6; }
+.r1 { --rc: #8FD3FF; --rg: rgba(143, 211, 255, .45); }
+.r2 { --rc: #D58CFF; --rg: rgba(213, 140, 255, .6); }
+.r3 { --rc: #FFC928; --rg: rgba(255, 201, 40, .75); }
+.pc-face.r2::after, .pc-face.r3::after, .ach-best.r3::after { content: ""; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .45) 48%, rgba(143, 211, 255, .35) 52%, transparent 65%); animation: holo 2.4s linear infinite; pointer-events: none; }
+@keyframes holo { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+
+/* The achievement card */
+.mx-end { justify-items: stretch; }
+.ach-card { position: relative; overflow: hidden; display: grid; gap: 12px; justify-items: center; text-align: center; padding: 20px 16px; border-radius: 26px; background: radial-gradient(circle at 20% 0%, rgba(255, 226, 122, .35), transparent 50%), radial-gradient(circle at 100% 100%, rgba(213, 140, 255, .35), transparent 55%), linear-gradient(160deg, #2A3BB0, #121C6E); border: 3px solid rgba(255, 201, 40, .8); box-shadow: 0 0 40px rgba(255, 201, 40, .25), 0 18px 40px rgba(0, 0, 0, .45); max-width: 520px; width: 100%; justify-self: center; }
+.ach-card::before { content: ""; position: absolute; inset: -50%; background: conic-gradient(from 0deg, transparent, rgba(255, 255, 255, .08), transparent 30%); animation: spin 8s linear infinite; pointer-events: none; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.ach-top { display: grid; gap: 2px; }
+.ach-lesson { font-size: 13px; color: var(--muted); font-weight: 700; }
+.ach-name { font-size: 22px; }
+.ach-rank { display: grid; justify-items: center; gap: 2px; }
+.ach-medal { font-size: 54px; line-height: 1; filter: drop-shadow(0 4px 12px rgba(255, 201, 40, .5)); }
+.ach-rank b { font-size: clamp(26px, 6vw, 36px); background: linear-gradient(90deg, #FFE27A, #FFC928, #FF9F43); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ach-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.ach-stats div { display: grid; gap: 0; padding: 8px 4px; border-radius: 14px; background: rgba(255, 255, 255, .08); }
+.ach-stats b { font-size: 20px; }
+.ach-stats span { font-size: 12px; color: var(--muted); }
+.ach-best { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 16px; border: 2px solid var(--rc); background: rgba(0, 0, 0, .2); text-align: start; box-shadow: 0 0 20px var(--rg, transparent); }
+.ach-best .pc-art { width: 64px; }
+.ach-best span { display: block; font-size: 12px; color: var(--muted); }
+.ach-code { display: grid; gap: 2px; padding: 10px 18px; border-radius: 16px; background: #0A1356; border: 2px dashed rgba(255, 255, 255, .3); }
+.ach-code span { font-size: 12px; color: var(--muted); }
+.ach-code b { direction: ltr; font: 900 30px/1.1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 3px; color: var(--plus); }
+.coll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 10px; }
+.coll-item { display: grid; justify-items: center; gap: 2px; padding: 6px; border-radius: 14px; border: 2px solid var(--rc, var(--line)); background: rgba(255, 255, 255, .04); font-size: 13px; font-weight: 700; text-align: center; }
+.coll-item .pc-art { width: 60px; }
+.coll-item.locked { color: var(--dim); border-style: dashed; }
+@media (prefers-reduced-motion: reduce) { .pcard, .cardpick { animation: none; } .pc-inner { transition: none; } .ach-card::before, .pc-face::after, .ach-best::after { animation: none; display: none; } }
+@media (max-width: 520px) { .ach-stats { grid-template-columns: repeat(2, 1fr); } }
 </style>
 
 <header class="bar">
@@ -511,7 +626,19 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 		download: [[C, TRAY], [Y, 'M12 14.2l5.2-5.2H14V2.6h-4V9H6.8z']],
 		phone: [[C, rr(6.4, 1.8, 11.2, 20.4, 2.6)], [K, rr(8, 4.4, 8, 13.6, 1)], [Y, rr(10.4, 19.2, 3.2, 1.4, .7)]],
 		telescope: [[C, 'M10.4 15.2l-3 6.2M10.4 15.2l3 6.2', 1.9], [C, 'M2.6 14.4l13.2-6.1 1.8 4-13.2 6.1z'], [Y, 'M15.8 8.3l3.6-1.7 1.8 4-3.6 1.7z']],
-		shield: [[I, 'M12 2.2l8.3 3.1v6.1c0 5.2-3.6 8.9-8.3 10.4-4.7-1.5-8.3-5.2-8.3-10.4V5.3z'], [Y, 'M10.9 7.6h2.2v3.2h3.2V13h-3.2v3.2h-2.2V13H7.7v-2.2h3.2z']],
+		// App screens (2026-12-12): who am I, the teacher's tools, the live class.
+		student: [[I, 'M5 10.5c0-3.9 3.1-7 7-7s7 3.1 7 7v8.2c0 1.5-1.2 2.8-2.8 2.8H7.8C6.2 21.5 5 20.3 5 18.7z'], [B, rr(8, 12.6, 8, 5.4, 1.6)], [Y, 'M11.2 13.4h1.6v1.4h1.4v1.6h-1.4v1.4h-1.6v-1.4H9.8v-1.6h1.4z'], [C, 'M9 3.9c0-1.2 1.3-1.9 3-1.9s3 .7 3 1.9', 1.8]],
+		teacher: [[C, rr(2.5, 3, 19, 13, 2)], [K, rr(4.3, 4.8, 15.4, 9.4, 1.2)], [Y, 'M7 11.6l3-3 2.4 2.2 4-4.2', 2], [C, 'M8 20.8l4-4.6 4 4.6', 2]],
+		parent: [[I, 'M12 2.8l9.2 7.6c.6.5.3 1.4-.5 1.4H19v8.1c0 .9-.7 1.6-1.6 1.6H6.6c-.9 0-1.6-.7-1.6-1.6v-8.1H3.3c-.8 0-1.1-.9-.5-1.4z'], [Y, 'M12 19.6c-3.4-2.3-5.2-4.2-5.2-6.2 0-1.6 1.2-2.7 2.6-2.7 1.1 0 2 .6 2.6 1.5.6-.9 1.5-1.5 2.6-1.5 1.4 0 2.6 1.1 2.6 2.7 0 2-1.8 3.9-5.2 6.2z']],
+		gear: [[C, 'M10.3 2.2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z'], [K, ring(12, 12, 3.6)], [Y, ring(12, 12, 1.7)]],
+		live: [[A, ring(12, 12, 3.4)], [C, 'M7.4 7.4a6.5 6.5 0 0 0 0 9.2M16.6 7.4a6.5 6.5 0 0 1 0 9.2', 2.1], [C, 'M4.4 4.4a10.7 10.7 0 0 0 0 15.2M19.6 4.4a10.7 10.7 0 0 1 0 15.2', 2.1]],
+		users: [[I, ring(8.5, 7.6, 3.4)], [I, 'M2 19.4c0-3.8 2.9-6.4 6.5-6.4s6.5 2.6 6.5 6.4c0 .6-.5 1.1-1.1 1.1H3.1c-.6 0-1.1-.5-1.1-1.1z'], [Y, ring(16.6, 8.6, 2.8)], [Y, 'M15.8 13.1c3.6-.4 6.2 2 6.2 5.4 0 .5-.4.9-.9.9h-4.3c0-2.4-.4-4.6-1-6.3z']],
+		chart: [[C, 'M3 3.5v17h17.5', 2], [I, rr(6, 12, 3.2, 6.5, 1)], [S, rr(11, 8.5, 3.2, 10, 1)], [Y, rr(16, 5, 3.2, 13.5, 1)]],
+		clock: [[C, ring(12, 12.8, 8.6)], [K, ring(12, 12.8, 6.6)], [Y, 'M12 8.6v4.4l3 2', 2.1], [C, rr(9.6, 1.8, 4.8, 2.2, 1)]],
+		message: [[I, BUBBLE], [K, ring(7.6, 10.4, 1.2)], [K, ring(12, 10.4, 1.2)], [K, ring(16.4, 10.4, 1.2)]],
+		map: [[C, 'M2.5 5.6l6-2.4 7 2.6 6-2.4v15l-6 2.4-7-2.6-6 2.4z'], [K, 'M8.5 3.2v15M15.5 5.8v15', 1.2], [Y, PLUS.replace(/[\d.]+/g, (n) => (+n * .42).toFixed(2)).replace(/^M[\d.]+ [\d.]+/, 'M10.2 7.3')]],
+		sword: [[I, 'M19.8 2.2l2 2-10.2 10.2-2-2z'], [Y, 'M6.2 12.2l5.6 5.6-1.4 1.4-1.9-1.2-3.5 3.5-1.6-1.6 3.5-3.5-1.2-1.9z']],
+		shield: [[I,'M12 2.2l8.3 3.1v6.1c0 5.2-3.6 8.9-8.3 10.4-4.7-1.5-8.3-5.2-8.3-10.4V5.3z'], [Y, 'M10.9 7.6h2.2v3.2h3.2V13h-3.2v3.2h-2.2V13H7.7v-2.2h3.2z']],
 		compass: [[C, ring(12, 12, 9.8)], [K, ring(12, 12, 7.6)], [A, 'M12 4.9l2.4 7.1H9.6z'], [C, 'M12 19.1l2.4-7.1H9.6z']],
 		bolt: [[Y, 'M13.6 1.8L4.8 13.6h6.4L9.6 22.2l9.6-12.6h-6.4z']],
 		face1: face(A, [[K, 'M7.3 8.4l2.7 1.6-2.7 1.6M16.7 8.4L14 10l2.7 1.6', 1.6]], [[K, 'M8.4 17.2c2.1-2.2 5.1-2.2 7.2 0', 1.8]]),
@@ -537,6 +664,7 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 		'🔥': 'flame', '🏅': 'medal', '🏆': 'trophy', '👑': 'crown', '💜': 'heart', '🎁': 'gift', '📝': 'note', '📤': 'send', '📱': 'phone',
 		'🔭': 'telescope', '🛡': 'shield', '🧭': 'compass', '⚡': 'bolt', '😣': 'face1', '🙁': 'face2', '😐': 'face3', '🙂': 'face4', '😄': 'face5',
 		'❓': 'ask', '🔮': 'predict', '🤔': 'think', '👀': 'eyes', '✅': 'check', '👐': 'push', '🛼': 'apart', '🦘': 'jump', '🖨': 'printer', '⬇': 'download',
+		'🎒': 'student', '🏫': 'teacher', '🏠': 'parent', '⚙': 'gear', '📡': 'live', '👥': 'users', '📊': 'chart', '⏱': 'clock', '💬': 'message', '🗺': 'map', '⚔': 'sword',
 	};
 	const paint = (parts) => parts.map(([c, d, w]) => (w ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="${d}" fill="${c}"/>`)).join('');
 	// The logo's shadow: the same shapes in dark ink, nudged down and to the side.
@@ -589,6 +717,7 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 //   ground: true                      a floor at y = 0
 //   bodies: {A: {kind, x, y?, w?, h?, m?, name?, face?, skates?, color?}}
 //           kind: box | cart | person | wall | scale | ball | car | truck | earth | table | balloon | hammer | nail | magnet | air | rope | none (off-screen pusher)
+//                 | ramp (a slope: up: 1 rises to the right) | blob (a schematic body: an ellipse with its name inside, as drawn in a notebook)
 //           x, y: bottom middle of the body (earth: top of its surface)
 //   forces: [{by: 'A', on: 'B', F: 30, dir: [1, 0], at?: 'left'|'right'|'top'|'bottom'|'center'|'hand'|'feet'|[dx, dy px], atW?: [x, y] m, live?: true,
 //             pair?: 1|2|3, label?: '30 N', lane?: px, shift?: [dx, dy] px, hidden?: true, grow?: true}]
@@ -713,6 +842,7 @@ const r1 = (n) => (Math.round(n * 10) / 10).toString();
 const SIZES = {
 	box: [0.8, 0.6], cart: [1, 0.5], person: [0.5, 1.6], wall: [0.3, 2.0], scale: [1.1, 0.28], ball: [0.4, 0.4],
 	car: [1.8, 0.8], truck: [3, 1.5], earth: [8, 0.5], table: [1.6, 0.8], balloon: [0.9, 0.45], hammer: [0.5, 0.9], nail: [0.12, 0.6],
+	ramp: [3, 1.5], blob: [0.8, 0.6],
 };
 
 function physSvg(scene, over = {}, {ariaLabel = 'שרטוט', width = 400, height = 280} = {}) {
@@ -862,6 +992,17 @@ function drawBody(b, B, on, mo) {
 			else o.push(`<line class="${c} limb" x1="${r1(B.l)}" y1="${r1(B.cy)}" x2="${r1(B.r)}" y2="${r1(B.cy)}"/>`);
 			break;
 		case 'none':
+			break;
+		case 'ramp': {
+			const up = b.up ?? 1;
+			const [lo, hi] = up > 0 ? [B.l, B.r] : [B.r, B.l];
+			o.push(`<path class="${c} solid" d="M${r1(lo)},${r1(B.b)} L${r1(hi)},${r1(B.b)} L${r1(hi)},${r1(B.t)} Z"/>`);
+			o.push(name(B.b + 18));
+			break;
+		}
+		case 'blob':
+			o.push(`<ellipse class="${c}" cx="${r1(B.cx)}" cy="${r1(B.cy)}" rx="${r1(B.w / 2)}" ry="${r1(B.h / 2)}"/>`);
+			if (b.name) o.push(`<text class="bname in" x="${r1(B.cx)}" y="${r1(B.cy + 6)}" text-anchor="middle">${pesc(b.name)}</text>`);
 			break;
 		case 'ball':
 			o.push(`<circle class="${c}" cx="${r1(B.cx)}" cy="${r1(B.cy)}" r="${r1(B.w / 2)}"/>`);
@@ -1895,7 +2036,7 @@ function checkLabels(fig) {
 // ---------------------------------------------------------------------------
 // Data: the unit (units/<id>/unit.json, checked by build-unit.mjs) and the video timings.
 // ---------------------------------------------------------------------------
-const DATA = {"unit":{"id":"line-equation","code":"G8-ALG-03","grade":"ח׳","title":"משוואת ישר","source":"פריסת הוראה כיתה ח – תשפ\"ז (דצמבר: קצב שינוי, שיפוע, ייצוג אלגברי של פונקציה ליניארית)","outDir":"lessons/line-equation","path":{"1":1,"2":2,"3":2},"levels":{"1":"בסיס","2":"שיפוע","3":"אתגר"},"cleanFor":[3],"cutOf":{"e01":"structure","e02":"structure","e03":"structure","e04":"structure","e05":"slope","e06":"slope","e07":"slope","e08":"structure","e09":"slope","e10":"pointSlope","e11":"pointSlope","e12":"pointSlope"},"goals":{"e01":{"tex":"m = ?\\quad b = ?","keys":["m ="]},"e02":{"tex":"y = \\,?","keys":["y = 2x"]},"e03":{"tex":"m = ?\\quad b = ?","keys":["m ="]},"e04":{"tex":"m = ?\\quad b = ?","keys":["y = -1x"]},"e05":{"tex":"m = ?","keys":["m ="]},"e06":{"tex":"m = ?","keys":["m ="]},"e07":{"tex":"y = \\,?","keys":["y = 2x"]},"e08":{"tex":"y(10) = ?","keys":["y = 4"]},"e09":{"tex":"y = \\,?","keys":["y = 3x"]},"e10":{"tex":"y = \\,?","keys":["y = 3x"]},"e11":{"tex":"y = \\,?","keys":["y = -2x"]},"e12":{"tex":"y = \\,?","keys":["y = 3x"]},"demo-1":{"tex":"m = ?\\quad b = ?","keys":["m ="]},"demo-2":{"tex":"m = ?","keys":["m ="]},"demo-3":{"tex":"y = \\,?","keys":["y = -x"]}},"maxExercises":8,"maxMinutes":20,"num":3},"entry":[{"skill":"coords","q":"מה השיעורים של הנקודה [[A]]?","options":[{"t":"[[(3, 2)]]","ok":true},{"t":"[[(2, 3)]]","fb":"קודם [[x]] (ימינה), אחר כך [[y]] (למעלה)."},{"t":"[[(3, 3)]]","fb":"ספרו שוב כמה צעדים למעלה."}]},{"skill":"subst","q":"אם [[x = 4]], כמה זה [[3x − 2]]?","options":[{"t":"[[32]]","fb":"[[3x]] הוא [[3 · 4]], לא [[34]]."},{"t":"[[14]]","fb":"חיברתם במקום לחסר: [[12 − 2]]."},{"t":"[[10]]","ok":true}]},{"skill":"negatives","q":"כמה זה [[6 − (−2)]]?","options":[{"t":"[[−8]]","fb":"התוצאה חיובית: [[6 + 2 = 8]]."},{"t":"[[8]]","ok":true},{"t":"[[4]]","fb":"מחסרים שלילי: זה כמו לחבר. [[6 + 2]]."}]}],"teach":[{"title":"מה זה משוואת ישר?","q":"הנקודה [[(3, 7)]] נמצאת על הישר [[y = 2x + 1]]?","options":[{"t":"לא, כי [[3 ≠ 7]]","fb":"מציבים את [[x = 3]] במשוואה, ובודקים אם יוצא [[y = 7]]."},{"t":"כן, כי [[2 · 3 + 1 = 7]]","ok":true},{"t":"אי אפשר לדעת בלי שרטוט","fb":"אפשר: מציבים במשוואה ובודקים."}]},{"title":"b: איפה הישר חותך את ציר y","q":"באיזו נקודה הישר [[y = 4x − 3]] חותך את ציר [[y]]?","options":[{"t":"[[(0, −3)]]","ok":true},{"t":"[[(−3, 0)]]","fb":"על ציר [[y]] ה-[[x]] הוא [[0]]: הנקודה היא [[(0, −3)]]."},{"t":"[[(0, 4)]]","fb":"[[4]] הוא השיפוע. החיתוך עם ציר [[y]] הוא המספר שעומד לבד: [[−3]]."}]},{"title":"m: השיפוע","q":"מה השיפוע של הישר [[y = −3x + 2]]?","options":[{"t":"[[3]]","fb":"הסימן שייך לשיפוע: [[−3]]. הישר יורד."},{"t":"[[2]]","fb":"[[2]] הוא [[b]], החיתוך עם ציר [[y]]. השיפוע כופל את [[x]]."},{"t":"[[−3]]","ok":true}]},{"title":"חישוב שיפוע משתי נקודות","q":"מה השיפוע של הישר שעובר דרך [[(0, 1)]] ו-[[(2, 5)]]?","options":[{"t":"[[4]]","fb":"[[4]] היא רק העלייה. מחלקים בהתקדמות: [[4 / 2]]."},{"t":"[[0.5]]","fb":"הפכתם: עלייה חלקי התקדמות, [[4 / 2]]."},{"t":"[[2]]","ok":true}]}],"prepost":null,"dictation":null,"pilot":null,"levelIntros":{"3":{"title":"אתגר: ישר לפי נקודה ושיפוע","q":"מה המשוואה של ישר עם שיפוע [[2]] שעובר דרך [[(1, 4)]]?","options":[{"t":"[[y = 2x + 4]]","fb":"[[4]] הוא ה-[[y]] של הנקודה, לא [[b]]. הציבו בנוסחה: [[y − 4 = 2(x − 1)]]."},{"t":"[[y = 2x + 2]]","ok":true},{"t":"[[y = 4x + 2]]","fb":"השיפוע הוא [[2]]: [[y − 4 = 2(x − 1)]]."}]}},"cuts":{"structure":{"q":"בישר [[y = 2x + 3]], מה המספר [[b]]?","options":[{"t":"[[3]]","ok":true},{"t":"[[2]]","fb":"[[2]] הוא השיפוע, המספר שכופל את [[x]]. [[b]] הוא המספר לבד."},{"t":"[[5]]","fb":"[[b]] הוא המספר שעומד לבד: [[3]]."}]},"slope":{"q":"ישר עולה [[3]] בכל צעד אחד ימינה. מה השיפוע שלו?","options":[{"t":"[[3]]","ok":true},{"t":"[[0]]","fb":"שיפוע [[0]] הוא ישר שטוח. הישר הזה עולה."},{"t":"[[1]]","fb":"[[1]] הוא הצעד ימינה. השיפוע הוא כמה עולים: [[3 / 1 = 3]]."}]},"pointSlope":{"q":"ישר עם שיפוע [[1]] חותך את ציר [[y]] ב-[[(0, 2)]]. מה המשוואה?","options":[{"t":"[[y = 2x + 1]]","fb":"השיפוע הוא [[1]], ו-[[b = 2]]: [[y = x + 2]]."},{"t":"[[y = x]]","fb":"הישר חותך את ציר [[y]] ב-[[2]], אז [[b = 2]]."},{"t":"[[y = x + 2]]","ok":true}]}},"skills":{"coords":{"name":"קריאת נקודה במערכת צירים"},"subst":{"name":"הצבה בביטוי"},"negatives":{"name":"חיסור מספרים שליליים"},"structure":{"name":"המבנה y = mx + b"},"slope":{"name":"שיפוע: עלייה חלקי התקדמות"},"pointSlope":{"name":"ישר לפי נקודה ושיפוע"}},"exercises":[{"id":"e01","level":1,"write":false,"title":"מכירים את הישר","final":"[[m = 3]], [[b = 5]], חיתוך ב-[[(0, 5)]]","statement":"נתון הישר [[y = 3x + 5]].","steps":[{"id":"m","title":"השיפוע","q":"מה השיפוע של הישר?","skill":"structure","notebook":false,"options":[{"t":"[[3x]]","fb":"השיפוע הוא המספר בלבד, בלי ה-[[x]]: [[3]]."},{"t":"[[3]]","ok":true},{"t":"[[5]]","fb":"[[5]] הוא [[b]], המספר לבד. השיפוע כופל את [[x]]."}]},{"id":"b","title":"b","q":"מה המספר [[b]]?","skill":"structure","notebook":false,"options":[{"t":"[[5]]","ok":true},{"t":"[[0]]","fb":"[[b]] הוא המספר שעומד לבד: [[5]]."},{"t":"[[3]]","fb":"[[3]] הוא השיפוע. [[b]] הוא המספר שעומד לבד."}]},{"id":"cut","title":"החיתוך","q":"באיזו נקודה הישר חותך את ציר [[y]]?","skill":"structure","notebook":false,"options":[{"t":"[[(5, 0)]]","fb":"על ציר [[y]] ה-[[x]] הוא [[0]]: [[(0, 5)]]."},{"t":"[[(3, 5)]]","fb":"על ציר [[y]] תמיד [[x = 0]]."},{"t":"[[(0, 5)]]","ok":true}]},{"id":"dir","title":"עולה או יורד","q":"הישר עולה או יורד?","skill":"slope","notebook":false,"options":[{"t":"עולה, כי השיפוע חיובי","ok":true},{"t":"יורד, כי [[3 < 5]]","fb":"משווים רק את הסימן של השיפוע: [[3]] חיובי, ולכן הישר עולה."},{"t":"שטוח, מקביל לציר [[x]]","fb":"ישר שטוח הוא עם שיפוע [[0]]. כאן השיפוע [[3]]."}]}]},{"id":"e02","level":1,"write":false,"title":"מהגרף למשוואה","final":"[[y = 2x − 1]]","statement":"הישר בשרטוט עובר דרך הנקודות [[A]] ו-[[B]]. מה המשוואה שלו?","steps":[{"id":"b","title":"החיתוך","q":"באיזו נקודה הישר חותך את ציר [[y]]?","skill":"coords","notebook":false,"options":[{"t":"[[(0, 1)]]","fb":"הישר חותך את ציר [[y]] מתחת לראשית: [[(0, −1)]]."},{"t":"[[(−1, 0)]]","fb":"קודם [[x]], אחר כך [[y]]: על ציר [[y]] זה [[(0, −1)]]."},{"t":"[[(0, −1)]]","ok":true}]},{"id":"m","title":"השיפוע","q":"מ-[[A]] זזים צעד אחד ימינה. כמה צריך לעלות כדי להגיע ל-[[B]]?","skill":"slope","notebook":false,"options":[{"t":"[[−1]]","fb":"עולים, לא יורדים: [[2]]."},{"t":"[[2]]","ok":true},{"t":"[[1]]","fb":"ספרו את המשבצות מ-[[P]] עד [[B]]: [[2]]."}]},{"id":"eq","title":"המשוואה","q":"מה משוואת הישר?","skill":"structure","notebook":false,"options":[{"t":"[[y = x − 1]]","fb":"השיפוע הוא [[2]], לא [[1]]."},{"t":"[[y = 2x − 1]]","ok":true},{"t":"[[y = −x + 2]]","fb":"החלפתם בין השיפוע ל-[[b]]: [[m = 2]], [[b = −1]]."},{"t":"[[y = 2x + 1]]","fb":"שימו לב לסימן: הישר חותך את ציר [[y]] ב-[[−1]]."}]}]},{"id":"e03","level":1,"write":false,"title":"ישר יורד","final":"[[m = −2]], [[b = 4]]","statement":"נתון הישר [[y = −2x + 4]].","steps":[{"id":"m","title":"השיפוע","q":"מה השיפוע של הישר?","skill":"structure","notebook":false,"options":[{"t":"[[2]]","fb":"הסימן שייך לשיפוע: [[−2]]."},{"t":"[[−2]]","ok":true},{"t":"[[4]]","fb":"[[4]] הוא [[b]]. השיפוע כופל את [[x]]."}]},{"id":"dir","title":"עולה או יורד","q":"הישר עולה או יורד?","skill":"slope","notebook":false,"options":[{"t":"שטוח","fb":"ישר שטוח הוא עם שיפוע [[0]]."},{"t":"עולה, כי [[b = 4]] חיובי","fb":"[[b]] אומר רק איפה הישר חותך את ציר [[y]]. הכיוון נקבע לפי סימן השיפוע."},{"t":"יורד, כי השיפוע שלילי","ok":true}]},{"id":"y1","title":"הצבה","q":"חשבו את [[y]] כש-[[x = 1]].","skill":"subst","notebook":true,"options":[{"t":"[[6]]","fb":"השיפוע שלילי: [[−2 · 1 = −2]], ואז [[−2 + 4]]."},{"t":"[[−2]]","fb":"שכחתם להוסיף את [[b = 4]]."},{"t":"[[2]]","ok":true},{"t":"[[−6]]","fb":"[[b = +4]]: [[−2 + 4 = 2]]."}]},{"id":"cut","title":"החיתוך","q":"באיזו נקודה הישר חותך את ציר [[y]]?","skill":"structure","notebook":false,"options":[{"t":"[[(0, 4)]]","ok":true},{"t":"[[(4, 0)]]","fb":"על ציר [[y]] ה-[[x]] הוא [[0]]."},{"t":"[[(0, −2)]]","fb":"[[−2]] הוא השיפוע. החיתוך הוא ב-[[b]]: [[(0, 4)]]."}]}]},{"id":"e04","level":1,"write":false,"title":"ישרים מיוחדים","final":"[[m = −1]], [[b = 0]], [[m = 0]]","statement":"שלושה ישרים: [[y = 5 − x]], [[y = 4x]], [[y = 3]].","steps":[{"id":"m1","title":"y = 5 − x","q":"מה השיפוע של [[y = 5 − x]]?","skill":"structure","notebook":false,"options":[{"t":"[[1]]","fb":"המינוס שייך ל-[[x]]: [[−x = −1 · x]]."},{"t":"[[5]]","fb":"[[5]] הוא המספר לבד, [[b]]. נסדר: [[y = −x + 5]]."},{"t":"[[−1]]","ok":true}]},{"id":"b2","title":"y = 4x","q":"מה [[b]] בישר [[y = 4x]]?","skill":"structure","notebook":false,"options":[{"t":"[[0]]","ok":true},{"t":"[[4]]","fb":"[[4]] הוא השיפוע. אין מספר לבד, ולכן [[b = 0]]."},{"t":"אין [[b]] בכלל","fb":"יש: [[y = 4x + 0]], ולכן [[b = 0]]."}]},{"id":"m3","title":"y = 3","q":"מה השיפוע של [[y = 3]]?","skill":"slope","notebook":false,"options":[{"t":"[[3]]","fb":"[[3]] הוא [[b]]. אין [[x]], ולכן השיפוע [[0]]."},{"t":"[[0]]","ok":true},{"t":"אין לו שיפוע","fb":"יש: השיפוע [[0]], ישר שטוח."}]},{"id":"origin","title":"בראשית","q":"איזה מהישרים עובר בראשית הצירים [[(0, 0)]]?","skill":"structure","notebook":false,"options":[{"t":"[[y = 5 − x]]","fb":"כש-[[x = 0]] יוצא [[y = 5]], לא [[0]]."},{"t":"[[y = 4x]]","ok":true},{"t":"[[y = 3]]","fb":"הישר הזה תמיד בגובה [[3]]."}]}]},{"id":"e05","level":2,"write":false,"title":"שיפוע משתי נקודות","final":"[[m = 4]]","statement":"ישר עובר דרך [[A(2, 3)]] ו-[[B(4, 11)]]. מה השיפוע שלו?","steps":[{"id":"dy","title":"העלייה","q":"כמה עלינו מ-[[A]] ל-[[B]]?","skill":"slope","notebook":true,"options":[{"t":"[[14]]","fb":"חיברתם. העלייה היא הפרש: [[11 − 3]]."},{"t":"[[−8]]","fb":"הסדר: מחסרים את ה-[[y]] של [[A]] מה-[[y]] של [[B]]: [[11 − 3]]."},{"t":"[[2]]","fb":"זו ההתקדמות ב-[[x]]. העלייה היא בציר [[y]]."},{"t":"[[8]]","ok":true}]},{"id":"dx","title":"ההתקדמות","q":"כמה התקדמנו ימינה מ-[[A]] ל-[[B]]?","skill":"slope","notebook":false,"options":[{"t":"[[2]]","ok":true},{"t":"[[6]]","fb":"חיברתם. ההתקדמות היא הפרש: [[4 − 2]]."},{"t":"[[−2]]","fb":"הסדר: [[4 − 2]]."},{"t":"[[8]]","fb":"זו העלייה. ההתקדמות היא בציר [[x]]."}]},{"id":"m","title":"השיפוע","q":"מה השיפוע?","skill":"slope","notebook":false,"options":[{"t":"[[8]]","fb":"זו רק העלייה. מחלקים בהתקדמות."},{"t":"[[2.75]]","fb":"חילקתם [[11 / 4]]. מחלקים את ההפרשים: [[8 / 2]]."},{"t":"[[4]]","ok":true},{"t":"[[0.25]]","fb":"הפכתם: עלייה חלקי התקדמות, [[8 / 2]]."}]},{"id":"dir","title":"עולה או יורד","q":"הישר עולה או יורד?","skill":"slope","notebook":false,"options":[{"t":"אי אפשר לדעת","fb":"הסימן של השיפוע אומר: חיובי ⟵ עולה."},{"t":"יורד","fb":"השיפוע [[4]] חיובי, ולכן הישר עולה."},{"t":"עולה, כי השיפוע חיובי","ok":true}]}]},{"id":"e06","level":2,"write":false,"title":"שיפוע שלילי","final":"[[m = −3]]","statement":"ישר עובר דרך [[A(1, 7)]] ו-[[B(3, 1)]]. מה השיפוע שלו?","steps":[{"id":"dy","title":"העלייה","q":"חשבו את העלייה מ-[[A]] ל-[[B]]: [[1 − 7]].","skill":"negatives","notebook":true,"options":[{"t":"[[8]]","fb":"חיברתם. [[1 − 7 = −6]]."},{"t":"[[2]]","fb":"זו ההתקדמות ב-[[x]]."},{"t":"[[6]]","fb":"הסדר חשוב: [[1 − 7 = −6]]. ירדנו, ולכן התוצאה שלילית."},{"t":"[[−6]]","ok":true}]},{"id":"m","title":"השיפוע","q":"ההתקדמות היא [[2]]. מה השיפוע?","skill":"slope","notebook":false,"options":[{"t":"[[−0.33]]","fb":"הפכתם: עלייה חלקי התקדמות, [[−6 / 2]]."},{"t":"[[−3]]","ok":true},{"t":"[[3]]","fb":"הישר יורד, ולכן השיפוע שלילי: [[−6 / 2]]."},{"t":"[[−6]]","fb":"זו רק העלייה. מחלקים ב-[[2]]."}]},{"id":"swap","title":"בסדר הפוך","q":"אם מחשבים מ-[[B]] ל-[[A]]: [[(7 − 1) / (1 − 3)]], מה יוצא?","skill":"negatives","notebook":false,"options":[{"t":"אותו שיפוע, [[−3]]","ok":true},{"t":"שיפוע אחר","fb":"הישר הוא אותו ישר, ולכן גם השיפוע."},{"t":"[[3]]","fb":"[[(7 − 1) / (1 − 3) = 6 / (−2) = −3]]."}]},{"id":"dir","title":"עולה או יורד","q":"הישר עולה או יורד?","skill":"slope","notebook":false,"options":[{"t":"עולה","fb":"השיפוע שלילי, [[−3]]: הישר יורד."},{"t":"יורד","ok":true},{"t":"שטוח","fb":"השיפוע לא [[0]]."}]}]},{"id":"e07","level":2,"write":false,"title":"שיפוע ומשוואה מהגרף","final":"[[y = 2x + 3]]","statement":"הישר בשרטוט עובר דרך [[A(−2, −1)]] ו-[[B(2, 7)]]. מצאו את המשוואה שלו.","steps":[{"id":"dy","title":"העלייה","q":"כמה עלינו? [[7 − (−1)]]","skill":"negatives","notebook":true,"options":[{"t":"[[8]]","ok":true},{"t":"[[6]]","fb":"מחסרים שלילי: [[7 − (−1) = 7 + 1]]."},{"t":"[[−8]]","fb":"הסדר: [[7 − (−1) = 8]]."},{"t":"[[4]]","fb":"זו ההתקדמות ב-[[x]]."}]},{"id":"m","title":"השיפוע","q":"ההתקדמות היא [[2 − (−2) = 4]]. מה השיפוע?","skill":"slope","notebook":false,"options":[{"t":"[[8]]","fb":"זו העלייה. מחלקים ב-[[4]]."},{"t":"[[0.5]]","fb":"הפכתם: עלייה חלקי התקדמות, [[8 / 4]]."},{"t":"[[4]]","fb":"זו ההתקדמות. [[m = 8 / 4]]."},{"t":"[[2]]","ok":true}]},{"id":"b","title":"החיתוך","q":"לפי הגרף, באיזו נקודה הישר חותך את ציר [[y]]?","skill":"coords","notebook":false,"options":[{"t":"[[(3, 0)]]","fb":"על ציר [[y]]: [[(0, 3)]]."},{"t":"[[(0, 2)]]","fb":"הסתכלו שוב היכן הישר חוצה את ציר [[y]]: בגובה [[3]]."},{"t":"[[(0, 3)]]","ok":true}]},{"id":"eq","title":"המשוואה","q":"מה משוואת הישר?","skill":"structure","notebook":false,"options":[{"t":"[[y = 2x − 1]]","fb":"[[b]] הוא החיתוך עם ציר [[y]]: [[3]]."},{"t":"[[y = 2x + 3]]","ok":true},{"t":"[[y = 8x + 3]]","fb":"השיפוע הוא [[8 / 4 = 2]]."},{"t":"[[y = 3x + 2]]","fb":"החלפתם: [[m = 2]], [[b = 3]]."}]}]},{"id":"e08","level":2,"write":false,"title":"מחיר נסיעה במונית","final":"פתיחה [[12]], [[4]] לקילומטר","statement":"מחיר נסיעה במונית: [[y = 4x + 12]], כש-[[x]] הוא מספר הקילומטרים ו-[[y]] המחיר בשקלים.","steps":[{"id":"b","title":"המספר 12","q":"מה המשמעות של [[12]]?","skill":"structure","notebook":false,"options":[{"t":"מחיר הפתיחה, לפני שנוסעים","ok":true},{"t":"המחיר של [[12]] קילומטרים","fb":"[[12]] הוא המחיר כש-[[x = 0]], עוד לפני שנסענו."},{"t":"המחיר לכל קילומטר","fb":"המחיר לכל קילומטר הוא השיפוע, [[4]]."}]},{"id":"m","title":"המספר 4","q":"מה המשמעות של השיפוע [[4]]?","skill":"slope","notebook":false,"options":[{"t":"הנסיעה כולה עולה [[4]] שקלים","fb":"השיפוע הוא קצב: כמה מוסיפים לכל קילומטר."},{"t":"[[4]] קילומטרים חינם","fb":"השיפוע הוא המחיר לכל קילומטר."},{"t":"כל קילומטר מוסיף [[4]] שקלים","ok":true}]},{"id":"p10","title":"10 קילומטרים","q":"כמה עולה נסיעה של [[10]] קילומטרים?","skill":"subst","notebook":true,"options":[{"t":"[[22]] ₪","fb":"כופלים את [[10]] ב-[[4]]: [[4 · 10 + 12]]."},{"t":"[[160]] ₪","fb":"קודם כפל, אחר כך חיבור: [[4 · 10 + 12]]."},{"t":"[[52]] ₪","ok":true},{"t":"[[40]] ₪","fb":"שכחתם את מחיר הפתיחה, [[12]]."}]},{"id":"km","title":"כמה נסעו?","q":"נסיעה עלתה [[32]] שקלים. כמה קילומטרים נסעו?","skill":"subst","notebook":false,"options":[{"t":"[[5]] ק״מ","ok":true},{"t":"[[11]] ק״מ","fb":"מחסרים את [[12]], לא מוסיפים: [[(32 − 12) / 4]]."},{"t":"[[8]] ק״מ","fb":"קודם מורידים את מחיר הפתיחה: [[32 − 12 = 20]], ואז [[20 / 4]]."},{"t":"[[20]] ק״מ","fb":"[[20]] שקלים הם על הקילומטרים. כל קילומטר עולה [[4]]."}]}]},{"id":"e09","level":2,"write":false,"title":"מהטבלה למשוואה","final":"[[y = 3x − 2]]","statement":"בטבלה ערכים של ישר: [[x = 0, 1, 2, 3]] ו-[[y = −2, 1, 4, 7]].","steps":[{"id":"b","title":"b","q":"כש-[[x = 0]], [[y = −2]]. מה זה אומר על [[b]]?","skill":"structure","notebook":false,"options":[{"t":"[[b = −2]]","ok":true},{"t":"[[b = 0]]","fb":"[[b]] הוא ה-[[y]] כש-[[x = 0]]: [[−2]]."},{"t":"[[b = 3]]","fb":"[[3]] הוא הקפיצה בין הערכים, השיפוע."}]},{"id":"m","title":"הקפיצה","q":"בכל פעם ש-[[x]] גדל ב-[[1]], בכמה גדל [[y]]?","skill":"slope","notebook":false,"options":[{"t":"[[−2]]","fb":"[[−2]] הוא [[b]]. ההפרש בין ערכי [[y]] הוא [[3]]."},{"t":"[[3]]","ok":true},{"t":"[[1]]","fb":"[[1]] הוא הצעד ב-[[x]]. ב-[[y]]: מ-[[−2]] ל-[[1]], ומ-[[1]] ל-[[4]]."}]},{"id":"eq","title":"המשוואה","q":"מה משוואת הישר?","skill":"structure","notebook":false,"options":[{"t":"[[y = 3x − 2]]","ok":true},{"t":"[[y = 3x + 2]]","fb":"שימו לב לסימן: [[b = −2]]."},{"t":"[[y = x − 2]]","fb":"השיפוע הוא [[3]]."},{"t":"[[y = −2x + 3]]","fb":"החלפתם: [[m = 3]], [[b = −2]]."}]},{"id":"x10","title":"x = 10","q":"חשבו את [[y]] כש-[[x = 10]].","skill":"subst","notebook":true,"options":[{"t":"[[8]]","fb":"כופלים: [[3 · 10]], לא [[3 + 10]]."},{"t":"[[30]]","fb":"שכחתם את [[b = −2]]."},{"t":"[[28]]","ok":true},{"t":"[[32]]","fb":"[[b = −2]]: [[30 − 2]]."}]}]},{"id":"e10","level":3,"write":false,"title":"נקודה ושיפוע","final":"[[y = 3x − 2]]","statement":"מצאו את משוואת הישר עם שיפוע [[3]] שעובר דרך [[(2, 4)]].","steps":[{"id":"form","title":"הנוסחה","q":"איך כותבים את הישר לפי הנוסחה?","skill":"pointSlope","notebook":false,"options":[{"t":"[[y + 4 = 3(x + 2)]]","fb":"בנוסחה יש מינוס: [[y − 4]] ו-[[x − 2]]."},{"t":"[[y − 4 = 2(x − 3)]]","fb":"השיפוע הוא [[3]]."},{"t":"[[y − 2 = 3(x − 4)]]","fb":"החלפתם: [[x₁ = 2]], [[y₁ = 4]]."},{"t":"[[y − 4 = 3(x − 2)]]","ok":true}]},{"id":"open","title":"פתיחת סוגריים","q":"פתחו סוגריים: [[3(x − 2) = ?]]","skill":"pointSlope","notebook":true,"options":[{"t":"[[3x − 2]]","fb":"כופלים את שני האיברים: [[3 · 2 = 6]]."},{"t":"[[3x + 6]]","fb":"הסימן נשאר מינוס: [[3 · (−2) = −6]]."},{"t":"[[3x − 6]]","ok":true}]},{"id":"eq","title":"המשוואה","q":"מה משוואת הישר בצורה [[y = mx + b]]?","skill":"pointSlope","notebook":false,"options":[{"t":"[[y = 3x − 6]]","fb":"שכחתם להעביר את [[4]]: [[y = 3x − 6 + 4]]."},{"t":"[[y = 3x − 2]]","ok":true},{"t":"[[y = 3x + 2]]","fb":"[[−6 + 4 = −2]]."},{"t":"[[y = 3x − 10]]","fb":"מעבירים את [[−4]] לצד השני: הוא הופך ל-[[+4]]."}]},{"id":"check","title":"בדיקה","q":"האם [[(2, 4)]] נמצאת על הישר שמצאנו?","skill":"subst","notebook":false,"options":[{"t":"כן: [[3 · 2 − 2 = 4]]","ok":true},{"t":"לא","fb":"הציבו [[x = 2]]: [[3 · 2 − 2 = 4]]. יוצא בדיוק."},{"t":"צריך שרטוט כדי לדעת","fb":"מספיק להציב במשוואה."}]}]},{"id":"e11","level":3,"write":false,"title":"נקודה עם x שלילי","final":"[[y = −2x + 3]]","statement":"מצאו את משוואת הישר עם שיפוע [[−2]] שעובר דרך [[(−1, 5)]].","steps":[{"id":"form","title":"הנוסחה","q":"איך כותבים את הישר לפי הנוסחה?","skill":"pointSlope","notebook":false,"options":[{"t":"[[y + 5 = −2(x + 1)]]","fb":"ה-[[y]] של הנקודה הוא [[5]]: [[y − 5]]."},{"t":"[[y − 5 = −2(x + 1)]]","ok":true},{"t":"[[y − 5 = −2(x − 1)]]","fb":"[[x − (−1) = x + 1]]."},{"t":"[[y − 5 = 2(x + 1)]]","fb":"השיפוע הוא [[−2]]."}]},{"id":"open","title":"פתיחת סוגריים","q":"פתחו סוגריים: [[−2(x + 1) = ?]]","skill":"negatives","notebook":true,"options":[{"t":"[[−2x + 1]]","fb":"כופלים גם את [[1]] ב-[[−2]]."},{"t":"[[−2x − 2]]","ok":true},{"t":"[[−2x + 2]]","fb":"[[−2 · 1 = −2]]."}]},{"id":"eq","title":"המשוואה","q":"מה משוואת הישר?","skill":"pointSlope","notebook":false,"options":[{"t":"[[y = −2x + 3]]","ok":true},{"t":"[[y = 2x + 3]]","fb":"השיפוע נשאר [[−2]]."},{"t":"[[y = −2x − 7]]","fb":"מעבירים [[−5]] לצד השני כ-[[+5]]: [[−2 + 5 = 3]]."},{"t":"[[y = −2x − 2]]","fb":"שכחתם להעביר את [[5]]."}]},{"id":"cut","title":"החיתוך","q":"באיזו נקודה הישר חותך את ציר [[y]]?","skill":"structure","notebook":false,"options":[{"t":"[[(−1, 5)]]","fb":"זו הנקודה הנתונה. החיתוך הוא ב-[[x = 0]]: [[(0, 3)]]."},{"t":"[[(0, 3)]]","ok":true},{"t":"[[(0, 5)]]","fb":"[[5]] הוא ה-[[y]] של הנקודה [[(−1, 5)]], לא של החיתוך."}]}]},{"id":"e12","level":3,"write":false,"title":"ישר משתי נקודות","final":"[[y = 3x − 1]]","statement":"מצאו את משוואת הישר שעובר דרך [[(1, 2)]] ו-[[(3, 8)]].","steps":[{"id":"m","title":"השיפוע","q":"מה השיפוע?","skill":"slope","notebook":true,"options":[{"t":"[[0.33]]","fb":"הפכתם: [[6 / 2]]."},{"t":"[[−3]]","fb":"הישר עולה: [[(8 − 2) / (3 − 1) = 3]]."},{"t":"[[6]]","fb":"זו העלייה. מחלקים בהתקדמות: [[6 / 2]]."},{"t":"[[3]]","ok":true}]},{"id":"form","title":"הנוסחה","q":"בעזרת הנקודה [[(1, 2)]]: איך כותבים את הישר?","skill":"pointSlope","notebook":false,"options":[{"t":"[[y − 2 = 3(x − 1)]]","ok":true},{"t":"[[y − 1 = 3(x − 2)]]","fb":"החלפתם: [[x₁ = 1]], [[y₁ = 2]]."},{"t":"[[y − 2 = 6(x − 1)]]","fb":"השיפוע הוא [[3]]."}]},{"id":"eq","title":"המשוואה","q":"מה משוואת הישר?","skill":"pointSlope","notebook":false,"options":[{"t":"[[y = 3x + 1]]","fb":"[[−3 + 2 = −1]]."},{"t":"[[y = 3x + 5]]","fb":"[[3(x − 1) = 3x − 3]], ואז [[+ 2]]."},{"t":"[[y = 3x − 1]]","ok":true},{"t":"[[y = 3x − 3]]","fb":"שכחתם להעביר את [[2]]."}]},{"id":"other","title":"הנקודה השנייה","q":"אם משתמשים בנקודה [[(3, 8)]] במקום [[(1, 2)]], מה יוצא?","skill":"pointSlope","notebook":false,"options":[{"t":"משוואה אחרת","fb":"זה אותו ישר: [[y − 8 = 3(x − 3)]] נותן [[y = 3x − 1]]."},{"t":"אי אפשר להשתמש בה","fb":"אפשר להשתמש בכל נקודה על הישר."},{"t":"אותה משוואה","ok":true}]}]}]};
+const DATA = {"unit":{"videoStandard":1,"id":"line-equation","code":"G8-ALG-03","grade":"ח׳","title":"משוואת ישר","source":"פריסת הוראה כיתה ח – תשפ\"ז (דצמבר: קצב שינוי, שיפוע, ייצוג אלגברי של פונקציה ליניארית)","outDir":"lessons/line-equation","path":{"1":1,"2":2,"3":2},"levels":{"1":"בסיס","2":"שיפוע","3":"אתגר"},"cleanFor":[3],"cutOf":{"e01":"structure","e02":"structure","e03":"structure","e04":"structure","e05":"slope","e06":"slope","e07":"slope","e08":"structure","e09":"slope","e10":"pointSlope","e11":"pointSlope","e12":"pointSlope"},"goals":{"e01":{"tex":"m = ?\\quad b = ?","keys":["m ="]},"e02":{"tex":"y = \\,?","keys":["y = 2x"]},"e03":{"tex":"m = ?\\quad b = ?","keys":["m ="]},"e04":{"tex":"m = ?\\quad b = ?","keys":["y = -1x"]},"e05":{"tex":"m = ?","keys":["m ="]},"e06":{"tex":"m = ?","keys":["m ="]},"e07":{"tex":"y = \\,?","keys":["y = 2x"]},"e08":{"tex":"y(10) = ?","keys":["y = 4"]},"e09":{"tex":"y = \\,?","keys":["y = 3x"]},"e10":{"tex":"y = \\,?","keys":["y = 3x"]},"e11":{"tex":"y = \\,?","keys":["y = -2x"]},"e12":{"tex":"y = \\,?","keys":["y = 3x"]},"demo-1":{"tex":"m = ?\\quad b = ?","keys":["m ="]},"demo-2":{"tex":"m = ?","keys":["m ="]},"demo-3":{"tex":"y = \\,?","keys":["y = -x"]}},"maxExercises":8,"maxMinutes":20,"num":3},"entry":[{"skill":"coords","q":"מה השיעורים של הנקודה [[A]]?","options":[{"t":"[[(3, 2)]]","ok":true},{"t":"[[(2, 3)]]","fb":"קודם [[x]] (ימינה), אחר כך [[y]] (למעלה)."},{"t":"[[(3, 3)]]","fb":"ספרו שוב כמה צעדים למעלה."}]},{"skill":"subst","q":"אם [[x = 4]], כמה זה [[3x − 2]]?","options":[{"t":"[[32]]","fb":"[[3x]] הוא [[3 · 4]], לא [[34]]."},{"t":"[[14]]","fb":"חיברתם במקום לחסר: [[12 − 2]]."},{"t":"[[10]]","ok":true}]},{"skill":"negatives","q":"כמה זה [[6 − (−2)]]?","options":[{"t":"[[−8]]","fb":"התוצאה חיובית: [[6 + 2 = 8]]."},{"t":"[[8]]","ok":true},{"t":"[[4]]","fb":"מחסרים שלילי: זה כמו לחבר. [[6 + 2]]."}]}],"teach":[{"title":"מה זה משוואת ישר?","q":"הנקודה [[(3, 7)]] נמצאת על הישר [[y = 2x + 1]]?","options":[{"t":"לא, כי [[3 ≠ 7]]","fb":"מציבים את [[x = 3]] במשוואה, ובודקים אם יוצא [[y = 7]]."},{"t":"כן, כי [[2 · 3 + 1 = 7]]","ok":true},{"t":"אי אפשר לדעת בלי שרטוט","fb":"אפשר: מציבים במשוואה ובודקים."}]},{"title":"b: איפה הישר חותך את ציר y","q":"באיזו נקודה הישר [[y = 4x − 3]] חותך את ציר [[y]]?","options":[{"t":"[[(0, −3)]]","ok":true},{"t":"[[(−3, 0)]]","fb":"על ציר [[y]] ה-[[x]] הוא [[0]]: הנקודה היא [[(0, −3)]]."},{"t":"[[(0, 4)]]","fb":"[[4]] הוא השיפוע. החיתוך עם ציר [[y]] הוא המספר שעומד לבד: [[−3]]."}]},{"title":"m: השיפוע","q":"מה השיפוע של הישר [[y = −3x + 2]]?","options":[{"t":"[[3]]","fb":"הסימן שייך לשיפוע: [[−3]]. הישר יורד."},{"t":"[[2]]","fb":"[[2]] הוא [[b]], החיתוך עם ציר [[y]]. השיפוע כופל את [[x]]."},{"t":"[[−3]]","ok":true}]},{"title":"חישוב שיפוע משתי נקודות","q":"מה השיפוע של הישר שעובר דרך [[(0, 1)]] ו-[[(2, 5)]]?","options":[{"t":"[[4]]","fb":"[[4]] היא רק העלייה. מחלקים בהתקדמות: [[4 / 2]]."},{"t":"[[0.5]]","fb":"הפכתם: עלייה חלקי התקדמות, [[4 / 2]]."},{"t":"[[2]]","ok":true}]}],"prepost":null,"dictation":null,"pilot":null,"levelIntros":{"3":{"title":"אתגר: ישר לפי נקודה ושיפוע","q":"מה המשוואה של ישר עם שיפוע [[2]] שעובר דרך [[(1, 4)]]?","options":[{"t":"[[y = 2x + 4]]","fb":"[[4]] הוא ה-[[y]] של הנקודה, לא [[b]]. הציבו בנוסחה: [[y − 4 = 2(x − 1)]]."},{"t":"[[y = 2x + 2]]","ok":true},{"t":"[[y = 4x + 2]]","fb":"השיפוע הוא [[2]]: [[y − 4 = 2(x − 1)]]."}]}},"cuts":{"structure":{"q":"בישר [[y = 2x + 3]], מה המספר [[b]]?","options":[{"t":"[[3]]","ok":true},{"t":"[[2]]","fb":"[[2]] הוא השיפוע, המספר שכופל את [[x]]. [[b]] הוא המספר לבד."},{"t":"[[5]]","fb":"[[b]] הוא המספר שעומד לבד: [[3]]."}]},"slope":{"q":"ישר עולה [[3]] בכל צעד אחד ימינה. מה השיפוע שלו?","options":[{"t":"[[3]]","ok":true},{"t":"[[0]]","fb":"שיפוע [[0]] הוא ישר שטוח. הישר הזה עולה."},{"t":"[[1]]","fb":"[[1]] הוא הצעד ימינה. השיפוע הוא כמה עולים: [[3 / 1 = 3]]."}]},"pointSlope":{"q":"ישר עם שיפוע [[1]] חותך את ציר [[y]] ב-[[(0, 2)]]. מה המשוואה?","options":[{"t":"[[y = 2x + 1]]","fb":"השיפוע הוא [[1]], ו-[[b = 2]]: [[y = x + 2]]."},{"t":"[[y = x]]","fb":"הישר חותך את ציר [[y]] ב-[[2]], אז [[b = 2]]."},{"t":"[[y = x + 2]]","ok":true}]}},"skills":{"coords":{"name":"קריאת נקודה במערכת צירים"},"subst":{"name":"הצבה בביטוי"},"negatives":{"name":"חיסור מספרים שליליים"},"structure":{"name":"המבנה y = mx + b"},"slope":{"name":"שיפוע: עלייה חלקי התקדמות"},"pointSlope":{"name":"ישר לפי נקודה ושיפוע"}},"exercises":[{"id":"e01","level":1,"write":false,"title":"מכירים את הישר","final":"[[m = 3]], [[b = 5]], חיתוך ב-[[(0, 5)]]","statement":"נתון הישר [[y = 3x + 5]].","steps":[{"id":"m","title":"השיפוע","q":"מה השיפוע של הישר?","skill":"structure","notebook":false,"options":[{"t":"[[3x]]","fb":"השיפוע הוא המספר בלבד, בלי ה-[[x]]: [[3]]."},{"t":"[[3]]","ok":true},{"t":"[[5]]","fb":"[[5]] הוא [[b]], המספר לבד. השיפוע כופל את [[x]]."}]},{"id":"b","title":"b","q":"מה המספר [[b]]?","skill":"structure","notebook":false,"options":[{"t":"[[5]]","ok":true},{"t":"[[0]]","fb":"[[b]] הוא המספר שעומד לבד: [[5]]."},{"t":"[[3]]","fb":"[[3]] הוא השיפוע. [[b]] הוא המספר שעומד לבד."}]},{"id":"cut","title":"החיתוך","q":"באיזו נקודה הישר חותך את ציר [[y]]?","skill":"structure","notebook":false,"options":[{"t":"[[(5, 0)]]","fb":"על ציר [[y]] ה-[[x]] הוא [[0]]: [[(0, 5)]]."},{"t":"[[(3, 5)]]","fb":"על ציר [[y]] תמיד [[x = 0]]."},{"t":"[[(0, 5)]]","ok":true}]},{"id":"dir","title":"עולה או יורד","q":"הישר עולה או יורד?","skill":"slope","notebook":false,"options":[{"t":"עולה, כי השיפוע חיובי","ok":true},{"t":"יורד, כי [[3 < 5]]","fb":"משווים רק את הסימן של השיפוע: [[3]] חיובי, ולכן הישר עולה."},{"t":"שטוח, מקביל לציר [[x]]","fb":"ישר שטוח הוא עם שיפוע [[0]]. כאן השיפוע [[3]]."}]}]},{"id":"e02","level":1,"write":false,"title":"מהגרף למשוואה","final":"[[y = 2x − 1]]","statement":"הישר בשרטוט עובר דרך הנקודות [[A]] ו-[[B]]. מה המשוואה שלו?","steps":[{"id":"b","title":"החיתוך","q":"באיזו נקודה הישר חותך את ציר [[y]]?","skill":"coords","notebook":false,"options":[{"t":"[[(0, 1)]]","fb":"הישר חותך את ציר [[y]] מתחת לראשית: [[(0, −1)]]."},{"t":"[[(−1, 0)]]","fb":"קודם [[x]], אחר כך [[y]]: על ציר [[y]] זה [[(0, −1)]]."},{"t":"[[(0, −1)]]","ok":true}]},{"id":"m","title":"השיפוע","q":"מ-[[A]] זזים צעד אחד ימינה. כמה צריך לעלות כדי להגיע ל-[[B]]?","skill":"slope","notebook":false,"options":[{"t":"[[−1]]","fb":"עולים, לא יורדים: [[2]]."},{"t":"[[2]]","ok":true},{"t":"[[1]]","fb":"ספרו את המשבצות מ-[[P]] עד [[B]]: [[2]]."}]},{"id":"eq","title":"המשוואה","q":"מה משוואת הישר?","skill":"structure","notebook":false,"options":[{"t":"[[y = x − 1]]","fb":"השיפוע הוא [[2]], לא [[1]]."},{"t":"[[y = 2x − 1]]","ok":true},{"t":"[[y = −x + 2]]","fb":"החלפתם בין השיפוע ל-[[b]]: [[m = 2]], [[b = −1]]."},{"t":"[[y = 2x + 1]]","fb":"שימו לב לסימן: הישר חותך את ציר [[y]] ב-[[−1]]."}]}]},{"id":"e03","level":1,"write":false,"title":"ישר יורד","final":"[[m = −2]], [[b = 4]]","statement":"נתון הישר [[y = −2x + 4]].","steps":[{"id":"m","title":"השיפוע","q":"מה השיפוע של הישר?","skill":"structure","notebook":false,"options":[{"t":"[[2]]","fb":"הסימן שייך לשיפוע: [[−2]]."},{"t":"[[−2]]","ok":true},{"t":"[[4]]","fb":"[[4]] הוא [[b]]. השיפוע כופל את [[x]]."}]},{"id":"dir","title":"עולה או יורד","q":"הישר עולה או יורד?","skill":"slope","notebook":false,"options":[{"t":"שטוח","fb":"ישר שטוח הוא עם שיפוע [[0]]."},{"t":"עולה, כי [[b = 4]] חיובי","fb":"[[b]] אומר רק איפה הישר חותך את ציר [[y]]. הכיוון נקבע לפי סימן השיפוע."},{"t":"יורד, כי השיפוע שלילי","ok":true}]},{"id":"y1","title":"הצבה","q":"חשבו את [[y]] כש-[[x = 1]].","skill":"subst","notebook":true,"options":[{"t":"[[6]]","fb":"השיפוע שלילי: [[−2 · 1 = −2]], ואז [[−2 + 4]]."},{"t":"[[−2]]","fb":"שכחתם להוסיף את [[b = 4]]."},{"t":"[[2]]","ok":true},{"t":"[[−6]]","fb":"[[b = +4]]: [[−2 + 4 = 2]]."}]},{"id":"cut","title":"החיתוך","q":"באיזו נקודה הישר חותך את ציר [[y]]?","skill":"structure","notebook":false,"options":[{"t":"[[(0, 4)]]","ok":true},{"t":"[[(4, 0)]]","fb":"על ציר [[y]] ה-[[x]] הוא [[0]]."},{"t":"[[(0, −2)]]","fb":"[[−2]] הוא השיפוע. החיתוך הוא ב-[[b]]: [[(0, 4)]]."}]}]},{"id":"e04","level":1,"write":false,"title":"ישרים מיוחדים","final":"[[m = −1]], [[b = 0]], [[m = 0]]","statement":"שלושה ישרים: [[y = 5 − x]], [[y = 4x]], [[y = 3]].","steps":[{"id":"m1","title":"y = 5 − x","q":"מה השיפוע של [[y = 5 − x]]?","skill":"structure","notebook":false,"options":[{"t":"[[1]]","fb":"המינוס שייך ל-[[x]]: [[−x = −1 · x]]."},{"t":"[[5]]","fb":"[[5]] הוא המספר לבד, [[b]]. נסדר: [[y = −x + 5]]."},{"t":"[[−1]]","ok":true}]},{"id":"b2","title":"y = 4x","q":"מה [[b]] בישר [[y = 4x]]?","skill":"structure","notebook":false,"options":[{"t":"[[0]]","ok":true},{"t":"[[4]]","fb":"[[4]] הוא השיפוע. אין מספר לבד, ולכן [[b = 0]]."},{"t":"אין [[b]] בכלל","fb":"יש: [[y = 4x + 0]], ולכן [[b = 0]]."}]},{"id":"m3","title":"y = 3","q":"מה השיפוע של [[y = 3]]?","skill":"slope","notebook":false,"options":[{"t":"[[3]]","fb":"[[3]] הוא [[b]]. אין [[x]], ולכן השיפוע [[0]]."},{"t":"[[0]]","ok":true},{"t":"אין לו שיפוע","fb":"יש: השיפוע [[0]], ישר שטוח."}]},{"id":"origin","title":"בראשית","q":"איזה מהישרים עובר בראשית הצירים [[(0, 0)]]?","skill":"structure","notebook":false,"options":[{"t":"[[y = 5 − x]]","fb":"כש-[[x = 0]] יוצא [[y = 5]], לא [[0]]."},{"t":"[[y = 4x]]","ok":true},{"t":"[[y = 3]]","fb":"הישר הזה תמיד בגובה [[3]]."}]}]},{"id":"e05","level":2,"write":false,"title":"שיפוע משתי נקודות","final":"[[m = 4]]","statement":"ישר עובר דרך [[A(2, 3)]] ו-[[B(4, 11)]]. מה השיפוע שלו?","steps":[{"id":"dy","title":"העלייה","q":"כמה עלינו מ-[[A]] ל-[[B]]?","skill":"slope","notebook":true,"options":[{"t":"[[14]]","fb":"חיברתם. העלייה היא הפרש: [[11 − 3]]."},{"t":"[[−8]]","fb":"הסדר: מחסרים את ה-[[y]] של [[A]] מה-[[y]] של [[B]]: [[11 − 3]]."},{"t":"[[2]]","fb":"זו ההתקדמות ב-[[x]]. העלייה היא בציר [[y]]."},{"t":"[[8]]","ok":true}]},{"id":"dx","title":"ההתקדמות","q":"כמה התקדמנו ימינה מ-[[A]] ל-[[B]]?","skill":"slope","notebook":false,"options":[{"t":"[[2]]","ok":true},{"t":"[[6]]","fb":"חיברתם. ההתקדמות היא הפרש: [[4 − 2]]."},{"t":"[[−2]]","fb":"הסדר: [[4 − 2]]."},{"t":"[[8]]","fb":"זו העלייה. ההתקדמות היא בציר [[x]]."}]},{"id":"m","title":"השיפוע","q":"מה השיפוע?","skill":"slope","notebook":false,"options":[{"t":"[[8]]","fb":"זו רק העלייה. מחלקים בהתקדמות."},{"t":"[[2.75]]","fb":"חילקתם [[11 / 4]]. מחלקים את ההפרשים: [[8 / 2]]."},{"t":"[[4]]","ok":true},{"t":"[[0.25]]","fb":"הפכתם: עלייה חלקי התקדמות, [[8 / 2]]."}]},{"id":"dir","title":"עולה או יורד","q":"הישר עולה או יורד?","skill":"slope","notebook":false,"options":[{"t":"אי אפשר לדעת","fb":"הסימן של השיפוע אומר: חיובי ⟵ עולה."},{"t":"יורד","fb":"השיפוע [[4]] חיובי, ולכן הישר עולה."},{"t":"עולה, כי השיפוע חיובי","ok":true}]}]},{"id":"e06","level":2,"write":false,"title":"שיפוע שלילי","final":"[[m = −3]]","statement":"ישר עובר דרך [[A(1, 7)]] ו-[[B(3, 1)]]. מה השיפוע שלו?","steps":[{"id":"dy","title":"העלייה","q":"חשבו את העלייה מ-[[A]] ל-[[B]]: [[1 − 7]].","skill":"negatives","notebook":true,"options":[{"t":"[[8]]","fb":"חיברתם. [[1 − 7 = −6]]."},{"t":"[[2]]","fb":"זו ההתקדמות ב-[[x]]."},{"t":"[[6]]","fb":"הסדר חשוב: [[1 − 7 = −6]]. ירדנו, ולכן התוצאה שלילית."},{"t":"[[−6]]","ok":true}]},{"id":"m","title":"השיפוע","q":"ההתקדמות היא [[2]]. מה השיפוע?","skill":"slope","notebook":false,"options":[{"t":"[[−0.33]]","fb":"הפכתם: עלייה חלקי התקדמות, [[−6 / 2]]."},{"t":"[[−3]]","ok":true},{"t":"[[3]]","fb":"הישר יורד, ולכן השיפוע שלילי: [[−6 / 2]]."},{"t":"[[−6]]","fb":"זו רק העלייה. מחלקים ב-[[2]]."}]},{"id":"swap","title":"בסדר הפוך","q":"אם מחשבים מ-[[B]] ל-[[A]]: [[(7 − 1) / (1 − 3)]], מה יוצא?","skill":"negatives","notebook":false,"options":[{"t":"אותו שיפוע, [[−3]]","ok":true},{"t":"שיפוע אחר","fb":"הישר הוא אותו ישר, ולכן גם השיפוע."},{"t":"[[3]]","fb":"[[(7 − 1) / (1 − 3) = 6 / (−2) = −3]]."}]},{"id":"dir","title":"עולה או יורד","q":"הישר עולה או יורד?","skill":"slope","notebook":false,"options":[{"t":"עולה","fb":"השיפוע שלילי, [[−3]]: הישר יורד."},{"t":"יורד","ok":true},{"t":"שטוח","fb":"השיפוע לא [[0]]."}]}]},{"id":"e07","level":2,"write":false,"title":"שיפוע ומשוואה מהגרף","final":"[[y = 2x + 3]]","statement":"הישר בשרטוט עובר דרך [[A(−2, −1)]] ו-[[B(2, 7)]]. מצאו את המשוואה שלו.","steps":[{"id":"dy","title":"העלייה","q":"כמה עלינו? [[7 − (−1)]]","skill":"negatives","notebook":true,"options":[{"t":"[[8]]","ok":true},{"t":"[[6]]","fb":"מחסרים שלילי: [[7 − (−1) = 7 + 1]]."},{"t":"[[−8]]","fb":"הסדר: [[7 − (−1) = 8]]."},{"t":"[[4]]","fb":"זו ההתקדמות ב-[[x]]."}]},{"id":"m","title":"השיפוע","q":"ההתקדמות היא [[2 − (−2) = 4]]. מה השיפוע?","skill":"slope","notebook":false,"options":[{"t":"[[8]]","fb":"זו העלייה. מחלקים ב-[[4]]."},{"t":"[[0.5]]","fb":"הפכתם: עלייה חלקי התקדמות, [[8 / 4]]."},{"t":"[[4]]","fb":"זו ההתקדמות. [[m = 8 / 4]]."},{"t":"[[2]]","ok":true}]},{"id":"b","title":"החיתוך","q":"לפי הגרף, באיזו נקודה הישר חותך את ציר [[y]]?","skill":"coords","notebook":false,"options":[{"t":"[[(3, 0)]]","fb":"על ציר [[y]]: [[(0, 3)]]."},{"t":"[[(0, 2)]]","fb":"הסתכלו שוב היכן הישר חוצה את ציר [[y]]: בגובה [[3]]."},{"t":"[[(0, 3)]]","ok":true}]},{"id":"eq","title":"המשוואה","q":"מה משוואת הישר?","skill":"structure","notebook":false,"options":[{"t":"[[y = 2x − 1]]","fb":"[[b]] הוא החיתוך עם ציר [[y]]: [[3]]."},{"t":"[[y = 2x + 3]]","ok":true},{"t":"[[y = 8x + 3]]","fb":"השיפוע הוא [[8 / 4 = 2]]."},{"t":"[[y = 3x + 2]]","fb":"החלפתם: [[m = 2]], [[b = 3]]."}]}]},{"id":"e08","level":2,"write":false,"title":"מחיר נסיעה במונית","final":"פתיחה [[12]], [[4]] לקילומטר","statement":"מחיר נסיעה במונית: [[y = 4x + 12]], כש-[[x]] הוא מספר הקילומטרים ו-[[y]] המחיר בשקלים.","steps":[{"id":"b","title":"המספר 12","q":"מה המשמעות של [[12]]?","skill":"structure","notebook":false,"options":[{"t":"מחיר הפתיחה, לפני שנוסעים","ok":true},{"t":"המחיר של [[12]] קילומטרים","fb":"[[12]] הוא המחיר כש-[[x = 0]], עוד לפני שנסענו."},{"t":"המחיר לכל קילומטר","fb":"המחיר לכל קילומטר הוא השיפוע, [[4]]."}]},{"id":"m","title":"המספר 4","q":"מה המשמעות של השיפוע [[4]]?","skill":"slope","notebook":false,"options":[{"t":"הנסיעה כולה עולה [[4]] שקלים","fb":"השיפוע הוא קצב: כמה מוסיפים לכל קילומטר."},{"t":"[[4]] קילומטרים חינם","fb":"השיפוע הוא המחיר לכל קילומטר."},{"t":"כל קילומטר מוסיף [[4]] שקלים","ok":true}]},{"id":"p10","title":"10 קילומטרים","q":"כמה עולה נסיעה של [[10]] קילומטרים?","skill":"subst","notebook":true,"options":[{"t":"[[22]] ₪","fb":"כופלים את [[10]] ב-[[4]]: [[4 · 10 + 12]]."},{"t":"[[160]] ₪","fb":"קודם כפל, אחר כך חיבור: [[4 · 10 + 12]]."},{"t":"[[52]] ₪","ok":true},{"t":"[[40]] ₪","fb":"שכחתם את מחיר הפתיחה, [[12]]."}]},{"id":"km","title":"כמה נסעו?","q":"נסיעה עלתה [[32]] שקלים. כמה קילומטרים נסעו?","skill":"subst","notebook":false,"options":[{"t":"[[5]] ק״מ","ok":true},{"t":"[[11]] ק״מ","fb":"מחסרים את [[12]], לא מוסיפים: [[(32 − 12) / 4]]."},{"t":"[[8]] ק״מ","fb":"קודם מורידים את מחיר הפתיחה: [[32 − 12 = 20]], ואז [[20 / 4]]."},{"t":"[[20]] ק״מ","fb":"[[20]] שקלים הם על הקילומטרים. כל קילומטר עולה [[4]]."}]}]},{"id":"e09","level":2,"write":false,"title":"מהטבלה למשוואה","final":"[[y = 3x − 2]]","statement":"בטבלה ערכים של ישר: [[x = 0, 1, 2, 3]] ו-[[y = −2, 1, 4, 7]].","steps":[{"id":"b","title":"b","q":"כש-[[x = 0]], [[y = −2]]. מה זה אומר על [[b]]?","skill":"structure","notebook":false,"options":[{"t":"[[b = −2]]","ok":true},{"t":"[[b = 0]]","fb":"[[b]] הוא ה-[[y]] כש-[[x = 0]]: [[−2]]."},{"t":"[[b = 3]]","fb":"[[3]] הוא הקפיצה בין הערכים, השיפוע."}]},{"id":"m","title":"הקפיצה","q":"בכל פעם ש-[[x]] גדל ב-[[1]], בכמה גדל [[y]]?","skill":"slope","notebook":false,"options":[{"t":"[[−2]]","fb":"[[−2]] הוא [[b]]. ההפרש בין ערכי [[y]] הוא [[3]]."},{"t":"[[3]]","ok":true},{"t":"[[1]]","fb":"[[1]] הוא הצעד ב-[[x]]. ב-[[y]]: מ-[[−2]] ל-[[1]], ומ-[[1]] ל-[[4]]."}]},{"id":"eq","title":"המשוואה","q":"מה משוואת הישר?","skill":"structure","notebook":false,"options":[{"t":"[[y = 3x − 2]]","ok":true},{"t":"[[y = 3x + 2]]","fb":"שימו לב לסימן: [[b = −2]]."},{"t":"[[y = x − 2]]","fb":"השיפוע הוא [[3]]."},{"t":"[[y = −2x + 3]]","fb":"החלפתם: [[m = 3]], [[b = −2]]."}]},{"id":"x10","title":"x = 10","q":"חשבו את [[y]] כש-[[x = 10]].","skill":"subst","notebook":true,"options":[{"t":"[[8]]","fb":"כופלים: [[3 · 10]], לא [[3 + 10]]."},{"t":"[[30]]","fb":"שכחתם את [[b = −2]]."},{"t":"[[28]]","ok":true},{"t":"[[32]]","fb":"[[b = −2]]: [[30 − 2]]."}]}]},{"id":"e10","level":3,"write":false,"title":"נקודה ושיפוע","final":"[[y = 3x − 2]]","statement":"מצאו את משוואת הישר עם שיפוע [[3]] שעובר דרך [[(2, 4)]].","steps":[{"id":"form","title":"הנוסחה","q":"איך כותבים את הישר לפי הנוסחה?","skill":"pointSlope","notebook":false,"options":[{"t":"[[y + 4 = 3(x + 2)]]","fb":"בנוסחה יש מינוס: [[y − 4]] ו-[[x − 2]]."},{"t":"[[y − 4 = 2(x − 3)]]","fb":"השיפוע הוא [[3]]."},{"t":"[[y − 2 = 3(x − 4)]]","fb":"החלפתם: [[x₁ = 2]], [[y₁ = 4]]."},{"t":"[[y − 4 = 3(x − 2)]]","ok":true}]},{"id":"open","title":"פתיחת סוגריים","q":"פתחו סוגריים: [[3(x − 2) = ?]]","skill":"pointSlope","notebook":true,"options":[{"t":"[[3x − 2]]","fb":"כופלים את שני האיברים: [[3 · 2 = 6]]."},{"t":"[[3x + 6]]","fb":"הסימן נשאר מינוס: [[3 · (−2) = −6]]."},{"t":"[[3x − 6]]","ok":true}]},{"id":"eq","title":"המשוואה","q":"מה משוואת הישר בצורה [[y = mx + b]]?","skill":"pointSlope","notebook":false,"options":[{"t":"[[y = 3x − 6]]","fb":"שכחתם להעביר את [[4]]: [[y = 3x − 6 + 4]]."},{"t":"[[y = 3x − 2]]","ok":true},{"t":"[[y = 3x + 2]]","fb":"[[−6 + 4 = −2]]."},{"t":"[[y = 3x − 10]]","fb":"מעבירים את [[−4]] לצד השני: הוא הופך ל-[[+4]]."}]},{"id":"check","title":"בדיקה","q":"האם [[(2, 4)]] נמצאת על הישר שמצאנו?","skill":"subst","notebook":false,"options":[{"t":"כן: [[3 · 2 − 2 = 4]]","ok":true},{"t":"לא","fb":"הציבו [[x = 2]]: [[3 · 2 − 2 = 4]]. יוצא בדיוק."},{"t":"צריך שרטוט כדי לדעת","fb":"מספיק להציב במשוואה."}]}]},{"id":"e11","level":3,"write":false,"title":"נקודה עם x שלילי","final":"[[y = −2x + 3]]","statement":"מצאו את משוואת הישר עם שיפוע [[−2]] שעובר דרך [[(−1, 5)]].","steps":[{"id":"form","title":"הנוסחה","q":"איך כותבים את הישר לפי הנוסחה?","skill":"pointSlope","notebook":false,"options":[{"t":"[[y + 5 = −2(x + 1)]]","fb":"ה-[[y]] של הנקודה הוא [[5]]: [[y − 5]]."},{"t":"[[y − 5 = −2(x + 1)]]","ok":true},{"t":"[[y − 5 = −2(x − 1)]]","fb":"[[x − (−1) = x + 1]]."},{"t":"[[y − 5 = 2(x + 1)]]","fb":"השיפוע הוא [[−2]]."}]},{"id":"open","title":"פתיחת סוגריים","q":"פתחו סוגריים: [[−2(x + 1) = ?]]","skill":"negatives","notebook":true,"options":[{"t":"[[−2x + 1]]","fb":"כופלים גם את [[1]] ב-[[−2]]."},{"t":"[[−2x − 2]]","ok":true},{"t":"[[−2x + 2]]","fb":"[[−2 · 1 = −2]]."}]},{"id":"eq","title":"המשוואה","q":"מה משוואת הישר?","skill":"pointSlope","notebook":false,"options":[{"t":"[[y = −2x + 3]]","ok":true},{"t":"[[y = 2x + 3]]","fb":"השיפוע נשאר [[−2]]."},{"t":"[[y = −2x − 7]]","fb":"מעבירים [[−5]] לצד השני כ-[[+5]]: [[−2 + 5 = 3]]."},{"t":"[[y = −2x − 2]]","fb":"שכחתם להעביר את [[5]]."}]},{"id":"cut","title":"החיתוך","q":"באיזו נקודה הישר חותך את ציר [[y]]?","skill":"structure","notebook":false,"options":[{"t":"[[(−1, 5)]]","fb":"זו הנקודה הנתונה. החיתוך הוא ב-[[x = 0]]: [[(0, 3)]]."},{"t":"[[(0, 3)]]","ok":true},{"t":"[[(0, 5)]]","fb":"[[5]] הוא ה-[[y]] של הנקודה [[(−1, 5)]], לא של החיתוך."}]}]},{"id":"e12","level":3,"write":false,"title":"ישר משתי נקודות","final":"[[y = 3x − 1]]","statement":"מצאו את משוואת הישר שעובר דרך [[(1, 2)]] ו-[[(3, 8)]].","steps":[{"id":"m","title":"השיפוע","q":"מה השיפוע?","skill":"slope","notebook":true,"options":[{"t":"[[0.33]]","fb":"הפכתם: [[6 / 2]]."},{"t":"[[−3]]","fb":"הישר עולה: [[(8 − 2) / (3 − 1) = 3]]."},{"t":"[[6]]","fb":"זו העלייה. מחלקים בהתקדמות: [[6 / 2]]."},{"t":"[[3]]","ok":true}]},{"id":"form","title":"הנוסחה","q":"בעזרת הנקודה [[(1, 2)]]: איך כותבים את הישר?","skill":"pointSlope","notebook":false,"options":[{"t":"[[y − 2 = 3(x − 1)]]","ok":true},{"t":"[[y − 1 = 3(x − 2)]]","fb":"החלפתם: [[x₁ = 1]], [[y₁ = 2]]."},{"t":"[[y − 2 = 6(x − 1)]]","fb":"השיפוע הוא [[3]]."}]},{"id":"eq","title":"המשוואה","q":"מה משוואת הישר?","skill":"pointSlope","notebook":false,"options":[{"t":"[[y = 3x + 1]]","fb":"[[−3 + 2 = −1]]."},{"t":"[[y = 3x + 5]]","fb":"[[3(x − 1) = 3x − 3]], ואז [[+ 2]]."},{"t":"[[y = 3x − 1]]","ok":true},{"t":"[[y = 3x − 3]]","fb":"שכחתם להעביר את [[2]]."}]},{"id":"other","title":"הנקודה השנייה","q":"אם משתמשים בנקודה [[(3, 8)]] במקום [[(1, 2)]], מה יוצא?","skill":"pointSlope","notebook":false,"options":[{"t":"משוואה אחרת","fb":"זה אותו ישר: [[y − 8 = 3(x − 3)]] נותן [[y = 3x − 1]]."},{"t":"אי אפשר להשתמש בה","fb":"אפשר להשתמש בכל נקודה על הישר."},{"t":"אותה משוואה","ok":true}]}]}]};
 const VIDEOS = {"line-equation-e01":{"duration":48.77,"segs":{"intro":[0,6.27],"q:m":[6.07,9.43],"a:m":[9.23,13.33],"q:b":[13.13,16.13],"a:b":[15.93,19.6],"q:cut":[19.4,24.2],"a:cut":[24,31.4],"q:dir":[31.2,34.93],"a:dir":[34.73,41.57],"outro":[41.37,48.77]}},"line-equation-e02":{"duration":45.5,"segs":{"intro":[0,5.4],"q:b":[5.2,9.77],"a:b":[9.57,17.23],"q:m":[17.03,23.67],"a:m":[23.47,28.63],"q:eq":[28.43,31.63],"a:eq":[31.43,37.7],"outro":[37.5,45.5]}},"line-equation-e03":{"duration":56.83,"segs":{"intro":[0,6.47],"q:m":[6.27,9.7],"a:m":[9.5,14.73],"q:dir":[14.53,18.37],"a:dir":[18.17,24.5],"q:y1":[24.3,32.1],"a:y1":[31.9,38.6],"q:cut":[38.4,43.07],"a:cut":[42.87,47.03],"outro":[46.83,56.83]}},"line-equation-e04":{"duration":65.2,"segs":{"intro":[0,7.03],"q:m1":[6.83,11.93],"a:m1":[11.73,21],"q:b2":[20.8,25.33],"a:b2":[25.13,33.9],"q:m3":[33.7,37.93],"a:m3":[37.73,45.33],"q:origin":[45.13,50.57],"a:origin":[50.37,55.97],"outro":[55.77,65.2]}},"line-equation-e05":{"duration":49.13,"segs":{"intro":[0,8.97],"q:dy":[8.77,15.67],"a:dy":[15.47,19.77],"q:dx":[19.57,24.17],"a:dx":[23.97,28.37],"q:m":[28.17,31.17],"a:m":[30.97,35.77],"q:dir":[35.57,39.47],"a:dir":[39.27,43.13],"outro":[42.93,49.13]}},"line-equation-e06":{"duration":61.5,"segs":{"intro":[0,6.4],"q:dy":[6.2,15.07],"a:dy":[14.87,19.23],"q:m":[19.03,23.53],"a:m":[23.33,26.93],"q:swap":[26.73,34.77],"a:swap":[34.57,47.73],"q:dir":[47.53,51.43],"a:dir":[51.23,54.8],"outro":[54.6,61.5]}},"line-equation-e07":{"duration":56.87,"segs":{"intro":[0,7.53],"q:dy":[7.33,15.13],"a:dy":[14.93,19.8],"q:m":[19.6,26.23],"a:m":[26.03,29.73],"q:b":[29.53,35.03],"a:b":[34.83,40.43],"q:eq":[40.23,43.4],"a:eq":[43.2,48.97],"outro":[48.77,56.87]}},"line-equation-e08":{"duration":67.37,"segs":{"intro":[0,10.17],"q:b":[9.97,13.37],"a:b":[13.17,19.17],"q:m":[18.97,22.7],"a:m":[22.5,29.87],"q:p10":[29.67,37.67],"a:p10":[37.47,43.33],"q:km":[43.13,49],"a:km":[48.8,59.33],"outro":[59.13,67.37]}},"line-equation-e09":{"duration":68.47,"segs":{"intro":[0,11.87],"q:b":[11.67,18.13],"a:b":[17.93,23.8],"q:m":[23.6,29.1],"a:m":[28.9,38.27],"q:eq":[38.07,41.3],"a:eq":[41.1,47.17],"q:x10":[46.97,54.47],"a:x10":[54.27,60.63],"outro":[60.43,68.47]}},"line-equation-e10":{"duration":70.97,"segs":{"intro":[0,7.1],"q:form":[6.9,10.77],"a:form":[10.57,21.8],"q:open":[21.6,31.07],"a:open":[30.87,36.93],"q:eq":[36.73,42.7],"a:eq":[42.5,51.9],"q:check":[51.7,56.7],"a:check":[56.5,63.23],"outro":[63.03,70.97]}},"line-equation-e11":{"duration":63.67,"segs":{"intro":[0,6.03],"q:form":[5.83,9.67],"a:form":[9.47,18.97],"q:open":[18.77,28.37],"a:open":[28.17,34.7],"q:eq":[34.5,37.77],"a:eq":[37.57,45.67],"q:cut":[45.47,50.03],"a:cut":[49.83,55.3],"outro":[55.1,63.67]}},"line-equation-e12":{"duration":68.7,"segs":{"intro":[0,8.9],"q:m":[8.7,14.9],"a:m":[14.7,22.7],"q:form":[22.5,28.8],"a:form":[28.6,33.4],"q:eq":[33.2,36.53],"a:eq":[36.33,44.1],"q:other":[43.9,49.37],"a:other":[49.17,60.9],"outro":[60.7,68.7]}},"line-equation-entry":{"duration":40.77,"segs":{"intro":[0,6.37],"q:1":[6.17,9.83],"a:1":[9.63,17.9],"q:2":[17.7,23.53],"a:2":[23.33,30.27],"q:3":[30.07,34.23],"a:3":[34.03,39.77]}},"line-equation-teach-1":{"duration":48.93,"segs":{"intro":[0,32.07],"q":[31.87,38.47],"a":[38.27,47.93]}},"line-equation-teach-2":{"duration":44.1,"segs":{"intro":[0,29.87],"q":[29.67,36.37],"a":[36.17,43.1]}},"line-equation-teach-3":{"duration":44.47,"segs":{"intro":[0,30.47],"q":[30.27,36.3],"a":[36.1,43.47]}},"line-equation-teach-4":{"duration":39.8,"segs":{"intro":[0,23.57],"q":[23.37,29.63],"a":[29.43,38.8]}},"line-equation-level-3":{"duration":57.33,"segs":{"intro":[0,37.13],"q":[36.93,43.3],"a":[43.1,56.33]}},"line-equation-cut-structure":{"duration":12.93,"segs":{"q":[1.3,7.7],"a":[7.5,11.93]}},"line-equation-cut-slope":{"duration":13.3,"segs":{"q":[1.3,7.57],"a":[7.37,12.3]}},"line-equation-cut-pointSlope":{"duration":16.73,"segs":{"q":[1.3,8.5],"a":[8.3,15.73]}},"line-equation-demo-1":{"duration":26.17,"segs":{"all":[0,26.17]}},"line-equation-demo-2":{"duration":25.67,"segs":{"all":[0,25.67]}},"line-equation-demo-3":{"duration":29.33,"segs":{"all":[0,29.33]}},"line-equation-skill-coords":{"duration":27.47,"segs":{"all":[0,27.47]}},"line-equation-skill-subst":{"duration":18.2,"segs":{"all":[0,18.2]}},"line-equation-skill-negatives":{"duration":20.57,"segs":{"all":[0,20.57]}},"line-equation-skill-structure":{"duration":25.23,"segs":{"all":[0,25.23]}},"line-equation-skill-slope":{"duration":24.87,"segs":{"all":[0,24.87]}},"line-equation-skill-pointSlope":{"duration":25.63,"segs":{"all":[0,25.63]}}};
 const {unit: UNIT, exercises: EXERCISES, entry: ENTRY, cuts: CUTS, skills: SKILLS, teach: TEACH = [], levelIntros: LEVEL_INTROS = {}} = DATA;
 // A class pilot (units/<id>/pilot.json): student codes, the teacher's Google Form. Off in teacher view.
@@ -2110,11 +2251,11 @@ function play(vid, seg, toSeg = seg) {
 	if (from == null || to == null) return Promise.resolve();
 	lastClip = {vid, from, to};
 	// What the student can watch again from the answers: the question, and the last explanation.
-	if (String(toSeg).startsWith('q')) lastQ = lastClip;
+	if (String(toSeg).startsWith('q')) { lastQ = lastClip; askedAt = Date.now(); }
 	else if (!/-dictation$/.test(vid)) lastX = lastClip;
 	return playRange(lastClip);
 }
-let lastQ = null, lastX = null;
+let lastQ = null, lastX = null, askedAt = 0;
 function replayClip(clip) {
 	if (!clip) return;
 	M.replays++;
@@ -2129,6 +2270,18 @@ function showPaused(paused) {
 	pauseBtn.setAttribute('aria-label', paused ? 'המשך' : 'עצירה');
 	pauseBtn.title = paused ? 'המשך' : 'עצירה';
 }
+let skipAt = 0;
+function skipNote() {
+	M.skips = (M.skips ?? 0) + 1;
+	if (Date.now() - skipAt > 6000) { skipAt = Date.now(); toast('צופים פעם אחת עד הסוף, ואז אפשר לחזור ולדלג 🙂'); }
+}
+// A video plays only while the lesson is in view: leaving the page pauses it, coming back goes on.
+let pausedHidden = false;
+document.addEventListener('visibilitychange', () => {
+	if (!active || video.webkitDisplayingFullscreen) return;
+	if (document.hidden && !video.paused) { video.pause(); pausedHidden = true; showPaused(true); }
+	else if (!document.hidden && pausedHidden) { pausedHidden = false; video.play().then(() => { showPaused(false); active?.tick(); }).catch(() => { startBtn.hidden = false; }); }
+});
 const blobs = new Map();
 function mediaUrl(vid) {
 	if (!blobs.has(vid)) {
@@ -2163,10 +2316,15 @@ function playRange(clip) {
 			wake();
 			resolve();
 		};
+		// Watched, not skipped: what was seen grows only with ordinary playing. A jump past it (the
+		// phone's own player in full screen, a scrub) goes back gently to the last moment seen.
 		const check = () => {
-			if (active && video.currentTime <= active.stopAt) active.seen = Math.max(active.seen, video.currentTime);
+			if (!active) return;
+			const t = video.currentTime;
+			if (t > active.seen + 2) { video.currentTime = active.seen; skipNote(); showTime(); return; }
+			if (t <= active.stopAt) active.seen = Math.max(active.seen, t);
 			showTime();
-			if (video.currentTime >= stopAt || video.ended) done();
+			if (t >= stopAt || (video.ended && active.seen >= stopAt - 2)) done();
 		};
 		const tick = () => { check(); if (token === playToken && !video.paused) raf = requestAnimationFrame(tick); };
 		// No skipping ahead: the student can go back anywhere, and forward only over what was seen.
@@ -2174,6 +2332,7 @@ function playRange(clip) {
 		showPaused(false);
 		wake();
 		video.addEventListener('timeupdate', check);
+		video.onseeking = () => { if (active && token === playToken && video.currentTime > active.seen + 2) { video.currentTime = active.seen; skipNote(); } };
 		const go = () => {
 			if (token !== playToken) return;
 			video.currentTime = from;
@@ -2296,10 +2455,30 @@ function choose(options, {q = '', given = '', prompt = '', note = '', out = -1, 
 		const why = el('p', {className: 'why', hidden: true});
 		const dk = el('button', {type: 'button', className: 'dont-know', textContent: 'אני לא יודע/ת'});
 		const shown = Date.now();
+		// Think time: from the moment the question was asked in the video (UNIT.answerWait seconds;
+		// a second try waits less). "I don't know" stays open: it brings a hint, not the answer.
+		const full = second ? UNIT.answerWaitSecond ?? Math.min(10, UNIT.answerWait ?? 0) : UNIT.answerWait ?? 0;
+		const since = askedAt && Date.now() - askedAt < 180000 ? (Date.now() - askedAt) / 1000 : 0;
+		let wait = window.__fast || TEACHER ? 0 : Math.max(0, Math.ceil(full - since));
+		const openAt = shown + wait * 1000;
+		let think = null;
+		if (wait > 0) {
+			list.classList.add('waiting');
+			const fill = el('div', {className: 'fill'}), label = el('span');
+			think = el('div', {className: 'thinkbar', role: 'status'}, [label, el('div', {className: 'track'}, fill)]);
+			const show = () => { label.textContent = wait > 0 ? `⏳ קוראים וחושבים. אפשר לענות בעוד ${wait} שניות` : '✓ אפשר לענות'; fill.style.width = `${Math.round(100 * (1 - wait / full))}%`; };
+			show();
+			const timer = setInterval(() => {
+				wait--;
+				show();
+				if (wait <= 0 || closed) { clearInterval(timer); list.classList.remove('waiting'); setTimeout(() => think.remove(), 1200); }
+			}, 1000);
+			M.waits = (M.waits ?? 0) + 1;
+		}
 		const finish = (r) => {
 			for (const b of list.children) b.disabled = true;
 			dk.hidden = true;
-			const fastWrong = !r.ok && !r.dontKnow && Date.now() - shown < 1500;
+			const fastWrong = !r.ok && !r.dontKnow && Date.now() - openAt < 1500;
 			guessRun = fastWrong ? guessRun + 1 : r.ok ? guessRun : 0;
 			resolve(r);
 		};
@@ -2307,7 +2486,9 @@ function choose(options, {q = '', given = '', prompt = '', note = '', out = -1, 
 			const b = el('button', {type: 'button', className: `option${i === out ? ' out' : ''}`}, [el('span', {className: 'key', textContent: 'אבגד'[i]}), el('span', {}, rich(o.t))]);
 			if (i === out) b.disabled = true;
 			b.addEventListener('click', () => {
+				if (list.classList.contains('waiting')) return; // still thinking: keyboard or script presses wait too
 				track(o);
+				answerEvent(o, second, Math.max(0, Date.now() - openAt), !o.ok && Date.now() - openAt < 1500);
 				scoreAnswer(o, b, options, second);
 				if (o.ok) { b.classList.add('right'); finish({ok: true, picked: plain(o.t), index: i}); return; }
 				b.classList.add('wrong');
@@ -2318,14 +2499,14 @@ function choose(options, {q = '', given = '', prompt = '', note = '', out = -1, 
 			});
 			list.append(b);
 		});
-		dk.addEventListener('click', () => { track(null); GAME.combo = 0; hud(); finish({ok: false, dontKnow: true}); });
+		dk.addEventListener('click', () => { track(null); FEED.emit('help', {}); GAME.combo = 0; hud(); finish({ok: false, dontKnow: true}); });
 		if (guessRun >= 2 && !window.__fast) {
 			guessRun = 0;
 			list.classList.add('locked');
 			toast('רגע! קוראים את השאלה עד הסוף, ורק אז בוחרים 🙂');
 			setTimeout(() => list.classList.remove('locked'), 4000);
 		}
-		answer.replaceChildren(...[qcard(q, given), prompt ? el('p', {className: 'prompt', textContent: prompt}) : null, note ? el('p', {className: 'note'}, rich(note)) : null, list, why, dk, qtools()].filter(Boolean));
+		answer.replaceChildren(...[qcard(q, given), prompt ? el('p', {className: 'prompt', textContent: prompt}) : null, note ? el('p', {className: 'note'}, rich(note)) : null, think, list, why, dk, qtools()].filter(Boolean));
 	});
 }
 
@@ -2365,6 +2546,7 @@ function learn(skill, ok, n = 3) {
 	const p = know(skill), g = 1 / Math.max(2, n), s = BKT.slip;
 	const post = ok ? (p * (1 - s)) / (p * (1 - s) + (1 - p) * g) : (p * s) / (p * s + (1 - p) * (1 - g));
 	state.know[skill] = post + (1 - post) * BKT.learn;
+	if (pendingAns) Object.assign(pendingAns, {skill, p: Math.round(state.know[skill] * 100) / 100});
 }
 
 // ---------------------------------------------------------------------------
@@ -2475,7 +2657,9 @@ const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 // An answer: pluses (10, or 15 in a streak of 3+), the streak, and the badge count.
 function scoreAnswer(o, button, options, second = false) {
 	if (!o || !o.ok) {
-		GAME.combo = 0;
+		// A shield card keeps the streak through one mistake.
+		if (GAME.shield && GAME.combo > 0) { GAME.shield = false; setTimeout(() => toast('🛡️ המגן שמר על הרצף שלכם!'), 600); }
+		else GAME.combo = 0;
 		hud();
 		tone(SOUND.almost);
 		buzz(30);
@@ -2498,6 +2682,7 @@ function scoreAnswer(o, button, options, second = false) {
 		GAME.beaten[m] = (GAME.beaten[m] ?? 0) + 1;
 		if (badges[m] && GAME.beaten[m] === 3 && !GAME.badges.includes(m)) {
 			GAME.badges.push(m);
+			FEED.emit('badge', {mis: m});
 			setTimeout(() => { tone(SOUND.badge); toast(`🏅 תג חדש: ${badges[m]}`); }, 900);
 		}
 	}
@@ -2546,6 +2731,32 @@ const starsEarned = () => {
 // reload continues where the student was. At the end it goes, with the survey, to the teacher's
 // Google Form (a page here cannot send data anywhere itself; a link can).
 // ---------------------------------------------------------------------------
+// The class feed: every action of the student is one event (docs/app/FOR-ROI.md). It stays on this
+// device and reaches a class board in the same browser; on the site, app/js/feed-bridge.js fills in
+// send() and the events reach the teacher's screens. FEED.phase is the lesson stage (app/js/model.js
+// PHASES): 0 opening, 1 entry check, 2 teaching, 3 dictation, 4 practice, 5 notebook task, 6 end.
+const FEED = (() => {
+	const KEY = 'ahub:feed';
+	const ch = 'BroadcastChannel' in window ? new BroadcastChannel('ahub-class') : null;
+	return {
+		phase: 0,
+		emit(type, payload = {}) {
+			const e = {type, lesson: UNIT.id, num: UNIT.num ?? null, who: NICK || null, t: Date.now(), step: this.phase, ...payload};
+			try { const a = JSON.parse(localStorage.getItem(KEY) ?? '[]'); a.push(e); localStorage.setItem(KEY, JSON.stringify(a.slice(-300))); } catch {}
+			try { ch?.postMessage(e); } catch {}
+			this.send(e);
+		},
+		send() {},
+	};
+})();
+window.AHUB_FEED = FEED;
+// One answer = one event, sent right after the answer (a tick later, so learn() can add the skill
+// and its new knowledge estimate p): {first, right, ms, rapid, mis, skill, p}.
+let pendingAns = null;
+function answerEvent(o, second, ms, rapid) {
+	pendingAns = {first: !second && !!o.ok, right: !!o.ok, second, ms, rapid: rapid ? 1 : 0, ...(!o.ok && o.mis ? {mis: o.mis} : {})};
+	setTimeout(() => { if (!pendingAns) return; const a = pendingAns; pendingAns = null; FEED.emit(FEED.phase >= 4 ? 'practice' : 'concept', a); }, 0);
+}
 const M = {code: null, answers: 0, right: 0, dk: 0, mis: {}, left: 0, outMs: 0, replays: 0, pre: null, post: null, phases: [], sent: false, survey: null};
 function track(o) {
 	if (!PILOT) return;
@@ -2694,6 +2905,7 @@ function dataLine() {
 		`left=${M.left}`, `out=${Math.round(M.outMs / 1000)}s`, `replays=${M.replays}`, `mis=${mis}`,
 		`plus=${GAME.plus}`, `best=${GAME.best}`, `stars=${starsEarned()}`, `badges=${GAME.badges.join(',') || '-'}`,
 		`dev=${matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'}`, `w=${innerWidth}`, `note=${state.teacherNote ? 1 : 0}`, `ex=${ex}`,
+		`skips=${M.skips ?? 0}`, `quiz=${M.quiz ? `${M.quiz.photos}p/${M.quiz.sent ? 'sent' : 'kept'}/${M.quiz.min}m` : '-'}`,
 	].join(' | ');
 }
 const surveyLine = () => SURVEY.filter((s) => !s.text).map((s) => `${s.k}=${M.survey?.[s.k] ?? '-'}`).join(' | ');
@@ -2760,6 +2972,7 @@ async function showDemo(level) {
 }
 
 async function runEntry() {
+	FEED.phase = 1;
 	const vid = `${UNIT.id}-entry`;
 	let score = 0;
 	const missed = [];
@@ -2788,6 +3001,13 @@ async function runEntry() {
 		await next('לשאלה הבאה', 'הבנו? +5 על הלמידה', '');
 	}
 	state.entryScore = score;
+	FEED.emit('entry', {score: Math.round((score / ENTRY.length) * 100) / 100, level: score === ENTRY.length ? 2 : 1});
+	// The main task teaches each skill in its section: the entry only sets the starting track.
+	if (MS) {
+		state.level = score === ENTRY.length ? 2 : 1;
+		state.log.push(`בדיקת כניסה: ${score}/${ENTRY.length}, מתחילים במסלול "${MLV[state.level]}"`);
+		return;
+	}
 	if (TEACH.length) {
 		// A new topic: everyone learns it first. A missing basic gets its short video before that.
 		state.level = 1;
@@ -2821,6 +3041,7 @@ async function runEntry() {
 async function runDictation() {
 	const vid = `${UNIT.id}-dictation`;
 	if (!VIDEOS[vid] && !window.__fast) return;
+	FEED.phase = 3;
 	const n = DATA.dictation.lines;
 	const dots = (k) => Array.from({length: n}, (_, i) => (i < k ? 'done' : i === k ? 'now' : ''));
 	showLesson('כותבים במחברת');
@@ -3034,9 +3255,9 @@ function startClock() {
 	clearInterval(clockTimer);
 	let warned = false;
 	clockTimer = setInterval(() => {
-		if (window.__fast || TEACHER || closed) return;
+		if (window.__fast || TEACHER || closed || inQuiz) return;
 		const min = (Date.now() - state.started) / 60000;
-		if (!warned && min >= HARD_MIN() - 5) { warned = true; toast('⏱️ עוד 5 דקות והלומדה נסגרת'); }
+		if (!warned && min >= HARD_MIN() - 5) { warned = true; toast(MS ? '⏱️ עוד 5 דקות: מסיימים לכתוב ומגישים' : QUIZ && !passed('quiz') ? '⏱️ עוד 5 דקות ועוברים למבדק' : '⏱️ עוד 5 דקות והלומדה נסגרת'); }
 		if (min >= HARD_MIN()) endNow();
 	}, 5000);
 }
@@ -3051,14 +3272,113 @@ function endNow() {
 	stopAuto();
 	document.getElementById('celebrate').hidden = true;
 	state.timeUp = true;
-	state.log.push(`עברו ${HARD_MIN()} דקות: הלומדה נסגרה.`);
+	state.log.push(`עברו ${HARD_MIN()} דקות: ${QUIZ && !passed('quiz') ? 'עוברים למבדק.' : 'הלומדה נסגרה.'}`);
 	save();
+	// A main-task lesson: time to photograph and submit the page, then the achievement card.
+	if (MS) { finalBar = true; (inQuiz ? Promise.resolve() : runSubmit()).then(achievement); return; }
+	// A lesson with an end quiz goes to the quiz, which has its own time (UNIT.quiz.minutes).
+	if (QUIZ && !passed('quiz')) { finalBar = true; runQuiz().then(() => { mark('quiz'); summary(RESULTS); }); return; }
 	summary(RESULTS);
 }
+
+// ---------------------------------------------------------------------------
+// The end quiz (UNIT.quiz, from the unit's QUIZ): a short test after the practice. The questions
+// are on screen; the student answers on paper, photographs the page and sends it to the teacher.
+// Its own clock (minutes); when time is up the questions close and only the photo remains.
+// ---------------------------------------------------------------------------
+const QUIZ = DATA.quiz ?? null;
+let inQuiz = false;
+function runQuiz() {
+	inQuiz = true;
+	finalBar = true;
+	stopAuto();
+	playToken++;
+	video.pause();
+	if (video.webkitDisplayingFullscreen) try { video.webkitExitFullscreen(); } catch {}
+	document.body.classList.remove('theater');
+	progress('מבדק');
+	// A start in the future (a changed clock) counts as now: the timer never shows more than the quiz length.
+	if (!(M.quizStart <= Date.now())) M.quizStart = Date.now();
+	const t0 = M.quizStart;
+	save();
+	const total = QUIZ.minutes * 60;
+	return new Promise((resolve) => {
+		const left = el('span'), timer = el('div', {className: 'timer', role: 'timer'}, [el('span', {textContent: `📝 ${QUIZ.title}`}), left]);
+		const list = el('ol');
+		for (const q of QUIZ.questions) {
+			const li = el('li', {}, [el('p', {}, [rich(q.q), q.points ? el('span', {className: 'qpts', textContent: ` (${q.points} נק׳)`}) : null].filter(Boolean))]);
+			if (q.fig) { const f = el('div', {className: 'qfig'}); f.innerHTML = geoSvg(q.fig, q.over ?? {}, {ariaLabel: 'שרטוט לשאלה'}); li.append(f); }
+			for (const part of q.parts ?? []) li.append(el('p', {}, rich(part)));
+			if (q.options) li.append(el('ul', {className: 'qopts'}, q.options.map((o, i) => el('li', {}, [el('b', {textContent: `${'אבגדה'[i]}. `}), rich(o)]))));
+			if (q.diagrams) {
+				const grid = el('div', {className: 'diagrams'});
+				for (const d of q.diagrams) { const f = el('div', {className: 'qfig'}); f.innerHTML = `<b>${d.label}</b>` + geoSvg(d.fig, {}, {ariaLabel: `תרשים ${d.label}`}); grid.append(f); }
+				li.append(grid);
+			}
+			list.append(li);
+		}
+		const how = el('p', {className: 'lead', textContent: QUIZ.intro});
+		const shots = el('div', {className: 'photos'});
+		const files = [];
+		const input = el('input', {type: 'file', accept: 'image/*', multiple: true, id: 'quiz-photo'});
+		input.setAttribute('capture', 'environment');
+		const upLabel = el('label', {className: 'upload-btn'}, [input, '📷 צילום הדף']);
+		const send = el('button', {type: 'button', className: 'btn', textContent: '📤 שליחה למורה', hidden: true});
+		const doneBtn = el('button', {type: 'button', className: 'btn ghost', textContent: 'סיימתי', hidden: true});
+		const sentNote = el('p', {className: 'uploaded', hidden: true});
+		const box = el('div', {className: 'upload'}, [upLabel, shots, send, sentNote, doneBtn]);
+		input.addEventListener('change', () => {
+			for (const f of input.files ?? []) { files.push(f); shots.append(el('img', {src: URL.createObjectURL(f), alt: `עמוד ${files.length}`})); }
+			input.value = '';
+			send.hidden = !files.length;
+			doneBtn.hidden = !files.length;
+			M.quiz = {photos: files.length, sent: M.quiz?.sent ?? false, min: Math.round((Date.now() - t0) / 60000)};
+			bar('צלמתם? שלחו למורה');
+		});
+		// Sending: the phone's share sheet (WhatsApp, mail…) with the photos; otherwise a download.
+		send.addEventListener('click', async () => {
+			const named = files.map((f, i) => new File([f], `מבדק-${UNIT.id}-${M.code ?? 'תלמיד'}-${i + 1}.jpg`, {type: f.type || 'image/jpeg'}));
+			const text = `${QUIZ.title} · ${UNIT.title}${M.code ? ` · קוד ${M.code}` : ''}`;
+			try {
+				if (navigator.canShare?.({files: named})) await navigator.share({files: named, title: text, text});
+				else for (const f of named) { const a = el('a', {href: URL.createObjectURL(f), download: f.name}); document.body.append(a); a.click(); a.remove(); }
+				M.quiz = {...M.quiz, sent: true};
+				sentNote.textContent = 'נשלח ✓';
+				sentNote.hidden = false;
+				save();
+			} catch { toast('השליחה בוטלה. אפשר לנסות שוב'); }
+		});
+		const finish = () => { clearInterval(tick); inQuiz = false; M.quiz = {...(M.quiz ?? {photos: 0, sent: false}), min: Math.round((Date.now() - t0) / 60000)}; save(); resolve(); };
+		doneBtn.addEventListener('click', () => { if (!M.quiz?.sent && !confirm('עוד לא שלחתם את הצילום למורה. לסיים בכל זאת?')) return; finish(); });
+		stage.replaceChildren(el('section', {className: 'card quiz'}, [timer, how, list, el('h2', {textContent: 'בסוף: מצלמים ושולחים'}), box]));
+		window.scrollTo(0, 0);
+		bar('עונים על הדף, ובסוף מצלמים');
+		let warned = false;
+		const tick = setInterval(() => {
+			const rest = Math.max(0, total - Math.round((Date.now() - t0) / 1000));
+			left.textContent = clock(rest);
+			timer.classList.toggle('low', rest <= 120);
+			if (!warned && rest <= 120 && rest > 0) { warned = true; toast('⏱️ עוד 2 דקות. סיימו וצלמו את הדף'); }
+			if (rest <= 0 && !list.hidden) {
+				list.hidden = true;
+				how.textContent = 'הזמן של המבדק נגמר. צלמו עכשיו את הדף ושלחו למורה.';
+				state.log.push(`המבדק: ${QUIZ.minutes} דקות נגמרו.`);
+				// Time for the photo, then the lesson ends by itself.
+				setTimeout(() => { if (inQuiz) finish(); }, 4 * 60000);
+			}
+		}, 500);
+		left.textContent = clock(total);
+		if (window.__fast) setTimeout(finish, 0);
+	});
+}
+
+const MS = null, MLV = {}, NICK_KEY = ''; let NICK = '';
 
 async function runUnit({from = null, resume = null} = {}) {
 	closed = false;
 	finalBar = false;
+	inQuiz = false;
+	if (!resume) delete M.quizStart;
 	// Starting over without a pilot code: every part comes again (the notebook task too).
 	if (!resume && !PILOT) M.phases = [];
 	Object.assign(state, fresh());
@@ -3079,12 +3399,16 @@ async function runUnit({from = null, resume = null} = {}) {
 		results.push(await runExercise(ex, 1));
 		return summary(results);
 	}
+	FEED.phase = 0;
+	FEED.emit('start', {});
+	// A main-task lesson (DATA.mission): its own flow, from the entry check to the achievement card.
+	if (MS) { await runMission(); return; }
 	if (!passed('entry')) { await runEntry(); mark('entry'); }
 	if (PILOT && PREPOST && !passed('pre')) {
 		M.pre = await assess(PREPOST.pre, 'לפני השיעור', 'שלוש שאלות על מה שנלמד היום. עוד לא למדנו את זה, אז פשוט תנחשו!');
 		mark('pre');
 	}
-	if (TEACH.length && !passed('teach')) { await runTeach(); mark('teach'); }
+	if (TEACH.length && !passed('teach')) { FEED.phase = 2; await runTeach(); mark('teach'); }
 	if (DATA.dictation && !passed('dictation')) { await runDictation(); mark('dictation'); }
 	let stopping = false;
 	while (results.length < UNIT.maxExercises * 2) {
@@ -3104,6 +3428,7 @@ async function runUnit({from = null, resume = null} = {}) {
 		const ex = writeNow ? writeEx : stopping ? null : pickExercise(state.level) ?? writeEx;
 		if (!ex) break;
 		if (ex.write) { M.phases.push('write'); M.writeLevel = state.level; }
+		FEED.phase = ex.write ? 5 : 4;
 		state.done.add(ex.id);
 		const r = await runExercise(ex, results.length + 1);
 		if (ex.write) r.write = true;
@@ -3140,6 +3465,11 @@ async function runUnit({from = null, resume = null} = {}) {
 			await showDemo(m.now);
 		} else state.log.push(`"${ex.title}": ${{clean: 'נפתר בלי טעות', good: 'נפתר היטב', hard: 'היה קשה'}[m.o]}. נשארים ברמה ${name(m.now)}.`);
 	}
+	if (QUIZ && !passed('quiz')) {
+		await next('למבדק', `סיימתם לתרגל! עכשיו מבדק קצר: ${QUIZ.minutes} דקות`);
+		await runQuiz();
+		mark('quiz');
+	}
 	if (PILOT && PREPOST && !passed('post')) {
 		M.post = await assess(PREPOST.post, 'שאלות סיום', 'לפני שמסיימים: שלוש שאלות אחרונות, בלי סרטון.');
 		mark('post');
@@ -3154,7 +3484,8 @@ function summary(results) {
 	clearInterval(clockTimer);
 	stage.replaceChildren();
 	progress('סיום');
-	bar(state.timeUp ? 'הזמן נגמר. עבודה יפה!' : 'סיימתם את היחידה!', 'good');
+	const quizEnd = QUIZ && passed('quiz') ? (M.quiz?.sent ? 'סיימתם! המבדק נשלח למורה' : 'סיימתם! עכשיו שלחו את צילום המבדק למורה') : null;
+	bar(quizEnd ?? (state.timeUp ? 'הזמן נגמר. עבודה יפה!' : 'סיימתם את היחידה!'), 'good');
 	const top = Math.max(0, ...results.filter((r) => r.good).map((r) => r.level));
 	const table = el('table', {className: 'steps-table'});
 	table.append(el('thead', {}, el('tr', {}, ['תרגיל', 'רמה', 'שאלות נכונות', '"לא יודע"', 'שאלה קלה', 'תוצאה'].map((t) => el('th', {textContent: t})))));
@@ -3169,6 +3500,8 @@ function summary(results) {
 	const lib = el('a', {className: 'btn ghost', href: LIBRARY_URL, textContent: 'לדף הבית'});
 	// The end of the session: what was learned, stars, pluses, badges, and a clear stop.
 	const stars = starsEarned();
+	FEED.phase = 6;
+	FEED.emit('achievement', {plus: GAME.plus, stars, rank: top, badges: GAME.badges.length});
 	const starRow = el('div', {className: 'stars pop', role: 'img', 'aria-label': `${stars} כוכבים מתוך 3`});
 	// Skill by skill: what is strong now and what to strengthen (from the knowledge estimate).
 	const seenSkills = Object.keys(state.know ?? {}).filter((k) => SKILLS[k]);
@@ -3182,7 +3515,7 @@ function summary(results) {
 	const badges = (UNIT.badges ? GAME.badges : []).map((m) => el('span', {className: 'badge-chip', textContent: UNIT.badges[m]}));
 	stage.replaceChildren(el('section', {className: 'card'}, [
 		el('div', {className: 'eyebrow', textContent: `${UNIT.num ? `לומדה ${UNIT.num} · ` : ''}${UNIT.title} · כיתה ${UNIT.grade}`}),
-		el('h1', {textContent: state.timeUp ? 'הזמן נגמר. עבודה יפה!' : 'סיימתם להיום!'}),
+		el('h1', {textContent: quizEnd ?? (state.timeUp ? 'הזמן נגמר. עבודה יפה!' : 'סיימתם להיום!')}),
 		starRow,
 		el('div', {className: 'stats'}, [
 			el('div', {className: 'stat'}, [plusNum, el('span', {textContent: 'פלוסים'})]),
@@ -3220,18 +3553,27 @@ function welcome() {
 	fig.innerHTML = UNIT.welcomeFig ? geoSvg(UNIT.welcomeFig, {}, {ariaLabel: UNIT.title}) : geoSvg({pts: {C: [0, 0], A: [0, 6], B: [8, 0]}, polys: [['C', 'A', 'B']], segs: [{a: 'C', b: 'A', label: '6'}, {a: 'C', b: 'B', label: '8'}, {a: 'A', b: 'B', label: '?'}], right: [['C', 'A', 'B']]}, {}, {ariaLabel: 'משולש ישר-זווית'});
 	stage.replaceChildren(el('section', {className: 'card'}, [
 		el('div', {className: 'eyebrow', textContent: `${UNIT.num ? `לומדה ${UNIT.num} · ` : ''}כיתה ${UNIT.grade} · ${UNIT.title}`}),
-		el('h1', {textContent: `${UNIT.title}: לומדים עם סרטון`}),
+		el('h1', {textContent: MS ? `${UNIT.title}: משימה` : `${UNIT.title}: לומדים עם סרטון`}),
 		el('div', {className: 'task-grid'}, [
 			el('div', {style: 'display:grid;gap:14px;min-width:0'}, [
 				el('h2', {textContent: 'איך זה עובד?'}),
-				el('ol', {className: 'how'}, [
+				MS ? el('ol', {className: 'how'}, [
+					el('li', {textContent: 'היום יש משימה אחת גדולה, ואתם כותבים אותה על דף, סעיף אחרי סעיף.'}),
+					el('li', {textContent: 'בכל סעיף: סרטון קצר, דוגמה עם מיה, כותבים בדף, ושאלה קצרה.'}),
+					el('li', {textContent: 'אחרי כל סעיף בוחרים קלף: פלוסים, בונוסים ופלוסונים לאוסף.'}),
+					el('li', {textContent: 'הסעיפים מתאימים את עצמם אליכם: מי שמצליח עולה למסלול מתקדם.'}),
+					el('li', {textContent: 'בסוף מצלמים את הדף ומגישים, ומקבלים כרטיס הישג עם קוד ללוח הכיתה.'}),
+				]) : el('ol', {className: 'how'}, [
 					el('li', {textContent: TEACH.length ? 'מתחילים בשיעור קצר בסרטון, ואז מתרגלים.' : 'הסרטון מציג תרגיל ושואל שאלה.'}),
 					el('li', {textContent: 'בוחרים תשובה. לא יודעים? לוחצים "אני לא יודע/ת" והסרטון יסביר.'}),
 					// Only lessons with notebook steps mention the notebook.
 					EXERCISES.some((e) => e.steps.some((st) => st.notebook)) ? el('li', {textContent: 'כשכתוב "במחברת": פותרים, מצלמים ומעלים.'}) : null,
+					UNIT.answerWait ? el('li', {textContent: 'בכל שאלה יש קצת זמן לקרוא ולחשוב לפני שעונים.'}) : null,
+					QUIZ ? el('li', {textContent: `בסוף: מבדק של ${QUIZ.minutes} דקות. כותבים על דף, מצלמים ושולחים למורה.`}) : null,
 					el('li', {textContent: 'הכפתור הגדול למטה תמיד מוביל הלאה.'}),
 				]),
-				el('p', {className: 'lead', textContent: EXERCISES.some((e) => e.steps.some((st) => st.notebook)) ? 'הכינו מחברת, עט ומחשבון. הפעילו את הקול.' : 'הפעילו את הקול, רצוי עם אוזניות.'}),
+				MS ? el('label', {className: 'mx-nick-row'}, [el('span', {textContent: 'השם או הכינוי שלך, לכרטיס ההישג (נשאר רק במכשיר):'}), (() => { const i = el('input', {className: 'code-input mx-nick', value: NICK, maxLength: 18, placeholder: 'למשל: מיה כ.', 'aria-label': 'שם או כינוי'}); i.addEventListener('input', () => { NICK = i.value.trim(); try { localStorage.setItem(NICK_KEY, NICK); } catch {} }); return i; })()]) : null,
+				el('p', {className: 'lead', textContent: MS ? 'הכינו דף, עט, והפעילו את הקול (רצוי אוזניות).' : EXERCISES.some((e) => e.steps.some((st) => st.notebook)) ? 'הכינו מחברת, עט ומחשבון. הפעילו את הקול.' : 'הפעילו את הקול, רצוי עם אוזניות.'}),
 			]),
 			fig,
 		]),
@@ -3281,7 +3623,8 @@ function choice(text, items) {
 if (location.hash === '#teacher') {
 	const sel = document.getElementById('jump');
 	sel.append(el('option', {value: '', textContent: 'לפי המסלול'}), ...EXERCISES.map((e, i) => el('option', {value: e.id, textContent: `${i + 1}. ${e.title} (${UNIT.levels[e.level]})`})));
-	sel.addEventListener('change', () => { if (sel.value) { abResolve = null; runUnit({from: sel.value}); } });
+	if (QUIZ) sel.append(el('option', {value: 'quiz', textContent: `📝 ${QUIZ.title}`}));
+	sel.addEventListener('change', () => { if (sel.value === 'quiz') { abResolve = null; runQuiz().then(() => summary(RESULTS)); } else if (sel.value) { abResolve = null; runUnit({from: sel.value}); } });
 	document.getElementById('teacher').classList.add('on');
 }
 
@@ -3308,4 +3651,4 @@ async function surveyOnly() {
 	}
 }
 </script>
-</body></html>
+<script type="module" src="../../app/js/feed-bridge.js?v=1312-0018"></script></body></html>

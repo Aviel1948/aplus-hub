@@ -379,6 +379,26 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 .options.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .option.out { opacity: 0.35; text-decoration: line-through; }
 .options.locked .option { pointer-events: none; opacity: 0.5; }
+/* Think time (UNIT.answerWait): the answers are seen but open only after the wait (pilot: many guesses). */
+.options.waiting .option { pointer-events: none; opacity: 0.55; }
+.thinkbar { display: grid; gap: 6px; padding: 10px 14px; border-radius: 14px; background: var(--hint-bg); color: var(--hint-ink); font-weight: 700; font-size: 15px; }
+.thinkbar .track { height: 8px; border-radius: 99px; background: rgba(127,127,127,0.25); overflow: hidden; }
+.thinkbar .fill { height: 100%; width: 0; background: var(--fig-hl); border-radius: 99px; transition: width 1s linear; }
+/* The end quiz (UNIT.quiz): questions on screen, answers on paper, a photo to the teacher. */
+.quiz { display: grid; gap: 14px; text-align: right; }
+.quiz .timer { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 800; font-size: 18px; }
+.quiz .timer.low { background: #C0392B; }
+.quiz ol { margin: 0; padding-inline-start: 26px; display: grid; gap: 18px; }
+.quiz li { line-height: 1.55; }
+.quiz .qfig { max-width: 420px; margin: 8px 0; }
+.quiz .qfig svg { width: 100%; height: auto; display: block; }
+.quiz .diagrams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 520px; }
+.quiz .diagrams .qfig { margin: 0; padding: 6px; border: 1px solid var(--line, rgba(255,255,255,.2)); border-radius: 12px; }
+.quiz .diagrams b { display: block; text-align: center; font-size: 18px; }
+.quiz .qopts { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.quiz .qpts { color: var(--muted); font-size: 14px; font-weight: 700; }
+.quiz .photos { display: flex; flex-wrap: wrap; gap: 8px; }
+.quiz .photos img { width: 96px; height: 128px; object-fit: cover; border-radius: 10px; border: 2px solid var(--fig-hl); }
 .vbtn.speed { font-size: 14px; min-width: 52px; }
 @media (max-width: 700px), (orientation: landscape) and (max-height: 520px) {
 	body.theater .lesson-card > .answer { gap: 8px; padding: 10px 12px 12px; }
@@ -420,6 +440,101 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 .skill-chip.strong { border-color: var(--success); background: rgba(94, 224, 192, 0.12); }
 .skill-chip.weak { border-color: var(--almost); background: rgba(255, 143, 163, 0.10); }
 @media (prefers-reduced-motion: reduce) { .fx .burst, .fx .glow, .stars.pop svg { animation: none; } }
+
+/* ===== Arcade Lab (owner, 2026-12-04): the night lab, brighter and more playful. Soft neon
+   glows behind everything, chunky buttons that press in, holographic cards for rarity. ===== */
+body { background:
+	radial-gradient(900px 520px at 88% -8%, rgba(143, 211, 255, 0.16), transparent 62%),
+	radial-gradient(760px 480px at -6% 108%, rgba(255, 143, 163, 0.13), transparent 60%),
+	radial-gradient(640px 420px at 50% 120%, rgba(94, 224, 192, 0.10), transparent 60%),
+	var(--bg); background-attachment: fixed; }
+.card { background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015)), var(--surface); border-color: rgba(255, 255, 255, 0.10); }
+.btn, .ab-btn { box-shadow: 0 5px 0 #B98A00, 0 10px 24px rgba(255, 201, 40, 0.22); transition: transform .08s, box-shadow .08s; }
+.btn:active, .ab-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #B98A00, 0 4px 10px rgba(255, 201, 40, 0.18); }
+.btn.ghost { box-shadow: none; }
+.btn:disabled { opacity: .55; cursor: default; transform: none; }
+
+/* The task card and the paper */
+.mx-task { display: grid; gap: 10px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(135deg, rgba(143, 211, 255, .14), rgba(94, 224, 192, .08)); border: 1px solid rgba(143, 211, 255, .35); }
+.mx-task-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 18px; }
+.mx-chip { padding: 3px 12px; border-radius: 999px; background: var(--info); color: var(--bg); font-weight: 800; font-size: 14px; }
+.mx-statement { font-size: 17px; line-height: 1.6; }
+.mx-fig { max-width: 420px; justify-self: center; width: 100%; }
+.mx-task.compact .mx-statement { font-size: 15px; color: var(--muted); }
+.mx-sheet { --paper: #FFFCF2; --rule: rgba(60, 90, 200, .16); color: #1B2150; background:
+	linear-gradient(90deg, transparent 0 34px, rgba(255, 110, 130, .45) 34px 36px, transparent 36px),
+	repeating-linear-gradient(180deg, var(--paper) 0 31px, var(--rule) 31px 32px), var(--paper);
+	border-radius: 16px; padding: 14px 16px 16px 46px; display: grid; gap: 10px; box-shadow: 0 2px 0 rgba(0,0,0,.25), 0 14px 30px rgba(0, 0, 0, .35); transform: rotate(-0.4deg); }
+.mx-sheet .m { color: #0F1C77; }
+.mx-sheet-head { display: flex; gap: 12px; align-items: center; }
+.mx-sheet-head b { display: block; font-size: 19px; line-height: 1.3; }
+.mx-letter { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 26px; font-weight: 900; color: #0A1356; background: linear-gradient(135deg, #FFE27A, #FFC928 55%, #FF9F43); box-shadow: 0 3px 0 #B98A00; }
+.mx-lv { font-size: 13px; font-weight: 800; color: #5B3FD6; background: rgba(91, 63, 214, .10); padding: 2px 10px; border-radius: 999px; }
+.mx-given { font-size: 14px; color: #4A5280; }
+.mx-write-text { font-size: 18px; font-weight: 700; line-height: 1.6; }
+.mx-hint { font-size: 14px; color: #4A5280; }
+.mx-help { background: #FFF0B8; border-radius: 12px; padding: 8px 12px; font-size: 15px; }
+.mx-done { justify-self: stretch; font-size: 18px; padding: 14px 20px; }
+.mx-nick-row { display: grid; gap: 6px; font-size: 15px; color: var(--muted); }
+.mx-nick { max-width: 280px; font-size: 20px !important; letter-spacing: 0 !important; text-align: start !important; }
+
+/* The card pick */
+.cardpick { position: fixed; inset: 0; z-index: 60; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 20px; background: radial-gradient(circle at 50% 40%, rgba(24, 40, 140, .97), rgba(7, 13, 61, .99)); backdrop-filter: blur(8px); animation: cpIn .25s ease-out; }
+@keyframes cpIn { from { opacity: 0; } }
+.cp-head { text-align: center; display: grid; gap: 4px; }
+.cp-head h2 { font-size: clamp(24px, 5vw, 34px); background: linear-gradient(90deg, #FFE27A, #FFC928, #FF8FA3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cp-head p { color: var(--muted); }
+.cp-row { display: flex; gap: clamp(10px, 3vw, 22px); justify-content: center; perspective: 1000px; }
+.pcard { width: clamp(96px, 26vw, 170px); aspect-ratio: 3 / 4.2; border: 0; padding: 0; background: none; cursor: pointer; animation: deal .5s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(var(--i) * .12s); }
+@keyframes deal { from { transform: translateY(60px) rotate(-8deg) scale(.6); opacity: 0; } }
+.pcard:hover .pc-inner, .pcard:focus-visible .pc-inner { transform: translateY(-8px) rotate(-2deg); }
+.pc-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .7s cubic-bezier(.3, 1.3, .5, 1); }
+.pcard.flip .pc-inner { transform: rotateY(180deg); }
+.pcard.picked .pc-inner { transform: rotateY(180deg) scale(1.12); }
+.pcard.missed { opacity: .55; filter: saturate(.6); }
+.pc-back, .pc-face { position: absolute; inset: 0; border-radius: 18px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.pc-back { display: grid; place-items: center; background: radial-gradient(circle at 30% 20%, #3A4FD8, #18288C 60%, #0F1C77); border: 3px solid rgba(255, 201, 40, .7); box-shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 0 30px rgba(143, 211, 255, .25); }
+.pc-back span { font-size: clamp(54px, 14vw, 90px); font-weight: 900; color: var(--plus); text-shadow: 0 0 24px rgba(255, 201, 40, .7); }
+.pc-face { transform: rotateY(180deg); display: grid; grid-template-rows: 1fr auto auto auto; justify-items: center; align-content: center; gap: 2px; padding: 10px 8px; text-align: center; background: linear-gradient(160deg, #23339F, #131E70); border: 3px solid var(--rc, #8E9AD6); box-shadow: 0 0 0 2px rgba(0,0,0,.3), 0 0 28px var(--rg, transparent); overflow: hidden; }
+.pc-art { width: 100%; max-width: 110px; aspect-ratio: 1; }
+.pc-art svg { width: 100%; height: 100%; display: block; }
+.pc-name { font-size: clamp(14px, 3.4vw, 18px); }
+.pc-rar { font-size: 12px; font-weight: 800; color: var(--rc, #C9D2F2); text-transform: uppercase; }
+.pc-bonus { font-size: clamp(12px, 3vw, 14px); font-weight: 800; color: var(--plus); }
+.r0 { --rc: #A9B4E6; }
+.r1 { --rc: #8FD3FF; --rg: rgba(143, 211, 255, .45); }
+.r2 { --rc: #D58CFF; --rg: rgba(213, 140, 255, .6); }
+.r3 { --rc: #FFC928; --rg: rgba(255, 201, 40, .75); }
+.pc-face.r2::after, .pc-face.r3::after, .ach-best.r3::after { content: ""; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .45) 48%, rgba(143, 211, 255, .35) 52%, transparent 65%); animation: holo 2.4s linear infinite; pointer-events: none; }
+@keyframes holo { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+
+/* The achievement card */
+.mx-end { justify-items: stretch; }
+.ach-card { position: relative; overflow: hidden; display: grid; gap: 12px; justify-items: center; text-align: center; padding: 20px 16px; border-radius: 26px; background: radial-gradient(circle at 20% 0%, rgba(255, 226, 122, .35), transparent 50%), radial-gradient(circle at 100% 100%, rgba(213, 140, 255, .35), transparent 55%), linear-gradient(160deg, #2A3BB0, #121C6E); border: 3px solid rgba(255, 201, 40, .8); box-shadow: 0 0 40px rgba(255, 201, 40, .25), 0 18px 40px rgba(0, 0, 0, .45); max-width: 520px; width: 100%; justify-self: center; }
+.ach-card::before { content: ""; position: absolute; inset: -50%; background: conic-gradient(from 0deg, transparent, rgba(255, 255, 255, .08), transparent 30%); animation: spin 8s linear infinite; pointer-events: none; }
+@keyframes spin { to { transform: rotate(1turn); } }
+.ach-top { display: grid; gap: 2px; }
+.ach-lesson { font-size: 13px; color: var(--muted); font-weight: 700; }
+.ach-name { font-size: 22px; }
+.ach-rank { display: grid; justify-items: center; gap: 2px; }
+.ach-medal { font-size: 54px; line-height: 1; filter: drop-shadow(0 4px 12px rgba(255, 201, 40, .5)); }
+.ach-rank b { font-size: clamp(26px, 6vw, 36px); background: linear-gradient(90deg, #FFE27A, #FFC928, #FF9F43); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ach-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.ach-stats div { display: grid; gap: 0; padding: 8px 4px; border-radius: 14px; background: rgba(255, 255, 255, .08); }
+.ach-stats b { font-size: 20px; }
+.ach-stats span { font-size: 12px; color: var(--muted); }
+.ach-best { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 16px; border: 2px solid var(--rc); background: rgba(0, 0, 0, .2); text-align: start; box-shadow: 0 0 20px var(--rg, transparent); }
+.ach-best .pc-art { width: 64px; }
+.ach-best span { display: block; font-size: 12px; color: var(--muted); }
+.ach-code { display: grid; gap: 2px; padding: 10px 18px; border-radius: 16px; background: #0A1356; border: 2px dashed rgba(255, 255, 255, .3); }
+.ach-code span { font-size: 12px; color: var(--muted); }
+.ach-code b { direction: ltr; font: 900 30px/1.1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 3px; color: var(--plus); }
+.coll-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin-top: 10px; }
+.coll-item { display: grid; justify-items: center; gap: 2px; padding: 6px; border-radius: 14px; border: 2px solid var(--rc, var(--line)); background: rgba(255, 255, 255, .04); font-size: 13px; font-weight: 700; text-align: center; }
+.coll-item .pc-art { width: 60px; }
+.coll-item.locked { color: var(--dim); border-style: dashed; }
+@media (prefers-reduced-motion: reduce) { .pcard, .cardpick { animation: none; } .pc-inner { transition: none; } .ach-card::before, .pc-face::after, .ach-best::after { animation: none; display: none; } }
+@media (max-width: 520px) { .ach-stats { grid-template-columns: repeat(2, 1fr); } }
 </style>
 
 <header class="bar">
@@ -511,7 +626,19 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 		download: [[C, TRAY], [Y, 'M12 14.2l5.2-5.2H14V2.6h-4V9H6.8z']],
 		phone: [[C, rr(6.4, 1.8, 11.2, 20.4, 2.6)], [K, rr(8, 4.4, 8, 13.6, 1)], [Y, rr(10.4, 19.2, 3.2, 1.4, .7)]],
 		telescope: [[C, 'M10.4 15.2l-3 6.2M10.4 15.2l3 6.2', 1.9], [C, 'M2.6 14.4l13.2-6.1 1.8 4-13.2 6.1z'], [Y, 'M15.8 8.3l3.6-1.7 1.8 4-3.6 1.7z']],
-		shield: [[I, 'M12 2.2l8.3 3.1v6.1c0 5.2-3.6 8.9-8.3 10.4-4.7-1.5-8.3-5.2-8.3-10.4V5.3z'], [Y, 'M10.9 7.6h2.2v3.2h3.2V13h-3.2v3.2h-2.2V13H7.7v-2.2h3.2z']],
+		// App screens (2026-12-12): who am I, the teacher's tools, the live class.
+		student: [[I, 'M5 10.5c0-3.9 3.1-7 7-7s7 3.1 7 7v8.2c0 1.5-1.2 2.8-2.8 2.8H7.8C6.2 21.5 5 20.3 5 18.7z'], [B, rr(8, 12.6, 8, 5.4, 1.6)], [Y, 'M11.2 13.4h1.6v1.4h1.4v1.6h-1.4v1.4h-1.6v-1.4H9.8v-1.6h1.4z'], [C, 'M9 3.9c0-1.2 1.3-1.9 3-1.9s3 .7 3 1.9', 1.8]],
+		teacher: [[C, rr(2.5, 3, 19, 13, 2)], [K, rr(4.3, 4.8, 15.4, 9.4, 1.2)], [Y, 'M7 11.6l3-3 2.4 2.2 4-4.2', 2], [C, 'M8 20.8l4-4.6 4 4.6', 2]],
+		parent: [[I, 'M12 2.8l9.2 7.6c.6.5.3 1.4-.5 1.4H19v8.1c0 .9-.7 1.6-1.6 1.6H6.6c-.9 0-1.6-.7-1.6-1.6v-8.1H3.3c-.8 0-1.1-.9-.5-1.4z'], [Y, 'M12 19.6c-3.4-2.3-5.2-4.2-5.2-6.2 0-1.6 1.2-2.7 2.6-2.7 1.1 0 2 .6 2.6 1.5.6-.9 1.5-1.5 2.6-1.5 1.4 0 2.6 1.1 2.6 2.7 0 2-1.8 3.9-5.2 6.2z']],
+		gear: [[C, 'M10.3 2.2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z'], [K, ring(12, 12, 3.6)], [Y, ring(12, 12, 1.7)]],
+		live: [[A, ring(12, 12, 3.4)], [C, 'M7.4 7.4a6.5 6.5 0 0 0 0 9.2M16.6 7.4a6.5 6.5 0 0 1 0 9.2', 2.1], [C, 'M4.4 4.4a10.7 10.7 0 0 0 0 15.2M19.6 4.4a10.7 10.7 0 0 1 0 15.2', 2.1]],
+		users: [[I, ring(8.5, 7.6, 3.4)], [I, 'M2 19.4c0-3.8 2.9-6.4 6.5-6.4s6.5 2.6 6.5 6.4c0 .6-.5 1.1-1.1 1.1H3.1c-.6 0-1.1-.5-1.1-1.1z'], [Y, ring(16.6, 8.6, 2.8)], [Y, 'M15.8 13.1c3.6-.4 6.2 2 6.2 5.4 0 .5-.4.9-.9.9h-4.3c0-2.4-.4-4.6-1-6.3z']],
+		chart: [[C, 'M3 3.5v17h17.5', 2], [I, rr(6, 12, 3.2, 6.5, 1)], [S, rr(11, 8.5, 3.2, 10, 1)], [Y, rr(16, 5, 3.2, 13.5, 1)]],
+		clock: [[C, ring(12, 12.8, 8.6)], [K, ring(12, 12.8, 6.6)], [Y, 'M12 8.6v4.4l3 2', 2.1], [C, rr(9.6, 1.8, 4.8, 2.2, 1)]],
+		message: [[I, BUBBLE], [K, ring(7.6, 10.4, 1.2)], [K, ring(12, 10.4, 1.2)], [K, ring(16.4, 10.4, 1.2)]],
+		map: [[C, 'M2.5 5.6l6-2.4 7 2.6 6-2.4v15l-6 2.4-7-2.6-6 2.4z'], [K, 'M8.5 3.2v15M15.5 5.8v15', 1.2], [Y, PLUS.replace(/[\d.]+/g, (n) => (+n * .42).toFixed(2)).replace(/^M[\d.]+ [\d.]+/, 'M10.2 7.3')]],
+		sword: [[I, 'M19.8 2.2l2 2-10.2 10.2-2-2z'], [Y, 'M6.2 12.2l5.6 5.6-1.4 1.4-1.9-1.2-3.5 3.5-1.6-1.6 3.5-3.5-1.2-1.9z']],
+		shield: [[I,'M12 2.2l8.3 3.1v6.1c0 5.2-3.6 8.9-8.3 10.4-4.7-1.5-8.3-5.2-8.3-10.4V5.3z'], [Y, 'M10.9 7.6h2.2v3.2h3.2V13h-3.2v3.2h-2.2V13H7.7v-2.2h3.2z']],
 		compass: [[C, ring(12, 12, 9.8)], [K, ring(12, 12, 7.6)], [A, 'M12 4.9l2.4 7.1H9.6z'], [C, 'M12 19.1l2.4-7.1H9.6z']],
 		bolt: [[Y, 'M13.6 1.8L4.8 13.6h6.4L9.6 22.2l9.6-12.6h-6.4z']],
 		face1: face(A, [[K, 'M7.3 8.4l2.7 1.6-2.7 1.6M16.7 8.4L14 10l2.7 1.6', 1.6]], [[K, 'M8.4 17.2c2.1-2.2 5.1-2.2 7.2 0', 1.8]]),
@@ -537,6 +664,7 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 		'🔥': 'flame', '🏅': 'medal', '🏆': 'trophy', '👑': 'crown', '💜': 'heart', '🎁': 'gift', '📝': 'note', '📤': 'send', '📱': 'phone',
 		'🔭': 'telescope', '🛡': 'shield', '🧭': 'compass', '⚡': 'bolt', '😣': 'face1', '🙁': 'face2', '😐': 'face3', '🙂': 'face4', '😄': 'face5',
 		'❓': 'ask', '🔮': 'predict', '🤔': 'think', '👀': 'eyes', '✅': 'check', '👐': 'push', '🛼': 'apart', '🦘': 'jump', '🖨': 'printer', '⬇': 'download',
+		'🎒': 'student', '🏫': 'teacher', '🏠': 'parent', '⚙': 'gear', '📡': 'live', '👥': 'users', '📊': 'chart', '⏱': 'clock', '💬': 'message', '🗺': 'map', '⚔': 'sword',
 	};
 	const paint = (parts) => parts.map(([c, d, w]) => (w ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="${d}" fill="${c}"/>`)).join('');
 	// The logo's shadow: the same shapes in dark ink, nudged down and to the side.
@@ -589,6 +717,7 @@ body.idle .vover { opacity: 0; pointer-events: none; }
 //   ground: true                      a floor at y = 0
 //   bodies: {A: {kind, x, y?, w?, h?, m?, name?, face?, skates?, color?}}
 //           kind: box | cart | person | wall | scale | ball | car | truck | earth | table | balloon | hammer | nail | magnet | air | rope | none (off-screen pusher)
+//                 | ramp (a slope: up: 1 rises to the right) | blob (a schematic body: an ellipse with its name inside, as drawn in a notebook)
 //           x, y: bottom middle of the body (earth: top of its surface)
 //   forces: [{by: 'A', on: 'B', F: 30, dir: [1, 0], at?: 'left'|'right'|'top'|'bottom'|'center'|'hand'|'feet'|[dx, dy px], atW?: [x, y] m, live?: true,
 //             pair?: 1|2|3, label?: '30 N', lane?: px, shift?: [dx, dy] px, hidden?: true, grow?: true}]
@@ -713,6 +842,7 @@ const r1 = (n) => (Math.round(n * 10) / 10).toString();
 const SIZES = {
 	box: [0.8, 0.6], cart: [1, 0.5], person: [0.5, 1.6], wall: [0.3, 2.0], scale: [1.1, 0.28], ball: [0.4, 0.4],
 	car: [1.8, 0.8], truck: [3, 1.5], earth: [8, 0.5], table: [1.6, 0.8], balloon: [0.9, 0.45], hammer: [0.5, 0.9], nail: [0.12, 0.6],
+	ramp: [3, 1.5], blob: [0.8, 0.6],
 };
 
 function physSvg(scene, over = {}, {ariaLabel = 'שרטוט', width = 400, height = 280} = {}) {
@@ -862,6 +992,17 @@ function drawBody(b, B, on, mo) {
 			else o.push(`<line class="${c} limb" x1="${r1(B.l)}" y1="${r1(B.cy)}" x2="${r1(B.r)}" y2="${r1(B.cy)}"/>`);
 			break;
 		case 'none':
+			break;
+		case 'ramp': {
+			const up = b.up ?? 1;
+			const [lo, hi] = up > 0 ? [B.l, B.r] : [B.r, B.l];
+			o.push(`<path class="${c} solid" d="M${r1(lo)},${r1(B.b)} L${r1(hi)},${r1(B.b)} L${r1(hi)},${r1(B.t)} Z"/>`);
+			o.push(name(B.b + 18));
+			break;
+		}
+		case 'blob':
+			o.push(`<ellipse class="${c}" cx="${r1(B.cx)}" cy="${r1(B.cy)}" rx="${r1(B.w / 2)}" ry="${r1(B.h / 2)}"/>`);
+			if (b.name) o.push(`<text class="bname in" x="${r1(B.cx)}" y="${r1(B.cy + 6)}" text-anchor="middle">${pesc(b.name)}</text>`);
 			break;
 		case 'ball':
 			o.push(`<circle class="${c}" cx="${r1(B.cx)}" cy="${r1(B.cy)}" r="${r1(B.w / 2)}"/>`);
@@ -1895,7 +2036,7 @@ function checkLabels(fig) {
 // ---------------------------------------------------------------------------
 // Data: the unit (units/<id>/unit.json, checked by build-unit.mjs) and the video timings.
 // ---------------------------------------------------------------------------
-const DATA = {"unit":{"id":"pythagoras","code":"G8-GEO-02","grade":"ח׳","title":"משפט פיתגורס","source":"פריסת הוראה כיתה ח – תשפ\"ז (ספטמבר–אוקטובר)","path":{"1":1,"2":2,"3":1},"levels":{"1":"קל","2":"בינוני","3":"מאתגר"},"cutOf":{"e01":"theorem","e02":"leg","e03":"theorem","e04":"theorem","e05":"leg","e06":"leg","e07":"theorem","e08":"theorem","e09":"theorem","e10":"leg","e11":"theorem","e12":"theorem"},"goals":{"e01":{"tex":"AB = ?","keys":["AB ="]},"e02":{"tex":"EF = ?","keys":["EF ="]},"e03":{"tex":"LM = ?","keys":["LM ="]},"e04":{"tex":"AC = ?","keys":["AC ="]},"e05":{"tex":"h = ?","keys":["h ="]},"e06":{"tex":"AD = ?\\quad S = ?","keys":["S ="]},"e07":{"tex":"AC = ?","keys":["AC ="]},"e08":{"tex":"AB = ?","keys":["AB ="]},"e09":{"tex":"(AB + BC) - AC = ?","keys":["70 - 50"]},"e10":{"tex":"P_{ABC} = ?","keys":["P ="]},"e11":{"tex":"QS = ?","keys":["QS ="]},"e12":{"tex":"S_{ABC} = ?","keys":["S ="]},"demo-1":{"tex":"AB = ?","keys":["AB ="]},"demo-2":{"tex":"h = ?","keys":["h ="]},"demo-3":{"tex":"S = ?","keys":["S ="]}},"maxExercises":8,"num":2},"entry":[{"skill":"sq","q":"כמה זה [[7²]]?","options":[{"t":"[[14]]","fb":"[[7²]] הוא [[7 · 7]]."},{"t":"[[49]]","ok":true},{"t":"[[72]]","fb":"החזקה היא כפל: [[7 · 7]]."}]},{"skill":"hyp","q":"במשולש ישר-זווית [[ABC]], הזווית הישרה היא [[C]]. איזו צלע היא היתר?","options":[{"t":"[[AB]]","ok":true},{"t":"[[AC]]","fb":"[[AC]] יוצאת מהזווית הישרה: היא ניצב."},{"t":"[[BC]]","fb":"[[BC]] יוצאת מהזווית הישרה: היא ניצב."}]},{"skill":"theorem","q":"הניצבים במשולש ישר-זווית הם [[6]] ו-[[8]]. מה אורך היתר?","options":[{"t":"[[100]]","fb":"זה ריבוע היתר. צריך שורש."},{"t":"[[14]]","fb":"חיברתם את הצלעות. מחברים את הריבועים."},{"t":"[[10]]","ok":true}]}],"teach":[],"prepost":null,"dictation":null,"pilot":null,"levelIntros":{},"cuts":{"theorem":{"q":"הניצבים הם [[3]] ו-[[4]]. מה אורך היתר?","options":[{"t":"[[7]]","fb":"חיברתם את הצלעות. מחברים את הריבועים: [[9 + 16]]."},{"t":"[[5]]","ok":true},{"t":"[[25]]","fb":"זה ריבוע היתר. השורש של [[25]] הוא [[5]]."}]},"leg":{"q":"היתר הוא [[5]] וניצב אחד הוא [[3]]. מה אורך הניצב השני?","options":[{"t":"[[16]]","fb":"זה ריבוע הניצב. השורש של [[16]] הוא [[4]]."},{"t":"[[4]]","ok":true},{"t":"[[2]]","fb":"חיסרתם את הצלעות. מחסרים את הריבועים: [[25 − 9]]."}]}},"skills":{"hyp":{"name":"זיהוי היתר"},"theorem":{"name":"משפט פיתגורס"},"sq":{"name":"ריבוע ושורש"},"leg":{"name":"מציאת ניצב"},"decomp":{"name":"למצוא משולש ישר-זווית בצורה"},"est":{"name":"אומדן של שורש"}},"exercises":[{"id":"e01","level":1,"write":false,"title":"מוצאים את היתר","final":"[[AB = 10]]","statement":"במשולש ישר-זווית [[ABC]] הזווית הישרה היא [[C]]. אורכי הניצבים: [[AC = 6]] ו-[[BC = 8]]. מצאו את אורך היתר [[AB]].","steps":[{"id":"hyp","title":"מי היתר?","q":"איזו צלע היא היתר במשולש?","skill":"hyp","notebook":false,"options":[{"t":"[[AB]]","ok":true},{"t":"[[AC]]","fb":"[[AC]] יוצאת מהזווית הישרה [[C]], ולכן היא ניצב."},{"t":"[[BC]]","fb":"[[BC]] יוצאת מהזווית הישרה [[C]], ולכן היא ניצב."}]},{"id":"eq","title":"השוויון","q":"איזה שוויון נכון לפי משפט פיתגורס?","skill":"theorem","notebook":false,"options":[{"t":"[[6² + 8² = AB²]]","ok":true},{"t":"[[6 + 8 = AB]]","fb":"חיבור הצלעות לא נותן את היתר. במשפט פיתגורס מחברים את ריבועי הניצבים."},{"t":"[[6² · 8² = AB²]]","fb":"מחברים את הריבועים, לא כופלים אותם."},{"t":"[[AB² + 6² = 8²]]","fb":"ריבוע היתר עומד לבד: ניצב² + ניצב² = יתר²."}]},{"id":"sum","title":"חישוב","q":"כמה זה [[6² + 8²]]?","skill":"sq","notebook":true,"options":[{"t":"[[28]]","fb":"[[6²]] הוא [[6 · 6]], לא [[6 · 2]]."},{"t":"[[14]]","fb":"חיברתם [[6 + 8]]. קודם מעלים כל מספר בריבוע: [[6² = 36]]."},{"t":"[[48]]","fb":"כפלתם [[6 · 8]]. צריך [[6 · 6]] ועוד [[8 · 8]]."},{"t":"[[100]]","ok":true}]},{"id":"root","title":"שורש","q":"[[AB² = 100]]. כמה זה [[AB]]?","skill":"sq","notebook":false,"options":[{"t":"[[50]]","fb":"שורש הוא לא חצי. איזה מספר כפול עצמו נותן [[100]]?"},{"t":"[[100]]","fb":"[[100]] הוא [[AB²]]. צריך את המספר שבריבוע נותן [[100]]."},{"t":"[[10]]","ok":true}]},{"id":"check","title":"בדיקת היגיון","q":"קיבלנו יתר [[10]]. איך בודקים שהתשובה הגיונית?","skill":"hyp","notebook":false,"options":[{"t":"היתר צריך להיות קצר מכל אחד מהניצבים","fb":"להפך: היתר הוא הצלע הארוכה ביותר."},{"t":"היתר הוא הצלע הארוכה ביותר, ו-[[10]] ארוך מ-[[6]] ומ-[[8]]","ok":true},{"t":"היתר צריך להיות שווה לסכום הניצבים, [[14]]","fb":"היתר תמיד קצר מסכום הניצבים: [[10 < 14]]. הוא רק ארוך מכל ניצב לבד."}]}]},{"id":"e02","level":1,"write":false,"title":"מוצאים ניצב","final":"[[EF = 12]]","statement":"במשולש ישר-זווית [[DEF]] הזווית הישרה היא [[E]]. נתון: היתר [[DF = 13]] והניצב [[DE = 5]]. מצאו את הניצב [[EF]].","steps":[{"id":"plan","title":"מה ידוע?","q":"מה ידוע לנו, ומה מחפשים?","skill":"hyp","notebook":false,"options":[{"t":"ידועים שני הניצבים, ומחפשים את היתר","fb":"[[DF]] נמצא מול הזווית הישרה [[E]], ולכן הוא היתר. מחפשים ניצב."},{"t":"ידועים היתר וניצב אחד, ומחפשים את הניצב השני","ok":true},{"t":"ידוע היתר, ומחפשים את שני הניצבים","fb":"הניצב [[DE = 5]] כבר ידוע. מחפשים רק את [[EF]]."}]},{"id":"eq","title":"השוויון","q":"איזה שוויון נכון?","skill":"leg","notebook":false,"options":[{"t":"[[5² + EF² = 13²]]","ok":true},{"t":"[[EF = 13 − 5]]","fb":"חיסור הצלעות לא נותן את הניצב. עובדים עם הריבועים."},{"t":"[[5² + 13² = EF²]]","fb":"כאן היתר הוא [[13]], ולכן [[13²]] עומד לבד בצד אחד."}]},{"id":"sub","title":"חישוב","q":"כמה זה [[EF²]]?","skill":"leg","notebook":true,"options":[{"t":"[[194]]","fb":"חיברתם [[169 + 25]]. כשמחפשים ניצב, מחסרים: [[13² − 5²]]."},{"t":"[[8]]","fb":"חיסרתם את הצלעות. צריך לחסר את הריבועים: [[13² − 5²]]."},{"t":"[[144]]","ok":true},{"t":"[[64]]","fb":"[[8]] הוא [[13 − 5]]. צריך לחסר את הריבועים: [[169 − 25]]."}]},{"id":"root","title":"שורש","q":"[[EF² = 144]]. כמה זה [[EF]]?","skill":"sq","notebook":false,"options":[{"t":"[[72]]","fb":"שורש הוא לא חצי. איזה מספר כפול עצמו נותן [[144]]?"},{"t":"[[144]]","fb":"זה [[EF²]]. מחפשים מספר שבריבוע נותן [[144]]."},{"t":"[[12]]","ok":true}]},{"id":"check","title":"בדיקת היגיון","q":"הניצב [[EF]] יצא [[12]]. האם זה הגיוני?","skill":"hyp","notebook":false,"options":[{"t":"לא: ניצב צריך להיות ארוך מהיתר","fb":"להפך: היתר הוא הצלע הארוכה ביותר."},{"t":"לא: ניצב תמיד קצר מהניצב השני","fb":"אין כלל כזה. ניצב אחד יכול להיות ארוך מהשני. כל ניצב רק צריך להיות קצר מהיתר."},{"t":"כן: הניצב קצר מהיתר [[13]]","ok":true}]}]},{"id":"e03","level":1,"write":false,"title":"מוצאים את הטעות","final":"דנה טעתה. היתר הוא [[15]].","statement":"דנה פתרה: \"במשולש ישר-זווית הניצבים הם [[9]] ו-[[12]], ולכן היתר הוא [[9 + 12 = 21]].\" האם דנה צדקה? מצאו את אורך היתר.","steps":[{"id":"judge","title":"האם דנה צדקה?","q":"האם דנה צדקה?","skill":"theorem","notebook":false,"options":[{"t":"לא, כי היתר הוא הפרש הניצבים","fb":"ההפרש [[12 − 9 = 3]] קצר אפילו מהניצבים. היתר הוא הצלע הארוכה ביותר."},{"t":"לא, כי היתר תמיד קצר מסכום הניצבים","ok":true},{"t":"כן, היתר הוא סכום הניצבים","fb":"בדקו במשולש המוכר [[6, 8, 10]]: [[6 + 8 = 14]], אבל היתר הוא [[10]]."}]},{"id":"why","title":"מה הטעות?","q":"מה הטעות של דנה?","skill":"theorem","notebook":false,"options":[{"t":"היא חיברה את הצלעות, במקום את הריבועים שלהן","ok":true},{"t":"חסרים לה נתונים","fb":"שני ניצבים מספיקים כדי למצוא את היתר."},{"t":"היא חיברה במקום לחסר","fb":"כשמחפשים יתר באמת מחברים. הבעיה היא מה היא חיברה: את הצלעות ולא את הריבועים."}]},{"id":"sum","title":"חישוב","q":"כמה זה [[9² + 12²]]?","skill":"sq","notebook":true,"options":[{"t":"[[21]]","fb":"זו בדיוק הטעות של דנה. קודם מעלים בריבוע: [[9² = 81]]."},{"t":"[[225]]","ok":true},{"t":"[[108]]","fb":"כפלתם [[9 · 12]]. צריך [[9 · 9]] ועוד [[12 · 12]]."},{"t":"[[42]]","fb":"[[9²]] הוא [[9 · 9]], לא [[9 · 2]]."}]},{"id":"root","title":"היתר","q":"מה אורך היתר?","skill":"sq","notebook":false,"options":[{"t":"[[21]]","fb":"זו התשובה של דנה. חשבו את השורש של [[225]]."},{"t":"[[112.5]]","fb":"שורש הוא לא חצי. איזה מספר כפול עצמו נותן [[225]]?"},{"t":"[[15]]","ok":true},{"t":"[[225]]","fb":"זה ריבוע היתר. מחפשים מספר שבריבוע נותן [[225]]."}]}]},{"id":"e04","level":1,"write":false,"title":"האלכסון של מלבן","final":"[[AC = 13]]","statement":"במלבן [[ABCD]] האורך [[AB = 12]] והרוחב [[BC = 5]]. מצאו את אורך האלכסון [[AC]].","steps":[{"id":"tri","title":"איפה המשולש?","q":"איפה יש כאן משולש ישר-זווית?","skill":"decomp","notebook":false,"options":[{"t":"במשולש [[ABC]], והזווית הישרה היא [[A]]","fb":"הזווית הישרה של המשולש [[ABC]] היא [[B]], פינה של המלבן. ב-[[A]] יש רק חלק מהפינה."},{"t":"אין כאן משולש ישר-זווית","fb":"האלכסון חותך את המלבן לשני משולשים. בכל אחד יש זווית של המלבן, וכל זווית במלבן היא [[90°]]."},{"t":"במשולש [[ABC]], כי כל זווית במלבן היא ישרה","ok":true}]},{"id":"hyp","title":"מי היתר?","q":"במשולש [[ABC]], איזו צלע היא היתר?","skill":"hyp","notebook":false,"options":[{"t":"[[AB]]","fb":"[[AB]] יוצאת מהזווית הישרה [[B]], ולכן היא ניצב."},{"t":"[[AC]]","ok":true},{"t":"[[BC]]","fb":"[[BC]] יוצאת מהזווית הישרה [[B]], ולכן היא ניצב."}]},{"id":"sum","title":"חישוב","q":"כמה זה [[AC²]]?","skill":"theorem","notebook":true,"options":[{"t":"[[119]]","fb":"חיסרתם. [[AC]] הוא היתר, ולכן מחברים: [[12² + 5²]]."},{"t":"[[17]]","fb":"חיברתם את הצלעות. צריך את הריבועים: [[12² + 5²]]."},{"t":"[[289]]","fb":"העליתם בריבוע את [[12 + 5]]. צריך לחבר שני ריבועים נפרדים: [[144 + 25]]."},{"t":"[[169]]","ok":true}]},{"id":"root","title":"האלכסון","q":"מה אורך האלכסון [[AC]]?","skill":"sq","notebook":false,"options":[{"t":"[[13]]","ok":true},{"t":"[[84.5]]","fb":"שורש הוא לא חצי. איזה מספר כפול עצמו נותן [[169]]?"},{"t":"[[169]]","fb":"זה [[AC²]]. מחפשים מספר שבריבוע נותן [[169]]."}]}]},{"id":"e05","level":2,"write":false,"title":"הסולם","final":"[[2.4]] מטרים","statement":"סולם באורך [[2.5]] מטרים נשען על קיר. רגל הסולם נמצאת במרחק [[0.7]] מטר מהקיר. לאיזה גובה על הקיר מגיע ראש הסולם?","steps":[{"id":"model","title":"איפה המשולש?","q":"איפה יש כאן משולש ישר-זווית?","skill":"decomp","notebook":false,"options":[{"t":"הקיר, הרצפה והסולם, והזווית הישרה בין הסולם לקיר","fb":"הסולם נשען באלכסון, ולכן הזווית בינו לבין הקיר חדה. הקיר עומד ישר על הרצפה."},{"t":"הקיר, הרצפה והסולם, והזווית הישרה בין הקיר לרצפה","ok":true},{"t":"הקיר, הרצפה והסולם, והזווית הישרה בין הסולם לרצפה","fb":"הסולם נוטה, ולכן הזווית בינו לבין הרצפה חדה. הזווית הישרה היא בין הקיר לרצפה."}]},{"id":"hyp","title":"מי היתר?","q":"מה תפקיד הסולם במשולש?","skill":"hyp","notebook":false,"options":[{"t":"הסולם הוא היתר","ok":true},{"t":"הקיר הוא היתר","fb":"הקיר יוצא מהזווית הישרה, ולכן הוא ניצב. היתר הוא הצלע שמול הזווית הישרה: הסולם."},{"t":"הסולם הוא ניצב","fb":"הסולם נמצא מול הזווית הישרה שבין הקיר לרצפה, ולכן הוא היתר."}]},{"id":"sub","title":"ריבוע הגובה","q":"נסמן את הגובה ב-[[h]]. כמה זה [[h²]]?","skill":"leg","notebook":true,"options":[{"t":"[[5.76]]","ok":true},{"t":"[[1.8]]","fb":"חיסרתם את הצלעות. צריך לחסר את הריבועים: [[2.5² − 0.7²]]."},{"t":"[[6.74]]","fb":"חיברתם. הסולם הוא היתר, והגובה הוא ניצב: מחסרים [[2.5² − 0.7²]]."},{"t":"[[3.24]]","fb":"[[1.8]] הוא [[2.5 − 0.7]]. צריך לחסר את הריבועים: [[6.25 − 0.49]]."}]},{"id":"root","title":"הגובה","q":"לאיזה גובה מגיע הסולם? (במטרים)","skill":"sq","notebook":false,"options":[{"t":"[[5.76]] מ'","fb":"זה [[h²]]. מחפשים מספר שבריבוע נותן [[5.76]]."},{"t":"[[2.88]] מ'","fb":"שורש הוא לא חצי. איזה מספר כפול עצמו נותן [[5.76]]?"},{"t":"[[2.4]] מ'","ok":true}]},{"id":"check","title":"בדיקת היגיון","q":"הסולם באורך [[2.5]] מטרים, אבל מגיע רק לגובה [[2.4]]. למה?","skill":"hyp","notebook":false,"options":[{"t":"כי הסולם נוטה: הוא היתר, והגובה הוא ניצב שקצר ממנו","ok":true},{"t":"כי טעינו בחישוב: הגובה צריך להיות [[2.5]]","fb":"הגובה היה [[2.5]] רק אם הסולם היה צמוד לקיר. כשהרגל רחוקה מהקיר, הסולם מגיע נמוך יותר."},{"t":"כי הגובה צריך להיות ארוך מהסולם","fb":"הסולם הוא היתר, הצלע הארוכה ביותר. הגובה קצר ממנו."}]}]},{"id":"e06","level":2,"write":false,"title":"משולש שווה-שוקיים","final":"[[AD = 6]], השטח [[48]]","statement":"במשולש שווה-שוקיים [[ABC]] השוקיים הן [[AB = AC = 10]] והבסיס [[BC = 16]]. [[AD]] הוא הגובה לבסיס, והוא מחלק את הבסיס לשני קטעים שווים. מצאו את הגובה [[AD]] ואת שטח המשולש.","steps":[{"id":"half","title":"חצי בסיס","q":"כמה זה [[BD]]?","skill":"decomp","notebook":false,"options":[{"t":"[[32]]","fb":"הגובה מחלק את הבסיס, לא מכפיל אותו."},{"t":"[[8]]","ok":true},{"t":"[[16]]","fb":"[[16]] הוא כל הבסיס. הנקודה [[D]] באמצע."},{"t":"[[4]]","fb":"חילקתם פעמיים. [[D]] באמצע [[BC]], אז [[BD]] הוא חצי מ-[[16]]."}]},{"id":"tri","title":"איזה משולש?","q":"באיזה משולש ישר-זווית נשתמש כדי למצוא את [[AD]]?","skill":"decomp","notebook":false,"options":[{"t":"במשולש [[ABC]], והיתר הוא [[BC = 16]]","fb":"במשולש [[ABC]] אין זווית ישרה. הזווית הישרה היא ב-[[D]], בין הגובה לבסיס."},{"t":"במשולש [[ABD]], והיתר הוא [[BD = 8]]","fb":"[[BD]] יוצא מהזווית הישרה [[D]], ולכן הוא ניצב. היתר הוא [[AB]]."},{"t":"במשולש [[ABD]], והיתר הוא [[AB = 10]]","ok":true}]},{"id":"height","title":"הגובה","q":"מה אורך הגובה [[AD]]?","skill":"leg","notebook":true,"options":[{"t":"[[6]]","ok":true},{"t":"[[36]]","fb":"זה [[AD²]]. מחפשים מספר שבריבוע נותן [[36]]."},{"t":"[[12.81]]","fb":"חיברתם [[100 + 64]]. [[AD]] הוא ניצב, ולכן מחסרים: [[10² − 8²]]."},{"t":"[[2]]","fb":"חיסרתם את הצלעות. צריך לחסר את הריבועים: [[100 − 64]]."}]},{"id":"area","title":"השטח","q":"מה שטח המשולש [[ABC]]? (שטח משולש הוא בסיס כפול גובה, חלקי 2)","skill":null,"notebook":true,"options":[{"t":"[[80]]","fb":"[[10]] היא השוק, לא הגובה. הגובה הוא [[AD = 6]]."},{"t":"[[48]]","ok":true},{"t":"[[96]]","fb":"שכחתם לחלק ב-2."},{"t":"[[24]]","fb":"זה השטח של חצי המשולש, [[ABD]]. הבסיס של המשולש כולו הוא [[16]]."}]}]},{"id":"e07","level":2,"write":false,"title":"האלכסון של ריבוע","final":"[[AC ≈ 7.07]] ס\"מ","statement":"אורך הצלע של ריבוע [[ABCD]] הוא [[5]] ס\"מ. מצאו את אורך האלכסון [[AC]] (שתי ספרות אחרי הנקודה).","steps":[{"id":"sum","title":"ריבוע האלכסון","q":"כמה זה [[AC²]]?","skill":"theorem","notebook":true,"options":[{"t":"[[25]]","fb":"זה הריבוע של צלע אחת. האלכסון הוא היתר, ולכן מחברים שני ריבועים: [[5² + 5²]]."},{"t":"[[100]]","fb":"העליתם בריבוע את [[5 + 5]]. צריך לחבר שני ריבועים נפרדים: [[25 + 25]]."},{"t":"[[10]]","fb":"חיברתם את הצלעות. צריך את הריבועים: [[25 + 25]]."},{"t":"[[50]]","ok":true}]},{"id":"est","title":"אומדן","q":"בין אילו שני מספרים שלמים נמצא [[AC = √50]]?","skill":"est","notebook":false,"options":[{"t":"זה בדיוק [[10]]","fb":"[[10² = 100]], גדול מדי."},{"t":"[[5]] ו-[[6]]","fb":"[[6² = 36]], עדיין קטן מ-[[50]]. נסו מספר גדול יותר."},{"t":"[[7]] ו-[[8]]","ok":true},{"t":"[[25]] ו-[[26]]","fb":"שורש הוא לא חצי. מחפשים מספר שבריבוע קרוב ל-[[50]]."}]},{"id":"calc","title":"במחשבון","q":"חשבו במחשבון: [[AC = √50 ≈ ?]] (שתי ספרות אחרי הנקודה)","skill":"est","notebook":true,"options":[{"t":"[[7.1]] ס\"מ","fb":"כמעט! צריך שתי ספרות אחרי הנקודה."},{"t":"[[2500]] ס\"מ","fb":"חישבתם [[50²]]. צריך שורש."},{"t":"[[25]] ס\"מ","fb":"שורש הוא לא חצי. השתמשו בכפתור השורש במחשבון."},{"t":"[[7.07]] ס\"מ","ok":true}]},{"id":"check","title":"בדיקת היגיון","q":"יוסי כתב [[AC = 10]], כי \"האלכסון שווה לשתי צלעות\". מה נכון?","skill":"theorem","notebook":false,"options":[{"t":"יוסי טעה: האלכסון שווה לצלע, [[5]]","fb":"האלכסון הוא היתר, ולכן הוא ארוך מהצלע."},{"t":"יוסי טעה: האלכסון הוא יתר, והיתר קצר מסכום הניצבים","ok":true},{"t":"יוסי צדק","fb":"אם [[AC = 10]], אז [[AC² = 100]]. אבל [[5² + 5² = 50]]."}]}]},{"id":"e08","level":2,"write":false,"title":"מרחק במערכת צירים","final":"[[AB = 10]]","statement":"במערכת צירים נתונות הנקודות [[A(1, 2)]] ו-[[B(7, 10)]]. מצאו את המרחק בין [[A]] ל-[[B]].","steps":[{"id":"dx","title":"הקטע האופקי","q":"נבנה משולש ישר-זווית: מ-[[A]] ימינה עד [[P(7, 2)]], ומשם למעלה עד [[B]]. מה אורך הקטע [[AP]]?","skill":"decomp","notebook":false,"options":[{"t":"[[8]]","fb":"[[8]] הוא אורך הקטע האנכי. הקטע האופקי הולך מ-[[x = 1]] עד [[x = 7]]."},{"t":"[[6]]","ok":true},{"t":"[[7]]","fb":"[[7]] הוא שיעור ה-[[x]] של [[P]]. צריך את ההפרש: [[7 − 1]]."}]},{"id":"dy","title":"הקטע האנכי","q":"מה אורך הקטע האנכי [[PB]]?","skill":"decomp","notebook":false,"options":[{"t":"[[8]]","ok":true},{"t":"[[10]]","fb":"[[10]] הוא שיעור ה-[[y]] של [[B]]. צריך את ההפרש: [[10 − 2]]."},{"t":"[[6]]","fb":"זה הקטע האופקי. הקטע האנכי הולך מ-[[y = 2]] עד [[y = 10]]."},{"t":"[[12]]","fb":"חיברתם. אורך קטע הוא הפרש: [[10 − 2]]."}]},{"id":"dist","title":"המרחק","q":"מה המרחק [[AB]]?","skill":"theorem","notebook":true,"options":[{"t":"[[100]]","fb":"זה [[AB²]]. מה השורש של [[100]]?"},{"t":"[[14]]","fb":"חיברתם את הקטעים. [[AB]] הוא היתר: [[6² + 8²]], ואז שורש."},{"t":"[[10]]","ok":true}]},{"id":"why","title":"למה לא סופרים?","q":"למה אי אפשר פשוט לספור משבצות לאורך [[AB]]?","skill":"decomp","notebook":false,"options":[{"t":"כי [[AB]] אלכסוני, ולא עובר לאורך קווי המשבצות","ok":true},{"t":"אפשר, ויוצאות [[14]] משבצות","fb":"[[14]] משבצות זה ללכת לאורך [[AP]] ואז [[PB]]. הדרך הישרה [[AB]] קצרה יותר."},{"t":"כי המשבצות לא שוות בגודלן","fb":"כל המשבצות שוות. הבעיה היא ש-[[AB]] חוצה אותן באלכסון."}]}]},{"id":"e09","level":2,"write":false,"title":"קיצור דרך בפארק","final":"[[20]] מטרים","statement":"פארק בצורת מלבן: אורכו [[40]] מטר ורוחבו [[30]] מטר. נועה הולכת מפינה [[A]] לפינה [[C]]. היא יכולה ללכת לאורך הגדר דרך [[B]], או לחצות באלכסון. כמה מטרים היא חוסכת כשהיא חוצה באלכסון?","steps":[{"id":"fence","title":"לאורך הגדר","q":"כמה מטרים הדרך לאורך הגדר, [[A → B → C]]?","skill":null,"notebook":false,"options":[{"t":"[[140]] מ'","fb":"זה ההיקף של כל הפארק. נועה הולכת רק שתי צלעות."},{"t":"[[70]] מ'","ok":true},{"t":"[[10]] מ'","fb":"חיסרתם. נועה הולכת את שתי הצלעות, אחת אחרי השנייה: מחברים."},{"t":"[[1200]] מ'","fb":"זה השטח. מחפשים אורך של דרך."}]},{"id":"diag","title":"באלכסון","q":"מה אורך האלכסון [[AC]]?","skill":"decomp","notebook":true,"options":[{"t":"[[2500]] מ'","fb":"זה [[AC²]]. מה השורש של [[2500]]?"},{"t":"[[70]] מ'","fb":"זו הדרך לאורך הגדר. האלכסון הוא היתר: [[40² + 30²]], ואז שורש."},{"t":"[[50]] מ'","ok":true},{"t":"[[26.46]] מ'","fb":"חיסרתם. האלכסון הוא היתר: מחברים [[40² + 30²]]."}]},{"id":"save","title":"החיסכון","q":"כמה מטרים נועה חוסכת כשהיא חוצה באלכסון?","skill":null,"notebook":false,"options":[{"t":"[[120]] מ'","fb":"חיברתם. החיסכון הוא [[70 − 50]]."},{"t":"[[20]] מ'","ok":true},{"t":"[[50]] מ'","fb":"זה אורך האלכסון. החיסכון הוא ההפרש בין שתי הדרכים."}]},{"id":"always","title":"תמיד?","q":"האם בכל מלבן, הדרך באלכסון קצרה מהדרך לאורך שתי הצלעות?","skill":"theorem","notebook":false,"options":[{"t":"לא, לפעמים הן שוות","fb":"הן היו שוות רק אם אחת הצלעות הייתה [[0]], וזה כבר לא מלבן."},{"t":"רק כשהמלבן הוא ריבוע","fb":"זה נכון לכל מלבן: הקו הישר הוא הדרך הקצרה ביותר בין שתי נקודות."},{"t":"כן, תמיד: היתר קצר מסכום הניצבים","ok":true}]}]},{"id":"e10","level":3,"write":false,"title":"גובה במשולש","final":"ההיקף [[54]]","statement":"במשולש [[ABC]] הקטע [[AD]] הוא הגובה לצלע [[BC]]. נתון: [[AB = 13]], [[AD = 12]], [[DC = 16]]. מצאו את היקף המשולש [[ABC]].","steps":[{"id":"plan","title":"תכנון","q":"מה חסר לנו כדי לחשב את ההיקף?","skill":"decomp","notebook":false,"options":[{"t":"רק [[BD]]","fb":"גם הצלע [[AC]] לא ידועה."},{"t":"רק [[AC]]","fb":"גם [[BC]] לא ידוע במלואו: ידוע רק [[DC]]. חסר גם [[BD]]."},{"t":"[[BD]] ו-[[AC]]","ok":true},{"t":"[[AD]]","fb":"[[AD]] נתון, והוא בכלל לא חלק מההיקף."}]},{"id":"bd","title":"מוצאים את BD","q":"מצאו את [[BD]].","skill":"leg","notebook":true,"options":[{"t":"[[25]]","fb":"זה [[BD²]]. מה השורש של [[25]]?"},{"t":"[[17.69]]","fb":"חיברתם. במשולש [[ABD]] היתר הוא [[AB = 13]], ולכן מחסרים: [[13² − 12²]]."},{"t":"[[1]]","fb":"חיסרתם את הצלעות. צריך לחסר את הריבועים: [[169 − 144]]."},{"t":"[[5]]","ok":true}]},{"id":"ac","title":"מוצאים את AC","q":"מצאו את [[AC]].","skill":"theorem","notebook":true,"options":[{"t":"[[10.58]]","fb":"חיסרתם. במשולש [[ADC]] הצלע [[AC]] היא היתר: מחברים [[12² + 16²]]."},{"t":"[[20]]","ok":true},{"t":"[[400]]","fb":"זה [[AC²]]. מה השורש של [[400]]?"},{"t":"[[28]]","fb":"חיברתם את הצלעות. צריך את הריבועים: [[144 + 256]]."}]},{"id":"bc","title":"הצלע BC","q":"כמה זה [[BC]]?","skill":null,"notebook":false,"options":[{"t":"[[21]]","ok":true},{"t":"[[16]]","fb":"זה רק [[DC]]. [[BC = BD + DC]]."},{"t":"[[11]]","fb":"הנקודה [[D]] נמצאת בין [[B]] ל-[[C]], ולכן מחברים: [[5 + 16]]."}]},{"id":"per","title":"ההיקף","q":"מה היקף המשולש [[ABC]]?","skill":null,"notebook":false,"options":[{"t":"[[49]]","fb":"צריך את כל [[BC = 21]], לא רק [[DC]]."},{"t":"[[54]]","ok":true},{"t":"[[66]]","fb":"הוספתם את [[AD]]. ההיקף הוא רק שלוש הצלעות של המשולש."}]}]},{"id":"e11","level":3,"write":false,"title":"החבל בין העמודים","final":"[[13]] מטרים","statement":"שני עמודים עומדים על קרקע ישרה, במרחק [[12]] מטר זה מזה. גובה עמוד אחד [[9]] מטרים, וגובה השני [[4]] מטרים. מותחים חבל ישר בין ראשי העמודים. מה אורך החבל?","steps":[{"id":"helper","title":"קו עזר","q":"החבל לא נמצא במשולש ישר-זווית מוכן. מה כדאי לעשות?","skill":"decomp","notebook":false,"options":[{"t":"להעביר קו אופקי מראש העמוד הנמוך אל העמוד הגבוה","ok":true},{"t":"לחבר את ראש העמוד הגבוה לרגל העמוד הנמוך","fb":"גם כך נוצר משולש ישר-זווית, אבל החבל לא יהיה צלע שלו."},{"t":"לומר שהחבל באורך [[12]], כמו המרחק","fb":"החבל עולה באלכסון, ולכן הוא ארוך מ-[[12]]."}]},{"id":"qt","title":"הניצב האנכי","q":"מה אורך הקטע [[QT]], החלק של העמוד הגבוה שמעל הקו?","skill":"decomp","notebook":false,"options":[{"t":"[[5]] מ'","ok":true},{"t":"[[9]] מ'","fb":"[[9]] הוא כל העמוד. הקו האופקי יוצא בגובה [[4]], אז נשאר [[9 − 4]]."},{"t":"[[4]] מ'","fb":"[[4]] הוא גובה העמוד הנמוך. מחפשים את החלק שמעליו בעמוד הגבוה."},{"t":"[[13]] מ'","fb":"חיברתם. מחפשים את החלק שמעל הקו: [[9 − 4]]."}]},{"id":"ts","title":"הניצב האופקי","q":"מה אורך הקטע האופקי [[TS]]?","skill":"decomp","notebook":false,"options":[{"t":"[[5]] מ'","fb":"זה [[QT]]. הקו האופקי [[TS]] שווה למרחק בין העמודים."},{"t":"[[4]] מ'","fb":"[[4]] הוא גובה העמוד הנמוך. הקו [[TS]] מקביל לקרקע, ולכן הוא שווה למרחק בין העמודים."},{"t":"[[12]] מ'","ok":true}]},{"id":"rope","title":"אורך החבל","q":"מה אורך החבל [[QS]]?","skill":"theorem","notebook":true,"options":[{"t":"[[15]] מ'","fb":"השתמשתם בכל העמוד, [[9]]. הניצב האנכי הוא רק [[QT = 5]]."},{"t":"[[17]] מ'","fb":"חיברתם את הצלעות. החבל הוא היתר: [[5² + 12²]], ואז שורש."},{"t":"[[13]] מ'","ok":true},{"t":"[[169]] מ'","fb":"זה [[QS²]]. מה השורש של [[169]]?"}]},{"id":"further","title":"מה אם?","q":"אם מרחיקים את העמודים זה מזה, מה יקרה לאורך החבל?","skill":"theorem","notebook":false,"options":[{"t":"הוא יגדל","ok":true},{"t":"הוא יקטן","fb":"הניצב האופקי [[TS]] גדל, ולכן גם היתר גדל."},{"t":"הוא לא ישתנה","fb":"הניצב האופקי [[TS]] גדל, ולכן גם היתר משתנה וגדל."}]}]},{"id":"e12","level":3,"write":false,"title":"שטח בלי לחשב צלע","final":"השטח [[36]]","statement":"במשולש ישר-זווית ושווה-שוקיים [[ABC]] הזווית הישרה היא [[C]], ו-[[AC = BC]]. אורך היתר [[AB = 12]]. מצאו את שטח המשולש.","steps":[{"id":"eq","title":"השוויון","q":"נסמן [[AC = BC = x]]. איזה שוויון נכון?","skill":"theorem","notebook":false,"options":[{"t":"[[x + x = 12]]","fb":"מחברים ריבועים, לא צלעות."},{"t":"[[2x = 144]]","fb":"[[x² + x² = 2x²]], לא [[2x]]."},{"t":"[[x² = 12²]]","fb":"יש שני ניצבים, וכל אחד מהם הוא [[x]]: [[x² + x²]]."},{"t":"[[x² + x² = 12²]]","ok":true}]},{"id":"x2","title":"x בריבוע","q":"[[2x² = 144]]. כמה זה [[x²]]?","skill":"sq","notebook":true,"options":[{"t":"[[6]]","fb":"חילקתם את [[12]] ב-2. אבל [[12² = 144]], ולכן [[2x² = 144]]."},{"t":"[[72]]","ok":true},{"t":"[[288]]","fb":"הכפלתם ב-2. מחלקים: [[144 ÷ 2]]."},{"t":"[[144]]","fb":"[[144]] הוא [[2x²]]. מחלקים ב-2."}]},{"id":"area","title":"השטח","q":"שטח משולש ישר-זווית הוא ניצב כפול ניצב, חלקי 2. מה שטח המשולש?","skill":null,"notebook":true,"options":[{"t":"[[36]]","ok":true},{"t":"[[4.24]]","fb":"[[x · x]] הוא [[x²]], לא [[x]]. השטח הוא [[72 ÷ 2]]."},{"t":"[[8.49]]","fb":"זה [[x]] עצמו. השטח הוא [[x · x ÷ 2]]."},{"t":"[[72]]","fb":"נכון ש-[[x · x = x² = 72]]. עכשיו מחלקים ב-2."}]},{"id":"why","title":"למה זה עבד?","q":"למה לא היינו צריכים לחשב את [[x]] עצמו?","skill":"sq","notebook":false,"options":[{"t":"כי השטח תמיד שווה ל-[[x]]","fb":"השטח הוא [[x² ÷ 2]], לא [[x]]."},{"t":"כי אי אפשר לחשב את [[x]]","fb":"אפשר: [[x = √72 ≈ 8.49]]. פשוט לא היינו צריכים אותו."},{"t":"כי בשטח מופיע [[x · x = x²]], והוא כבר היה ידוע","ok":true}]}]}]};
+const DATA = {"unit":{"videoStandard":1,"id":"pythagoras","code":"G8-GEO-02","grade":"ח׳","title":"משפט פיתגורס","source":"פריסת הוראה כיתה ח – תשפ\"ז (ספטמבר–אוקטובר)","path":{"1":1,"2":2,"3":1},"levels":{"1":"קל","2":"בינוני","3":"מאתגר"},"cutOf":{"e01":"theorem","e02":"leg","e03":"theorem","e04":"theorem","e05":"leg","e06":"leg","e07":"theorem","e08":"theorem","e09":"theorem","e10":"leg","e11":"theorem","e12":"theorem"},"goals":{"e01":{"tex":"AB = ?","keys":["AB ="]},"e02":{"tex":"EF = ?","keys":["EF ="]},"e03":{"tex":"LM = ?","keys":["LM ="]},"e04":{"tex":"AC = ?","keys":["AC ="]},"e05":{"tex":"h = ?","keys":["h ="]},"e06":{"tex":"AD = ?\\quad S = ?","keys":["S ="]},"e07":{"tex":"AC = ?","keys":["AC ="]},"e08":{"tex":"AB = ?","keys":["AB ="]},"e09":{"tex":"(AB + BC) - AC = ?","keys":["70 - 50"]},"e10":{"tex":"P_{ABC} = ?","keys":["P ="]},"e11":{"tex":"QS = ?","keys":["QS ="]},"e12":{"tex":"S_{ABC} = ?","keys":["S ="]},"demo-1":{"tex":"AB = ?","keys":["AB ="]},"demo-2":{"tex":"h = ?","keys":["h ="]},"demo-3":{"tex":"S = ?","keys":["S ="]}},"maxExercises":8,"num":2},"entry":[{"skill":"sq","q":"כמה זה [[7²]]?","options":[{"t":"[[14]]","fb":"[[7²]] הוא [[7 · 7]]."},{"t":"[[49]]","ok":true},{"t":"[[72]]","fb":"החזקה היא כפל: [[7 · 7]]."}]},{"skill":"hyp","q":"במשולש ישר-זווית [[ABC]], הזווית הישרה היא [[C]]. איזו צלע היא היתר?","options":[{"t":"[[AB]]","ok":true},{"t":"[[AC]]","fb":"[[AC]] יוצאת מהזווית הישרה: היא ניצב."},{"t":"[[BC]]","fb":"[[BC]] יוצאת מהזווית הישרה: היא ניצב."}]},{"skill":"theorem","q":"הניצבים במשולש ישר-זווית הם [[6]] ו-[[8]]. מה אורך היתר?","options":[{"t":"[[100]]","fb":"זה ריבוע היתר. צריך שורש."},{"t":"[[14]]","fb":"חיברתם את הצלעות. מחברים את הריבועים."},{"t":"[[10]]","ok":true}]}],"teach":[],"prepost":null,"dictation":null,"pilot":null,"levelIntros":{},"cuts":{"theorem":{"q":"הניצבים הם [[3]] ו-[[4]]. מה אורך היתר?","options":[{"t":"[[7]]","fb":"חיברתם את הצלעות. מחברים את הריבועים: [[9 + 16]]."},{"t":"[[5]]","ok":true},{"t":"[[25]]","fb":"זה ריבוע היתר. השורש של [[25]] הוא [[5]]."}]},"leg":{"q":"היתר הוא [[5]] וניצב אחד הוא [[3]]. מה אורך הניצב השני?","options":[{"t":"[[16]]","fb":"זה ריבוע הניצב. השורש של [[16]] הוא [[4]]."},{"t":"[[4]]","ok":true},{"t":"[[2]]","fb":"חיסרתם את הצלעות. מחסרים את הריבועים: [[25 − 9]]."}]}},"skills":{"hyp":{"name":"זיהוי היתר"},"theorem":{"name":"משפט פיתגורס"},"sq":{"name":"ריבוע ושורש"},"leg":{"name":"מציאת ניצב"},"decomp":{"name":"למצוא משולש ישר-זווית בצורה"},"est":{"name":"אומדן של שורש"}},"exercises":[{"id":"e01","level":1,"write":false,"title":"מוצאים את היתר","final":"[[AB = 10]]","statement":"במשולש ישר-זווית [[ABC]] הזווית הישרה היא [[C]]. אורכי הניצבים: [[AC = 6]] ו-[[BC = 8]]. מצאו את אורך היתר [[AB]].","steps":[{"id":"hyp","title":"מי היתר?","q":"איזו צלע היא היתר במשולש?","skill":"hyp","notebook":false,"options":[{"t":"[[AB]]","ok":true},{"t":"[[AC]]","fb":"[[AC]] יוצאת מהזווית הישרה [[C]], ולכן היא ניצב."},{"t":"[[BC]]","fb":"[[BC]] יוצאת מהזווית הישרה [[C]], ולכן היא ניצב."}]},{"id":"eq","title":"השוויון","q":"איזה שוויון נכון לפי משפט פיתגורס?","skill":"theorem","notebook":false,"options":[{"t":"[[6² + 8² = AB²]]","ok":true},{"t":"[[6 + 8 = AB]]","fb":"חיבור הצלעות לא נותן את היתר. במשפט פיתגורס מחברים את ריבועי הניצבים."},{"t":"[[6² · 8² = AB²]]","fb":"מחברים את הריבועים, לא כופלים אותם."},{"t":"[[AB² + 6² = 8²]]","fb":"ריבוע היתר עומד לבד: ניצב² + ניצב² = יתר²."}]},{"id":"sum","title":"חישוב","q":"כמה זה [[6² + 8²]]?","skill":"sq","notebook":true,"options":[{"t":"[[28]]","fb":"[[6²]] הוא [[6 · 6]], לא [[6 · 2]]."},{"t":"[[14]]","fb":"חיברתם [[6 + 8]]. קודם מעלים כל מספר בריבוע: [[6² = 36]]."},{"t":"[[48]]","fb":"כפלתם [[6 · 8]]. צריך [[6 · 6]] ועוד [[8 · 8]]."},{"t":"[[100]]","ok":true}]},{"id":"root","title":"שורש","q":"[[AB² = 100]]. כמה זה [[AB]]?","skill":"sq","notebook":false,"options":[{"t":"[[50]]","fb":"שורש הוא לא חצי. איזה מספר כפול עצמו נותן [[100]]?"},{"t":"[[100]]","fb":"[[100]] הוא [[AB²]]. צריך את המספר שבריבוע נותן [[100]]."},{"t":"[[10]]","ok":true}]},{"id":"check","title":"בדיקת היגיון","q":"קיבלנו יתר [[10]]. איך בודקים שהתשובה הגיונית?","skill":"hyp","notebook":false,"options":[{"t":"היתר צריך להיות קצר מכל אחד מהניצבים","fb":"להפך: היתר הוא הצלע הארוכה ביותר."},{"t":"היתר הוא הצלע הארוכה ביותר, ו-[[10]] ארוך מ-[[6]] ומ-[[8]]","ok":true},{"t":"היתר צריך להיות שווה לסכום הניצבים, [[14]]","fb":"היתר תמיד קצר מסכום הניצבים: [[10 < 14]]. הוא רק ארוך מכל ניצב לבד."}]}]},{"id":"e02","level":1,"write":false,"title":"מוצאים ניצב","final":"[[EF = 12]]","statement":"במשולש ישר-זווית [[DEF]] הזווית הישרה היא [[E]]. נתון: היתר [[DF = 13]] והניצב [[DE = 5]]. מצאו את הניצב [[EF]].","steps":[{"id":"plan","title":"מה ידוע?","q":"מה ידוע לנו, ומה מחפשים?","skill":"hyp","notebook":false,"options":[{"t":"ידועים שני הניצבים, ומחפשים את היתר","fb":"[[DF]] נמצא מול הזווית הישרה [[E]], ולכן הוא היתר. מחפשים ניצב."},{"t":"ידועים היתר וניצב אחד, ומחפשים את הניצב השני","ok":true},{"t":"ידוע היתר, ומחפשים את שני הניצבים","fb":"הניצב [[DE = 5]] כבר ידוע. מחפשים רק את [[EF]]."}]},{"id":"eq","title":"השוויון","q":"איזה שוויון נכון?","skill":"leg","notebook":false,"options":[{"t":"[[5² + EF² = 13²]]","ok":true},{"t":"[[EF = 13 − 5]]","fb":"חיסור הצלעות לא נותן את הניצב. עובדים עם הריבועים."},{"t":"[[5² + 13² = EF²]]","fb":"כאן היתר הוא [[13]], ולכן [[13²]] עומד לבד בצד אחד."}]},{"id":"sub","title":"חישוב","q":"כמה זה [[EF²]]?","skill":"leg","notebook":true,"options":[{"t":"[[194]]","fb":"חיברתם [[169 + 25]]. כשמחפשים ניצב, מחסרים: [[13² − 5²]]."},{"t":"[[8]]","fb":"חיסרתם את הצלעות. צריך לחסר את הריבועים: [[13² − 5²]]."},{"t":"[[144]]","ok":true},{"t":"[[64]]","fb":"[[8]] הוא [[13 − 5]]. צריך לחסר את הריבועים: [[169 − 25]]."}]},{"id":"root","title":"שורש","q":"[[EF² = 144]]. כמה זה [[EF]]?","skill":"sq","notebook":false,"options":[{"t":"[[72]]","fb":"שורש הוא לא חצי. איזה מספר כפול עצמו נותן [[144]]?"},{"t":"[[144]]","fb":"זה [[EF²]]. מחפשים מספר שבריבוע נותן [[144]]."},{"t":"[[12]]","ok":true}]},{"id":"check","title":"בדיקת היגיון","q":"הניצב [[EF]] יצא [[12]]. האם זה הגיוני?","skill":"hyp","notebook":false,"options":[{"t":"לא: ניצב צריך להיות ארוך מהיתר","fb":"להפך: היתר הוא הצלע הארוכה ביותר."},{"t":"לא: ניצב תמיד קצר מהניצב השני","fb":"אין כלל כזה. ניצב אחד יכול להיות ארוך מהשני. כל ניצב רק צריך להיות קצר מהיתר."},{"t":"כן: הניצב קצר מהיתר [[13]]","ok":true}]}]},{"id":"e03","level":1,"write":false,"title":"מוצאים את הטעות","final":"דנה טעתה. היתר הוא [[15]].","statement":"דנה פתרה: \"במשולש ישר-זווית הניצבים הם [[9]] ו-[[12]], ולכן היתר הוא [[9 + 12 = 21]].\" האם דנה צדקה? מצאו את אורך היתר.","steps":[{"id":"judge","title":"האם דנה צדקה?","q":"האם דנה צדקה?","skill":"theorem","notebook":false,"options":[{"t":"לא, כי היתר הוא הפרש הניצבים","fb":"ההפרש [[12 − 9 = 3]] קצר אפילו מהניצבים. היתר הוא הצלע הארוכה ביותר."},{"t":"לא, כי היתר תמיד קצר מסכום הניצבים","ok":true},{"t":"כן, היתר הוא סכום הניצבים","fb":"בדקו במשולש המוכר [[6, 8, 10]]: [[6 + 8 = 14]], אבל היתר הוא [[10]]."}]},{"id":"why","title":"מה הטעות?","q":"מה הטעות של דנה?","skill":"theorem","notebook":false,"options":[{"t":"היא חיברה את הצלעות, במקום את הריבועים שלהן","ok":true},{"t":"חסרים לה נתונים","fb":"שני ניצבים מספיקים כדי למצוא את היתר."},{"t":"היא חיברה במקום לחסר","fb":"כשמחפשים יתר באמת מחברים. הבעיה היא מה היא חיברה: את הצלעות ולא את הריבועים."}]},{"id":"sum","title":"חישוב","q":"כמה זה [[9² + 12²]]?","skill":"sq","notebook":true,"options":[{"t":"[[21]]","fb":"זו בדיוק הטעות של דנה. קודם מעלים בריבוע: [[9² = 81]]."},{"t":"[[225]]","ok":true},{"t":"[[108]]","fb":"כפלתם [[9 · 12]]. צריך [[9 · 9]] ועוד [[12 · 12]]."},{"t":"[[42]]","fb":"[[9²]] הוא [[9 · 9]], לא [[9 · 2]]."}]},{"id":"root","title":"היתר","q":"מה אורך היתר?","skill":"sq","notebook":false,"options":[{"t":"[[21]]","fb":"זו התשובה של דנה. חשבו את השורש של [[225]]."},{"t":"[[112.5]]","fb":"שורש הוא לא חצי. איזה מספר כפול עצמו נותן [[225]]?"},{"t":"[[15]]","ok":true},{"t":"[[225]]","fb":"זה ריבוע היתר. מחפשים מספר שבריבוע נותן [[225]]."}]}]},{"id":"e04","level":1,"write":false,"title":"האלכסון של מלבן","final":"[[AC = 13]]","statement":"במלבן [[ABCD]] האורך [[AB = 12]] והרוחב [[BC = 5]]. מצאו את אורך האלכסון [[AC]].","steps":[{"id":"tri","title":"איפה המשולש?","q":"איפה יש כאן משולש ישר-זווית?","skill":"decomp","notebook":false,"options":[{"t":"במשולש [[ABC]], והזווית הישרה היא [[A]]","fb":"הזווית הישרה של המשולש [[ABC]] היא [[B]], פינה של המלבן. ב-[[A]] יש רק חלק מהפינה."},{"t":"אין כאן משולש ישר-זווית","fb":"האלכסון חותך את המלבן לשני משולשים. בכל אחד יש זווית של המלבן, וכל זווית במלבן היא [[90°]]."},{"t":"במשולש [[ABC]], כי כל זווית במלבן היא ישרה","ok":true}]},{"id":"hyp","title":"מי היתר?","q":"במשולש [[ABC]], איזו צלע היא היתר?","skill":"hyp","notebook":false,"options":[{"t":"[[AB]]","fb":"[[AB]] יוצאת מהזווית הישרה [[B]], ולכן היא ניצב."},{"t":"[[AC]]","ok":true},{"t":"[[BC]]","fb":"[[BC]] יוצאת מהזווית הישרה [[B]], ולכן היא ניצב."}]},{"id":"sum","title":"חישוב","q":"כמה זה [[AC²]]?","skill":"theorem","notebook":true,"options":[{"t":"[[119]]","fb":"חיסרתם. [[AC]] הוא היתר, ולכן מחברים: [[12² + 5²]]."},{"t":"[[17]]","fb":"חיברתם את הצלעות. צריך את הריבועים: [[12² + 5²]]."},{"t":"[[289]]","fb":"העליתם בריבוע את [[12 + 5]]. צריך לחבר שני ריבועים נפרדים: [[144 + 25]]."},{"t":"[[169]]","ok":true}]},{"id":"root","title":"האלכסון","q":"מה אורך האלכסון [[AC]]?","skill":"sq","notebook":false,"options":[{"t":"[[13]]","ok":true},{"t":"[[84.5]]","fb":"שורש הוא לא חצי. איזה מספר כפול עצמו נותן [[169]]?"},{"t":"[[169]]","fb":"זה [[AC²]]. מחפשים מספר שבריבוע נותן [[169]]."}]}]},{"id":"e05","level":2,"write":false,"title":"הסולם","final":"[[2.4]] מטרים","statement":"סולם באורך [[2.5]] מטרים נשען על קיר. רגל הסולם נמצאת במרחק [[0.7]] מטר מהקיר. לאיזה גובה על הקיר מגיע ראש הסולם?","steps":[{"id":"model","title":"איפה המשולש?","q":"איפה יש כאן משולש ישר-זווית?","skill":"decomp","notebook":false,"options":[{"t":"הקיר, הרצפה והסולם, והזווית הישרה בין הסולם לקיר","fb":"הסולם נשען באלכסון, ולכן הזווית בינו לבין הקיר חדה. הקיר עומד ישר על הרצפה."},{"t":"הקיר, הרצפה והסולם, והזווית הישרה בין הקיר לרצפה","ok":true},{"t":"הקיר, הרצפה והסולם, והזווית הישרה בין הסולם לרצפה","fb":"הסולם נוטה, ולכן הזווית בינו לבין הרצפה חדה. הזווית הישרה היא בין הקיר לרצפה."}]},{"id":"hyp","title":"מי היתר?","q":"מה תפקיד הסולם במשולש?","skill":"hyp","notebook":false,"options":[{"t":"הסולם הוא היתר","ok":true},{"t":"הקיר הוא היתר","fb":"הקיר יוצא מהזווית הישרה, ולכן הוא ניצב. היתר הוא הצלע שמול הזווית הישרה: הסולם."},{"t":"הסולם הוא ניצב","fb":"הסולם נמצא מול הזווית הישרה שבין הקיר לרצפה, ולכן הוא היתר."}]},{"id":"sub","title":"ריבוע הגובה","q":"נסמן את הגובה ב-[[h]]. כמה זה [[h²]]?","skill":"leg","notebook":true,"options":[{"t":"[[5.76]]","ok":true},{"t":"[[1.8]]","fb":"חיסרתם את הצלעות. צריך לחסר את הריבועים: [[2.5² − 0.7²]]."},{"t":"[[6.74]]","fb":"חיברתם. הסולם הוא היתר, והגובה הוא ניצב: מחסרים [[2.5² − 0.7²]]."},{"t":"[[3.24]]","fb":"[[1.8]] הוא [[2.5 − 0.7]]. צריך לחסר את הריבועים: [[6.25 − 0.49]]."}]},{"id":"root","title":"הגובה","q":"לאיזה גובה מגיע הסולם? (במטרים)","skill":"sq","notebook":false,"options":[{"t":"[[5.76]] מ'","fb":"זה [[h²]]. מחפשים מספר שבריבוע נותן [[5.76]]."},{"t":"[[2.88]] מ'","fb":"שורש הוא לא חצי. איזה מספר כפול עצמו נותן [[5.76]]?"},{"t":"[[2.4]] מ'","ok":true}]},{"id":"check","title":"בדיקת היגיון","q":"הסולם באורך [[2.5]] מטרים, אבל מגיע רק לגובה [[2.4]]. למה?","skill":"hyp","notebook":false,"options":[{"t":"כי הסולם נוטה: הוא היתר, והגובה הוא ניצב שקצר ממנו","ok":true},{"t":"כי טעינו בחישוב: הגובה צריך להיות [[2.5]]","fb":"הגובה היה [[2.5]] רק אם הסולם היה צמוד לקיר. כשהרגל רחוקה מהקיר, הסולם מגיע נמוך יותר."},{"t":"כי הגובה צריך להיות ארוך מהסולם","fb":"הסולם הוא היתר, הצלע הארוכה ביותר. הגובה קצר ממנו."}]}]},{"id":"e06","level":2,"write":false,"title":"משולש שווה-שוקיים","final":"[[AD = 6]], השטח [[48]]","statement":"במשולש שווה-שוקיים [[ABC]] השוקיים הן [[AB = AC = 10]] והבסיס [[BC = 16]]. [[AD]] הוא הגובה לבסיס, והוא מחלק את הבסיס לשני קטעים שווים. מצאו את הגובה [[AD]] ואת שטח המשולש.","steps":[{"id":"half","title":"חצי בסיס","q":"כמה זה [[BD]]?","skill":"decomp","notebook":false,"options":[{"t":"[[32]]","fb":"הגובה מחלק את הבסיס, לא מכפיל אותו."},{"t":"[[8]]","ok":true},{"t":"[[16]]","fb":"[[16]] הוא כל הבסיס. הנקודה [[D]] באמצע."},{"t":"[[4]]","fb":"חילקתם פעמיים. [[D]] באמצע [[BC]], אז [[BD]] הוא חצי מ-[[16]]."}]},{"id":"tri","title":"איזה משולש?","q":"באיזה משולש ישר-זווית נשתמש כדי למצוא את [[AD]]?","skill":"decomp","notebook":false,"options":[{"t":"במשולש [[ABC]], והיתר הוא [[BC = 16]]","fb":"במשולש [[ABC]] אין זווית ישרה. הזווית הישרה היא ב-[[D]], בין הגובה לבסיס."},{"t":"במשולש [[ABD]], והיתר הוא [[BD = 8]]","fb":"[[BD]] יוצא מהזווית הישרה [[D]], ולכן הוא ניצב. היתר הוא [[AB]]."},{"t":"במשולש [[ABD]], והיתר הוא [[AB = 10]]","ok":true}]},{"id":"height","title":"הגובה","q":"מה אורך הגובה [[AD]]?","skill":"leg","notebook":true,"options":[{"t":"[[6]]","ok":true},{"t":"[[36]]","fb":"זה [[AD²]]. מחפשים מספר שבריבוע נותן [[36]]."},{"t":"[[12.81]]","fb":"חיברתם [[100 + 64]]. [[AD]] הוא ניצב, ולכן מחסרים: [[10² − 8²]]."},{"t":"[[2]]","fb":"חיסרתם את הצלעות. צריך לחסר את הריבועים: [[100 − 64]]."}]},{"id":"area","title":"השטח","q":"מה שטח המשולש [[ABC]]? (שטח משולש הוא בסיס כפול גובה, חלקי 2)","skill":null,"notebook":true,"options":[{"t":"[[80]]","fb":"[[10]] היא השוק, לא הגובה. הגובה הוא [[AD = 6]]."},{"t":"[[48]]","ok":true},{"t":"[[96]]","fb":"שכחתם לחלק ב-2."},{"t":"[[24]]","fb":"זה השטח של חצי המשולש, [[ABD]]. הבסיס של המשולש כולו הוא [[16]]."}]}]},{"id":"e07","level":2,"write":false,"title":"האלכסון של ריבוע","final":"[[AC ≈ 7.07]] ס\"מ","statement":"אורך הצלע של ריבוע [[ABCD]] הוא [[5]] ס\"מ. מצאו את אורך האלכסון [[AC]] (שתי ספרות אחרי הנקודה).","steps":[{"id":"sum","title":"ריבוע האלכסון","q":"כמה זה [[AC²]]?","skill":"theorem","notebook":true,"options":[{"t":"[[25]]","fb":"זה הריבוע של צלע אחת. האלכסון הוא היתר, ולכן מחברים שני ריבועים: [[5² + 5²]]."},{"t":"[[100]]","fb":"העליתם בריבוע את [[5 + 5]]. צריך לחבר שני ריבועים נפרדים: [[25 + 25]]."},{"t":"[[10]]","fb":"חיברתם את הצלעות. צריך את הריבועים: [[25 + 25]]."},{"t":"[[50]]","ok":true}]},{"id":"est","title":"אומדן","q":"בין אילו שני מספרים שלמים נמצא [[AC = √50]]?","skill":"est","notebook":false,"options":[{"t":"זה בדיוק [[10]]","fb":"[[10² = 100]], גדול מדי."},{"t":"[[5]] ו-[[6]]","fb":"[[6² = 36]], עדיין קטן מ-[[50]]. נסו מספר גדול יותר."},{"t":"[[7]] ו-[[8]]","ok":true},{"t":"[[25]] ו-[[26]]","fb":"שורש הוא לא חצי. מחפשים מספר שבריבוע קרוב ל-[[50]]."}]},{"id":"calc","title":"במחשבון","q":"חשבו במחשבון: [[AC = √50 ≈ ?]] (שתי ספרות אחרי הנקודה)","skill":"est","notebook":true,"options":[{"t":"[[7.1]] ס\"מ","fb":"כמעט! צריך שתי ספרות אחרי הנקודה."},{"t":"[[2500]] ס\"מ","fb":"חישבתם [[50²]]. צריך שורש."},{"t":"[[25]] ס\"מ","fb":"שורש הוא לא חצי. השתמשו בכפתור השורש במחשבון."},{"t":"[[7.07]] ס\"מ","ok":true}]},{"id":"check","title":"בדיקת היגיון","q":"יוסי כתב [[AC = 10]], כי \"האלכסון שווה לשתי צלעות\". מה נכון?","skill":"theorem","notebook":false,"options":[{"t":"יוסי טעה: האלכסון שווה לצלע, [[5]]","fb":"האלכסון הוא היתר, ולכן הוא ארוך מהצלע."},{"t":"יוסי טעה: האלכסון הוא יתר, והיתר קצר מסכום הניצבים","ok":true},{"t":"יוסי צדק","fb":"אם [[AC = 10]], אז [[AC² = 100]]. אבל [[5² + 5² = 50]]."}]}]},{"id":"e08","level":2,"write":false,"title":"מרחק במערכת צירים","final":"[[AB = 10]]","statement":"במערכת צירים נתונות הנקודות [[A(1, 2)]] ו-[[B(7, 10)]]. מצאו את המרחק בין [[A]] ל-[[B]].","steps":[{"id":"dx","title":"הקטע האופקי","q":"נבנה משולש ישר-זווית: מ-[[A]] ימינה עד [[P(7, 2)]], ומשם למעלה עד [[B]]. מה אורך הקטע [[AP]]?","skill":"decomp","notebook":false,"options":[{"t":"[[8]]","fb":"[[8]] הוא אורך הקטע האנכי. הקטע האופקי הולך מ-[[x = 1]] עד [[x = 7]]."},{"t":"[[6]]","ok":true},{"t":"[[7]]","fb":"[[7]] הוא שיעור ה-[[x]] של [[P]]. צריך את ההפרש: [[7 − 1]]."}]},{"id":"dy","title":"הקטע האנכי","q":"מה אורך הקטע האנכי [[PB]]?","skill":"decomp","notebook":false,"options":[{"t":"[[8]]","ok":true},{"t":"[[10]]","fb":"[[10]] הוא שיעור ה-[[y]] של [[B]]. צריך את ההפרש: [[10 − 2]]."},{"t":"[[6]]","fb":"זה הקטע האופקי. הקטע האנכי הולך מ-[[y = 2]] עד [[y = 10]]."},{"t":"[[12]]","fb":"חיברתם. אורך קטע הוא הפרש: [[10 − 2]]."}]},{"id":"dist","title":"המרחק","q":"מה המרחק [[AB]]?","skill":"theorem","notebook":true,"options":[{"t":"[[100]]","fb":"זה [[AB²]]. מה השורש של [[100]]?"},{"t":"[[14]]","fb":"חיברתם את הקטעים. [[AB]] הוא היתר: [[6² + 8²]], ואז שורש."},{"t":"[[10]]","ok":true}]},{"id":"why","title":"למה לא סופרים?","q":"למה אי אפשר פשוט לספור משבצות לאורך [[AB]]?","skill":"decomp","notebook":false,"options":[{"t":"כי [[AB]] אלכסוני, ולא עובר לאורך קווי המשבצות","ok":true},{"t":"אפשר, ויוצאות [[14]] משבצות","fb":"[[14]] משבצות זה ללכת לאורך [[AP]] ואז [[PB]]. הדרך הישרה [[AB]] קצרה יותר."},{"t":"כי המשבצות לא שוות בגודלן","fb":"כל המשבצות שוות. הבעיה היא ש-[[AB]] חוצה אותן באלכסון."}]}]},{"id":"e09","level":2,"write":false,"title":"קיצור דרך בפארק","final":"[[20]] מטרים","statement":"פארק בצורת מלבן: אורכו [[40]] מטר ורוחבו [[30]] מטר. נועה הולכת מפינה [[A]] לפינה [[C]]. היא יכולה ללכת לאורך הגדר דרך [[B]], או לחצות באלכסון. כמה מטרים היא חוסכת כשהיא חוצה באלכסון?","steps":[{"id":"fence","title":"לאורך הגדר","q":"כמה מטרים הדרך לאורך הגדר, [[A → B → C]]?","skill":null,"notebook":false,"options":[{"t":"[[140]] מ'","fb":"זה ההיקף של כל הפארק. נועה הולכת רק שתי צלעות."},{"t":"[[70]] מ'","ok":true},{"t":"[[10]] מ'","fb":"חיסרתם. נועה הולכת את שתי הצלעות, אחת אחרי השנייה: מחברים."},{"t":"[[1200]] מ'","fb":"זה השטח. מחפשים אורך של דרך."}]},{"id":"diag","title":"באלכסון","q":"מה אורך האלכסון [[AC]]?","skill":"decomp","notebook":true,"options":[{"t":"[[2500]] מ'","fb":"זה [[AC²]]. מה השורש של [[2500]]?"},{"t":"[[70]] מ'","fb":"זו הדרך לאורך הגדר. האלכסון הוא היתר: [[40² + 30²]], ואז שורש."},{"t":"[[50]] מ'","ok":true},{"t":"[[26.46]] מ'","fb":"חיסרתם. האלכסון הוא היתר: מחברים [[40² + 30²]]."}]},{"id":"save","title":"החיסכון","q":"כמה מטרים נועה חוסכת כשהיא חוצה באלכסון?","skill":null,"notebook":false,"options":[{"t":"[[120]] מ'","fb":"חיברתם. החיסכון הוא [[70 − 50]]."},{"t":"[[20]] מ'","ok":true},{"t":"[[50]] מ'","fb":"זה אורך האלכסון. החיסכון הוא ההפרש בין שתי הדרכים."}]},{"id":"always","title":"תמיד?","q":"האם בכל מלבן, הדרך באלכסון קצרה מהדרך לאורך שתי הצלעות?","skill":"theorem","notebook":false,"options":[{"t":"לא, לפעמים הן שוות","fb":"הן היו שוות רק אם אחת הצלעות הייתה [[0]], וזה כבר לא מלבן."},{"t":"רק כשהמלבן הוא ריבוע","fb":"זה נכון לכל מלבן: הקו הישר הוא הדרך הקצרה ביותר בין שתי נקודות."},{"t":"כן, תמיד: היתר קצר מסכום הניצבים","ok":true}]}]},{"id":"e10","level":3,"write":false,"title":"גובה במשולש","final":"ההיקף [[54]]","statement":"במשולש [[ABC]] הקטע [[AD]] הוא הגובה לצלע [[BC]]. נתון: [[AB = 13]], [[AD = 12]], [[DC = 16]]. מצאו את היקף המשולש [[ABC]].","steps":[{"id":"plan","title":"תכנון","q":"מה חסר לנו כדי לחשב את ההיקף?","skill":"decomp","notebook":false,"options":[{"t":"רק [[BD]]","fb":"גם הצלע [[AC]] לא ידועה."},{"t":"רק [[AC]]","fb":"גם [[BC]] לא ידוע במלואו: ידוע רק [[DC]]. חסר גם [[BD]]."},{"t":"[[BD]] ו-[[AC]]","ok":true},{"t":"[[AD]]","fb":"[[AD]] נתון, והוא בכלל לא חלק מההיקף."}]},{"id":"bd","title":"מוצאים את BD","q":"מצאו את [[BD]].","skill":"leg","notebook":true,"options":[{"t":"[[25]]","fb":"זה [[BD²]]. מה השורש של [[25]]?"},{"t":"[[17.69]]","fb":"חיברתם. במשולש [[ABD]] היתר הוא [[AB = 13]], ולכן מחסרים: [[13² − 12²]]."},{"t":"[[1]]","fb":"חיסרתם את הצלעות. צריך לחסר את הריבועים: [[169 − 144]]."},{"t":"[[5]]","ok":true}]},{"id":"ac","title":"מוצאים את AC","q":"מצאו את [[AC]].","skill":"theorem","notebook":true,"options":[{"t":"[[10.58]]","fb":"חיסרתם. במשולש [[ADC]] הצלע [[AC]] היא היתר: מחברים [[12² + 16²]]."},{"t":"[[20]]","ok":true},{"t":"[[400]]","fb":"זה [[AC²]]. מה השורש של [[400]]?"},{"t":"[[28]]","fb":"חיברתם את הצלעות. צריך את הריבועים: [[144 + 256]]."}]},{"id":"bc","title":"הצלע BC","q":"כמה זה [[BC]]?","skill":null,"notebook":false,"options":[{"t":"[[21]]","ok":true},{"t":"[[16]]","fb":"זה רק [[DC]]. [[BC = BD + DC]]."},{"t":"[[11]]","fb":"הנקודה [[D]] נמצאת בין [[B]] ל-[[C]], ולכן מחברים: [[5 + 16]]."}]},{"id":"per","title":"ההיקף","q":"מה היקף המשולש [[ABC]]?","skill":null,"notebook":false,"options":[{"t":"[[49]]","fb":"צריך את כל [[BC = 21]], לא רק [[DC]]."},{"t":"[[54]]","ok":true},{"t":"[[66]]","fb":"הוספתם את [[AD]]. ההיקף הוא רק שלוש הצלעות של המשולש."}]}]},{"id":"e11","level":3,"write":false,"title":"החבל בין העמודים","final":"[[13]] מטרים","statement":"שני עמודים עומדים על קרקע ישרה, במרחק [[12]] מטר זה מזה. גובה עמוד אחד [[9]] מטרים, וגובה השני [[4]] מטרים. מותחים חבל ישר בין ראשי העמודים. מה אורך החבל?","steps":[{"id":"helper","title":"קו עזר","q":"החבל לא נמצא במשולש ישר-זווית מוכן. מה כדאי לעשות?","skill":"decomp","notebook":false,"options":[{"t":"להעביר קו אופקי מראש העמוד הנמוך אל העמוד הגבוה","ok":true},{"t":"לחבר את ראש העמוד הגבוה לרגל העמוד הנמוך","fb":"גם כך נוצר משולש ישר-זווית, אבל החבל לא יהיה צלע שלו."},{"t":"לומר שהחבל באורך [[12]], כמו המרחק","fb":"החבל עולה באלכסון, ולכן הוא ארוך מ-[[12]]."}]},{"id":"qt","title":"הניצב האנכי","q":"מה אורך הקטע [[QT]], החלק של העמוד הגבוה שמעל הקו?","skill":"decomp","notebook":false,"options":[{"t":"[[5]] מ'","ok":true},{"t":"[[9]] מ'","fb":"[[9]] הוא כל העמוד. הקו האופקי יוצא בגובה [[4]], אז נשאר [[9 − 4]]."},{"t":"[[4]] מ'","fb":"[[4]] הוא גובה העמוד הנמוך. מחפשים את החלק שמעליו בעמוד הגבוה."},{"t":"[[13]] מ'","fb":"חיברתם. מחפשים את החלק שמעל הקו: [[9 − 4]]."}]},{"id":"ts","title":"הניצב האופקי","q":"מה אורך הקטע האופקי [[TS]]?","skill":"decomp","notebook":false,"options":[{"t":"[[5]] מ'","fb":"זה [[QT]]. הקו האופקי [[TS]] שווה למרחק בין העמודים."},{"t":"[[4]] מ'","fb":"[[4]] הוא גובה העמוד הנמוך. הקו [[TS]] מקביל לקרקע, ולכן הוא שווה למרחק בין העמודים."},{"t":"[[12]] מ'","ok":true}]},{"id":"rope","title":"אורך החבל","q":"מה אורך החבל [[QS]]?","skill":"theorem","notebook":true,"options":[{"t":"[[15]] מ'","fb":"השתמשתם בכל העמוד, [[9]]. הניצב האנכי הוא רק [[QT = 5]]."},{"t":"[[17]] מ'","fb":"חיברתם את הצלעות. החבל הוא היתר: [[5² + 12²]], ואז שורש."},{"t":"[[13]] מ'","ok":true},{"t":"[[169]] מ'","fb":"זה [[QS²]]. מה השורש של [[169]]?"}]},{"id":"further","title":"מה אם?","q":"אם מרחיקים את העמודים זה מזה, מה יקרה לאורך החבל?","skill":"theorem","notebook":false,"options":[{"t":"הוא יגדל","ok":true},{"t":"הוא יקטן","fb":"הניצב האופקי [[TS]] גדל, ולכן גם היתר גדל."},{"t":"הוא לא ישתנה","fb":"הניצב האופקי [[TS]] גדל, ולכן גם היתר משתנה וגדל."}]}]},{"id":"e12","level":3,"write":false,"title":"שטח בלי לחשב צלע","final":"השטח [[36]]","statement":"במשולש ישר-זווית ושווה-שוקיים [[ABC]] הזווית הישרה היא [[C]], ו-[[AC = BC]]. אורך היתר [[AB = 12]]. מצאו את שטח המשולש.","steps":[{"id":"eq","title":"השוויון","q":"נסמן [[AC = BC = x]]. איזה שוויון נכון?","skill":"theorem","notebook":false,"options":[{"t":"[[x + x = 12]]","fb":"מחברים ריבועים, לא צלעות."},{"t":"[[2x = 144]]","fb":"[[x² + x² = 2x²]], לא [[2x]]."},{"t":"[[x² = 12²]]","fb":"יש שני ניצבים, וכל אחד מהם הוא [[x]]: [[x² + x²]]."},{"t":"[[x² + x² = 12²]]","ok":true}]},{"id":"x2","title":"x בריבוע","q":"[[2x² = 144]]. כמה זה [[x²]]?","skill":"sq","notebook":true,"options":[{"t":"[[6]]","fb":"חילקתם את [[12]] ב-2. אבל [[12² = 144]], ולכן [[2x² = 144]]."},{"t":"[[72]]","ok":true},{"t":"[[288]]","fb":"הכפלתם ב-2. מחלקים: [[144 ÷ 2]]."},{"t":"[[144]]","fb":"[[144]] הוא [[2x²]]. מחלקים ב-2."}]},{"id":"area","title":"השטח","q":"שטח משולש ישר-זווית הוא ניצב כפול ניצב, חלקי 2. מה שטח המשולש?","skill":null,"notebook":true,"options":[{"t":"[[36]]","ok":true},{"t":"[[4.24]]","fb":"[[x · x]] הוא [[x²]], לא [[x]]. השטח הוא [[72 ÷ 2]]."},{"t":"[[8.49]]","fb":"זה [[x]] עצמו. השטח הוא [[x · x ÷ 2]]."},{"t":"[[72]]","fb":"נכון ש-[[x · x = x² = 72]]. עכשיו מחלקים ב-2."}]},{"id":"why","title":"למה זה עבד?","q":"למה לא היינו צריכים לחשב את [[x]] עצמו?","skill":"sq","notebook":false,"options":[{"t":"כי השטח תמיד שווה ל-[[x]]","fb":"השטח הוא [[x² ÷ 2]], לא [[x]]."},{"t":"כי אי אפשר לחשב את [[x]]","fb":"אפשר: [[x = √72 ≈ 8.49]]. פשוט לא היינו צריכים אותו."},{"t":"כי בשטח מופיע [[x · x = x²]], והוא כבר היה ידוע","ok":true}]}]}]};
 const VIDEOS = {"pythagoras-e01":{"duration":89.7,"segs":{"intro":[0,11.77],"q:hyp":[11.57,15.47],"a:hyp":[15.27,25.67],"q:eq":[25.47,29.93],"a:eq":[29.73,40.63],"q:sum":[40.43,48.43],"a:sum":[48.23,56.9],"q:root":[56.7,61.9],"a:root":[61.7,70.57],"q:check":[70.37,75.93],"a:check":[75.73,83.5],"outro":[83.3,89.7]}},"pythagoras-e02":{"duration":86.83,"segs":{"intro":[0,11.53],"q:plan":[11.33,15.37],"a:plan":[15.17,28.03],"q:eq":[27.83,30.87],"a:eq":[30.67,40.03],"q:sub":[39.83,46.87],"a:sub":[46.67,57.6],"q:root":[57.4,63.53],"a:root":[63.33,69.53],"q:check":[69.33,74.7],"a:check":[74.5,80.23],"outro":[80.03,86.83]}},"pythagoras-e03":{"duration":69.57,"segs":{"intro":[0,9.77],"q:judge":[9.57,12.73],"a:judge":[12.53,25.63],"q:why":[25.43,29.9],"a:why":[29.7,35.53],"q:sum":[35.33,43.9],"a:sum":[43.7,52.3],"q:root":[52.1,55.23],"a:root":[55.03,62.63],"outro":[62.43,69.57]}},"pythagoras-e04":{"duration":60.73,"segs":{"intro":[0,8.87],"q:tri":[8.67,12.6],"a:tri":[12.4,20.6],"q:hyp":[20.4,25.43],"a:hyp":[25.23,30.63],"q:sum":[30.43,37.57],"a:sum":[37.37,44.97],"q:root":[44.77,48.7],"a:root":[48.5,54.37],"outro":[54.17,60.73]}},"pythagoras-e05":{"duration":91.77,"segs":{"intro":[0,11.57],"q:model":[11.37,15.3],"a:model":[15.1,24.4],"q:hyp":[24.2,28],"a:hyp":[27.8,35.07],"q:sub":[34.87,43.47],"a:sub":[43.27,56.97],"q:root":[56.77,61.37],"a:root":[61.17,69.1],"q:check":[68.9,76.87],"a:check":[76.67,84.6],"outro":[84.4,91.77]}},"pythagoras-e06":{"duration":80.83,"segs":{"intro":[0,13.93],"q:half":[13.73,16.5],"a:half":[16.3,22.23],"q:tri":[22.03,27.6],"a:tri":[27.4,35.27],"q:height":[35.07,42],"a:height":[41.8,55.13],"q:area":[54.93,66],"a:area":[65.8,73.8],"outro":[73.6,80.83]}},"pythagoras-e07":{"duration":79.3,"segs":{"intro":[0,6],"q:sum":[5.8,12.83],"a:sum":[12.63,20.8],"q:est":[20.6,28.1],"a:est":[27.9,36.2],"q:calc":[36,46.97],"a:calc":[46.77,55],"q:check":[54.8,62.4],"a:check":[62.2,71.2],"outro":[71,79.3]}},"pythagoras-e08":{"duration":72.1,"segs":{"intro":[0,10.47],"q:dx":[10.27,21.17],"a:dx":[20.97,29.7],"q:dy":[29.5,33.57],"a:dy":[33.37,39.93],"q:dist":[39.73,46.57],"a:dist":[46.37,53.17],"q:why":[52.97,57.9],"a:why":[57.7,65.67],"outro":[65.47,72.1]}},"pythagoras-e09":{"duration":70.97,"segs":{"intro":[0,9.93],"q:fence":[9.73,15.67],"a:fence":[15.47,21.73],"q:diag":[21.53,28.83],"a:diag":[28.63,42.07],"q:save":[41.87,46.8],"a:save":[46.6,51.17],"q:always":[50.97,57.63],"a:always":[57.43,65.13],"outro":[64.93,70.97]}},"pythagoras-e10":{"duration":88.37,"segs":{"intro":[0,8.8],"q:plan":[8.6,12.7],"a:plan":[12.5,29.9],"q:bd":[29.7,36],"a:bd":[35.8,47.23],"q:ac":[47.03,53.33],"a:ac":[53.13,63.23],"q:bc":[63.03,66.03],"a:bc":[65.83,72.47],"q:per":[72.27,76.2],"a:per":[76,82.07],"outro":[81.87,88.37]}},"pythagoras-e11":{"duration":83.77,"segs":{"intro":[0,10.47],"q:helper":[10.27,16.1],"a:helper":[15.9,26.27],"q:qt":[26.07,32.13],"a:qt":[31.93,39.6],"q:ts":[39.4,43.57],"a:ts":[43.37,49.77],"q:rope":[49.57,56.67],"a:rope":[56.47,64.27],"q:further":[64.07,69.37],"a:further":[69.17,77.53],"outro":[77.33,83.77]}},"pythagoras-e12":{"duration":84.07,"segs":{"intro":[0,7.3],"q:eq":[7.1,14.97],"a:eq":[14.77,24.17],"q:x2":[23.97,35.53],"a:x2":[35.33,40.9],"q:area":[40.7,51.5],"a:area":[51.3,61.97],"q:why":[61.77,68.37],"a:why":[68.17,77.6],"outro":[77.4,84.07]}},"pythagoras-entry":{"duration":50.03,"segs":{"intro":[0,6.27],"q:1":[6.07,9.5],"a:1":[9.3,15.63],"q:2":[15.43,23.63],"a:2":[23.43,30.77],"q:3":[30.57,37.13],"a:3":[36.93,49.03]}},"pythagoras-cut-theorem":{"duration":16.77,"segs":{"q":[1.3,6.83],"a":[6.63,15.77]}},"pythagoras-cut-leg":{"duration":19.63,"segs":{"q":[1.3,8.33],"a":[8.13,18.63]}},"pythagoras-demo-1":{"duration":43.2,"segs":{"all":[0,43.2]}},"pythagoras-demo-2":{"duration":35.47,"segs":{"all":[0,35.47]}},"pythagoras-demo-3":{"duration":38.57,"segs":{"all":[0,38.57]}},"pythagoras-skill-hyp":{"duration":27.97,"segs":{"all":[0,27.97]}},"pythagoras-skill-theorem":{"duration":37.5,"segs":{"all":[0,37.5]}},"pythagoras-skill-sq":{"duration":33.03,"segs":{"all":[0,33.03]}},"pythagoras-skill-leg":{"duration":29.3,"segs":{"all":[0,29.3]}},"pythagoras-skill-decomp":{"duration":30.23,"segs":{"all":[0,30.23]}},"pythagoras-skill-est":{"duration":31.1,"segs":{"all":[0,31.1]}}};
 const {unit: UNIT, exercises: EXERCISES, entry: ENTRY, cuts: CUTS, skills: SKILLS, teach: TEACH = [], levelIntros: LEVEL_INTROS = {}} = DATA;
 // A class pilot (units/<id>/pilot.json): student codes, the teacher's Google Form. Off in teacher view.
@@ -2110,11 +2251,11 @@ function play(vid, seg, toSeg = seg) {
 	if (from == null || to == null) return Promise.resolve();
 	lastClip = {vid, from, to};
 	// What the student can watch again from the answers: the question, and the last explanation.
-	if (String(toSeg).startsWith('q')) lastQ = lastClip;
+	if (String(toSeg).startsWith('q')) { lastQ = lastClip; askedAt = Date.now(); }
 	else if (!/-dictation$/.test(vid)) lastX = lastClip;
 	return playRange(lastClip);
 }
-let lastQ = null, lastX = null;
+let lastQ = null, lastX = null, askedAt = 0;
 function replayClip(clip) {
 	if (!clip) return;
 	M.replays++;
@@ -2129,6 +2270,18 @@ function showPaused(paused) {
 	pauseBtn.setAttribute('aria-label', paused ? 'המשך' : 'עצירה');
 	pauseBtn.title = paused ? 'המשך' : 'עצירה';
 }
+let skipAt = 0;
+function skipNote() {
+	M.skips = (M.skips ?? 0) + 1;
+	if (Date.now() - skipAt > 6000) { skipAt = Date.now(); toast('צופים פעם אחת עד הסוף, ואז אפשר לחזור ולדלג 🙂'); }
+}
+// A video plays only while the lesson is in view: leaving the page pauses it, coming back goes on.
+let pausedHidden = false;
+document.addEventListener('visibilitychange', () => {
+	if (!active || video.webkitDisplayingFullscreen) return;
+	if (document.hidden && !video.paused) { video.pause(); pausedHidden = true; showPaused(true); }
+	else if (!document.hidden && pausedHidden) { pausedHidden = false; video.play().then(() => { showPaused(false); active?.tick(); }).catch(() => { startBtn.hidden = false; }); }
+});
 const blobs = new Map();
 function mediaUrl(vid) {
 	if (!blobs.has(vid)) {
@@ -2163,10 +2316,15 @@ function playRange(clip) {
 			wake();
 			resolve();
 		};
+		// Watched, not skipped: what was seen grows only with ordinary playing. A jump past it (the
+		// phone's own player in full screen, a scrub) goes back gently to the last moment seen.
 		const check = () => {
-			if (active && video.currentTime <= active.stopAt) active.seen = Math.max(active.seen, video.currentTime);
+			if (!active) return;
+			const t = video.currentTime;
+			if (t > active.seen + 2) { video.currentTime = active.seen; skipNote(); showTime(); return; }
+			if (t <= active.stopAt) active.seen = Math.max(active.seen, t);
 			showTime();
-			if (video.currentTime >= stopAt || video.ended) done();
+			if (t >= stopAt || (video.ended && active.seen >= stopAt - 2)) done();
 		};
 		const tick = () => { check(); if (token === playToken && !video.paused) raf = requestAnimationFrame(tick); };
 		// No skipping ahead: the student can go back anywhere, and forward only over what was seen.
@@ -2174,6 +2332,7 @@ function playRange(clip) {
 		showPaused(false);
 		wake();
 		video.addEventListener('timeupdate', check);
+		video.onseeking = () => { if (active && token === playToken && video.currentTime > active.seen + 2) { video.currentTime = active.seen; skipNote(); } };
 		const go = () => {
 			if (token !== playToken) return;
 			video.currentTime = from;
@@ -2296,10 +2455,30 @@ function choose(options, {q = '', given = '', prompt = '', note = '', out = -1, 
 		const why = el('p', {className: 'why', hidden: true});
 		const dk = el('button', {type: 'button', className: 'dont-know', textContent: 'אני לא יודע/ת'});
 		const shown = Date.now();
+		// Think time: from the moment the question was asked in the video (UNIT.answerWait seconds;
+		// a second try waits less). "I don't know" stays open: it brings a hint, not the answer.
+		const full = second ? UNIT.answerWaitSecond ?? Math.min(10, UNIT.answerWait ?? 0) : UNIT.answerWait ?? 0;
+		const since = askedAt && Date.now() - askedAt < 180000 ? (Date.now() - askedAt) / 1000 : 0;
+		let wait = window.__fast || TEACHER ? 0 : Math.max(0, Math.ceil(full - since));
+		const openAt = shown + wait * 1000;
+		let think = null;
+		if (wait > 0) {
+			list.classList.add('waiting');
+			const fill = el('div', {className: 'fill'}), label = el('span');
+			think = el('div', {className: 'thinkbar', role: 'status'}, [label, el('div', {className: 'track'}, fill)]);
+			const show = () => { label.textContent = wait > 0 ? `⏳ קוראים וחושבים. אפשר לענות בעוד ${wait} שניות` : '✓ אפשר לענות'; fill.style.width = `${Math.round(100 * (1 - wait / full))}%`; };
+			show();
+			const timer = setInterval(() => {
+				wait--;
+				show();
+				if (wait <= 0 || closed) { clearInterval(timer); list.classList.remove('waiting'); setTimeout(() => think.remove(), 1200); }
+			}, 1000);
+			M.waits = (M.waits ?? 0) + 1;
+		}
 		const finish = (r) => {
 			for (const b of list.children) b.disabled = true;
 			dk.hidden = true;
-			const fastWrong = !r.ok && !r.dontKnow && Date.now() - shown < 1500;
+			const fastWrong = !r.ok && !r.dontKnow && Date.now() - openAt < 1500;
 			guessRun = fastWrong ? guessRun + 1 : r.ok ? guessRun : 0;
 			resolve(r);
 		};
@@ -2307,7 +2486,9 @@ function choose(options, {q = '', given = '', prompt = '', note = '', out = -1, 
 			const b = el('button', {type: 'button', className: `option${i === out ? ' out' : ''}`}, [el('span', {className: 'key', textContent: 'אבגד'[i]}), el('span', {}, rich(o.t))]);
 			if (i === out) b.disabled = true;
 			b.addEventListener('click', () => {
+				if (list.classList.contains('waiting')) return; // still thinking: keyboard or script presses wait too
 				track(o);
+				answerEvent(o, second, Math.max(0, Date.now() - openAt), !o.ok && Date.now() - openAt < 1500);
 				scoreAnswer(o, b, options, second);
 				if (o.ok) { b.classList.add('right'); finish({ok: true, picked: plain(o.t), index: i}); return; }
 				b.classList.add('wrong');
@@ -2318,14 +2499,14 @@ function choose(options, {q = '', given = '', prompt = '', note = '', out = -1, 
 			});
 			list.append(b);
 		});
-		dk.addEventListener('click', () => { track(null); GAME.combo = 0; hud(); finish({ok: false, dontKnow: true}); });
+		dk.addEventListener('click', () => { track(null); FEED.emit('help', {}); GAME.combo = 0; hud(); finish({ok: false, dontKnow: true}); });
 		if (guessRun >= 2 && !window.__fast) {
 			guessRun = 0;
 			list.classList.add('locked');
 			toast('רגע! קוראים את השאלה עד הסוף, ורק אז בוחרים 🙂');
 			setTimeout(() => list.classList.remove('locked'), 4000);
 		}
-		answer.replaceChildren(...[qcard(q, given), prompt ? el('p', {className: 'prompt', textContent: prompt}) : null, note ? el('p', {className: 'note'}, rich(note)) : null, list, why, dk, qtools()].filter(Boolean));
+		answer.replaceChildren(...[qcard(q, given), prompt ? el('p', {className: 'prompt', textContent: prompt}) : null, note ? el('p', {className: 'note'}, rich(note)) : null, think, list, why, dk, qtools()].filter(Boolean));
 	});
 }
 
@@ -2365,6 +2546,7 @@ function learn(skill, ok, n = 3) {
 	const p = know(skill), g = 1 / Math.max(2, n), s = BKT.slip;
 	const post = ok ? (p * (1 - s)) / (p * (1 - s) + (1 - p) * g) : (p * s) / (p * s + (1 - p) * (1 - g));
 	state.know[skill] = post + (1 - post) * BKT.learn;
+	if (pendingAns) Object.assign(pendingAns, {skill, p: Math.round(state.know[skill] * 100) / 100});
 }
 
 // ---------------------------------------------------------------------------
@@ -2475,7 +2657,9 @@ const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 // An answer: pluses (10, or 15 in a streak of 3+), the streak, and the badge count.
 function scoreAnswer(o, button, options, second = false) {
 	if (!o || !o.ok) {
-		GAME.combo = 0;
+		// A shield card keeps the streak through one mistake.
+		if (GAME.shield && GAME.combo > 0) { GAME.shield = false; setTimeout(() => toast('🛡️ המגן שמר על הרצף שלכם!'), 600); }
+		else GAME.combo = 0;
 		hud();
 		tone(SOUND.almost);
 		buzz(30);
@@ -2498,6 +2682,7 @@ function scoreAnswer(o, button, options, second = false) {
 		GAME.beaten[m] = (GAME.beaten[m] ?? 0) + 1;
 		if (badges[m] && GAME.beaten[m] === 3 && !GAME.badges.includes(m)) {
 			GAME.badges.push(m);
+			FEED.emit('badge', {mis: m});
 			setTimeout(() => { tone(SOUND.badge); toast(`🏅 תג חדש: ${badges[m]}`); }, 900);
 		}
 	}
@@ -2546,6 +2731,32 @@ const starsEarned = () => {
 // reload continues where the student was. At the end it goes, with the survey, to the teacher's
 // Google Form (a page here cannot send data anywhere itself; a link can).
 // ---------------------------------------------------------------------------
+// The class feed: every action of the student is one event (docs/app/FOR-ROI.md). It stays on this
+// device and reaches a class board in the same browser; on the site, app/js/feed-bridge.js fills in
+// send() and the events reach the teacher's screens. FEED.phase is the lesson stage (app/js/model.js
+// PHASES): 0 opening, 1 entry check, 2 teaching, 3 dictation, 4 practice, 5 notebook task, 6 end.
+const FEED = (() => {
+	const KEY = 'ahub:feed';
+	const ch = 'BroadcastChannel' in window ? new BroadcastChannel('ahub-class') : null;
+	return {
+		phase: 0,
+		emit(type, payload = {}) {
+			const e = {type, lesson: UNIT.id, num: UNIT.num ?? null, who: NICK || null, t: Date.now(), step: this.phase, ...payload};
+			try { const a = JSON.parse(localStorage.getItem(KEY) ?? '[]'); a.push(e); localStorage.setItem(KEY, JSON.stringify(a.slice(-300))); } catch {}
+			try { ch?.postMessage(e); } catch {}
+			this.send(e);
+		},
+		send() {},
+	};
+})();
+window.AHUB_FEED = FEED;
+// One answer = one event, sent right after the answer (a tick later, so learn() can add the skill
+// and its new knowledge estimate p): {first, right, ms, rapid, mis, skill, p}.
+let pendingAns = null;
+function answerEvent(o, second, ms, rapid) {
+	pendingAns = {first: !second && !!o.ok, right: !!o.ok, second, ms, rapid: rapid ? 1 : 0, ...(!o.ok && o.mis ? {mis: o.mis} : {})};
+	setTimeout(() => { if (!pendingAns) return; const a = pendingAns; pendingAns = null; FEED.emit(FEED.phase >= 4 ? 'practice' : 'concept', a); }, 0);
+}
 const M = {code: null, answers: 0, right: 0, dk: 0, mis: {}, left: 0, outMs: 0, replays: 0, pre: null, post: null, phases: [], sent: false, survey: null};
 function track(o) {
 	if (!PILOT) return;
@@ -2694,6 +2905,7 @@ function dataLine() {
 		`left=${M.left}`, `out=${Math.round(M.outMs / 1000)}s`, `replays=${M.replays}`, `mis=${mis}`,
 		`plus=${GAME.plus}`, `best=${GAME.best}`, `stars=${starsEarned()}`, `badges=${GAME.badges.join(',') || '-'}`,
 		`dev=${matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse'}`, `w=${innerWidth}`, `note=${state.teacherNote ? 1 : 0}`, `ex=${ex}`,
+		`skips=${M.skips ?? 0}`, `quiz=${M.quiz ? `${M.quiz.photos}p/${M.quiz.sent ? 'sent' : 'kept'}/${M.quiz.min}m` : '-'}`,
 	].join(' | ');
 }
 const surveyLine = () => SURVEY.filter((s) => !s.text).map((s) => `${s.k}=${M.survey?.[s.k] ?? '-'}`).join(' | ');
@@ -2760,6 +2972,7 @@ async function showDemo(level) {
 }
 
 async function runEntry() {
+	FEED.phase = 1;
 	const vid = `${UNIT.id}-entry`;
 	let score = 0;
 	const missed = [];
@@ -2788,6 +3001,13 @@ async function runEntry() {
 		await next('לשאלה הבאה', 'הבנו? +5 על הלמידה', '');
 	}
 	state.entryScore = score;
+	FEED.emit('entry', {score: Math.round((score / ENTRY.length) * 100) / 100, level: score === ENTRY.length ? 2 : 1});
+	// The main task teaches each skill in its section: the entry only sets the starting track.
+	if (MS) {
+		state.level = score === ENTRY.length ? 2 : 1;
+		state.log.push(`בדיקת כניסה: ${score}/${ENTRY.length}, מתחילים במסלול "${MLV[state.level]}"`);
+		return;
+	}
 	if (TEACH.length) {
 		// A new topic: everyone learns it first. A missing basic gets its short video before that.
 		state.level = 1;
@@ -2821,6 +3041,7 @@ async function runEntry() {
 async function runDictation() {
 	const vid = `${UNIT.id}-dictation`;
 	if (!VIDEOS[vid] && !window.__fast) return;
+	FEED.phase = 3;
 	const n = DATA.dictation.lines;
 	const dots = (k) => Array.from({length: n}, (_, i) => (i < k ? 'done' : i === k ? 'now' : ''));
 	showLesson('כותבים במחברת');
@@ -3034,9 +3255,9 @@ function startClock() {
 	clearInterval(clockTimer);
 	let warned = false;
 	clockTimer = setInterval(() => {
-		if (window.__fast || TEACHER || closed) return;
+		if (window.__fast || TEACHER || closed || inQuiz) return;
 		const min = (Date.now() - state.started) / 60000;
-		if (!warned && min >= HARD_MIN() - 5) { warned = true; toast('⏱️ עוד 5 דקות והלומדה נסגרת'); }
+		if (!warned && min >= HARD_MIN() - 5) { warned = true; toast(MS ? '⏱️ עוד 5 דקות: מסיימים לכתוב ומגישים' : QUIZ && !passed('quiz') ? '⏱️ עוד 5 דקות ועוברים למבדק' : '⏱️ עוד 5 דקות והלומדה נסגרת'); }
 		if (min >= HARD_MIN()) endNow();
 	}, 5000);
 }
@@ -3051,14 +3272,113 @@ function endNow() {
 	stopAuto();
 	document.getElementById('celebrate').hidden = true;
 	state.timeUp = true;
-	state.log.push(`עברו ${HARD_MIN()} דקות: הלומדה נסגרה.`);
+	state.log.push(`עברו ${HARD_MIN()} דקות: ${QUIZ && !passed('quiz') ? 'עוברים למבדק.' : 'הלומדה נסגרה.'}`);
 	save();
+	// A main-task lesson: time to photograph and submit the page, then the achievement card.
+	if (MS) { finalBar = true; (inQuiz ? Promise.resolve() : runSubmit()).then(achievement); return; }
+	// A lesson with an end quiz goes to the quiz, which has its own time (UNIT.quiz.minutes).
+	if (QUIZ && !passed('quiz')) { finalBar = true; runQuiz().then(() => { mark('quiz'); summary(RESULTS); }); return; }
 	summary(RESULTS);
 }
+
+// ---------------------------------------------------------------------------
+// The end quiz (UNIT.quiz, from the unit's QUIZ): a short test after the practice. The questions
+// are on screen; the student answers on paper, photographs the page and sends it to the teacher.
+// Its own clock (minutes); when time is up the questions close and only the photo remains.
+// ---------------------------------------------------------------------------
+const QUIZ = DATA.quiz ?? null;
+let inQuiz = false;
+function runQuiz() {
+	inQuiz = true;
+	finalBar = true;
+	stopAuto();
+	playToken++;
+	video.pause();
+	if (video.webkitDisplayingFullscreen) try { video.webkitExitFullscreen(); } catch {}
+	document.body.classList.remove('theater');
+	progress('מבדק');
+	// A start in the future (a changed clock) counts as now: the timer never shows more than the quiz length.
+	if (!(M.quizStart <= Date.now())) M.quizStart = Date.now();
+	const t0 = M.quizStart;
+	save();
+	const total = QUIZ.minutes * 60;
+	return new Promise((resolve) => {
+		const left = el('span'), timer = el('div', {className: 'timer', role: 'timer'}, [el('span', {textContent: `📝 ${QUIZ.title}`}), left]);
+		const list = el('ol');
+		for (const q of QUIZ.questions) {
+			const li = el('li', {}, [el('p', {}, [rich(q.q), q.points ? el('span', {className: 'qpts', textContent: ` (${q.points} נק׳)`}) : null].filter(Boolean))]);
+			if (q.fig) { const f = el('div', {className: 'qfig'}); f.innerHTML = geoSvg(q.fig, q.over ?? {}, {ariaLabel: 'שרטוט לשאלה'}); li.append(f); }
+			for (const part of q.parts ?? []) li.append(el('p', {}, rich(part)));
+			if (q.options) li.append(el('ul', {className: 'qopts'}, q.options.map((o, i) => el('li', {}, [el('b', {textContent: `${'אבגדה'[i]}. `}), rich(o)]))));
+			if (q.diagrams) {
+				const grid = el('div', {className: 'diagrams'});
+				for (const d of q.diagrams) { const f = el('div', {className: 'qfig'}); f.innerHTML = `<b>${d.label}</b>` + geoSvg(d.fig, {}, {ariaLabel: `תרשים ${d.label}`}); grid.append(f); }
+				li.append(grid);
+			}
+			list.append(li);
+		}
+		const how = el('p', {className: 'lead', textContent: QUIZ.intro});
+		const shots = el('div', {className: 'photos'});
+		const files = [];
+		const input = el('input', {type: 'file', accept: 'image/*', multiple: true, id: 'quiz-photo'});
+		input.setAttribute('capture', 'environment');
+		const upLabel = el('label', {className: 'upload-btn'}, [input, '📷 צילום הדף']);
+		const send = el('button', {type: 'button', className: 'btn', textContent: '📤 שליחה למורה', hidden: true});
+		const doneBtn = el('button', {type: 'button', className: 'btn ghost', textContent: 'סיימתי', hidden: true});
+		const sentNote = el('p', {className: 'uploaded', hidden: true});
+		const box = el('div', {className: 'upload'}, [upLabel, shots, send, sentNote, doneBtn]);
+		input.addEventListener('change', () => {
+			for (const f of input.files ?? []) { files.push(f); shots.append(el('img', {src: URL.createObjectURL(f), alt: `עמוד ${files.length}`})); }
+			input.value = '';
+			send.hidden = !files.length;
+			doneBtn.hidden = !files.length;
+			M.quiz = {photos: files.length, sent: M.quiz?.sent ?? false, min: Math.round((Date.now() - t0) / 60000)};
+			bar('צלמתם? שלחו למורה');
+		});
+		// Sending: the phone's share sheet (WhatsApp, mail…) with the photos; otherwise a download.
+		send.addEventListener('click', async () => {
+			const named = files.map((f, i) => new File([f], `מבדק-${UNIT.id}-${M.code ?? 'תלמיד'}-${i + 1}.jpg`, {type: f.type || 'image/jpeg'}));
+			const text = `${QUIZ.title} · ${UNIT.title}${M.code ? ` · קוד ${M.code}` : ''}`;
+			try {
+				if (navigator.canShare?.({files: named})) await navigator.share({files: named, title: text, text});
+				else for (const f of named) { const a = el('a', {href: URL.createObjectURL(f), download: f.name}); document.body.append(a); a.click(); a.remove(); }
+				M.quiz = {...M.quiz, sent: true};
+				sentNote.textContent = 'נשלח ✓';
+				sentNote.hidden = false;
+				save();
+			} catch { toast('השליחה בוטלה. אפשר לנסות שוב'); }
+		});
+		const finish = () => { clearInterval(tick); inQuiz = false; M.quiz = {...(M.quiz ?? {photos: 0, sent: false}), min: Math.round((Date.now() - t0) / 60000)}; save(); resolve(); };
+		doneBtn.addEventListener('click', () => { if (!M.quiz?.sent && !confirm('עוד לא שלחתם את הצילום למורה. לסיים בכל זאת?')) return; finish(); });
+		stage.replaceChildren(el('section', {className: 'card quiz'}, [timer, how, list, el('h2', {textContent: 'בסוף: מצלמים ושולחים'}), box]));
+		window.scrollTo(0, 0);
+		bar('עונים על הדף, ובסוף מצלמים');
+		let warned = false;
+		const tick = setInterval(() => {
+			const rest = Math.max(0, total - Math.round((Date.now() - t0) / 1000));
+			left.textContent = clock(rest);
+			timer.classList.toggle('low', rest <= 120);
+			if (!warned && rest <= 120 && rest > 0) { warned = true; toast('⏱️ עוד 2 דקות. סיימו וצלמו את הדף'); }
+			if (rest <= 0 && !list.hidden) {
+				list.hidden = true;
+				how.textContent = 'הזמן של המבדק נגמר. צלמו עכשיו את הדף ושלחו למורה.';
+				state.log.push(`המבדק: ${QUIZ.minutes} דקות נגמרו.`);
+				// Time for the photo, then the lesson ends by itself.
+				setTimeout(() => { if (inQuiz) finish(); }, 4 * 60000);
+			}
+		}, 500);
+		left.textContent = clock(total);
+		if (window.__fast) setTimeout(finish, 0);
+	});
+}
+
+const MS = null, MLV = {}, NICK_KEY = ''; let NICK = '';
 
 async function runUnit({from = null, resume = null} = {}) {
 	closed = false;
 	finalBar = false;
+	inQuiz = false;
+	if (!resume) delete M.quizStart;
 	// Starting over without a pilot code: every part comes again (the notebook task too).
 	if (!resume && !PILOT) M.phases = [];
 	Object.assign(state, fresh());
@@ -3079,12 +3399,16 @@ async function runUnit({from = null, resume = null} = {}) {
 		results.push(await runExercise(ex, 1));
 		return summary(results);
 	}
+	FEED.phase = 0;
+	FEED.emit('start', {});
+	// A main-task lesson (DATA.mission): its own flow, from the entry check to the achievement card.
+	if (MS) { await runMission(); return; }
 	if (!passed('entry')) { await runEntry(); mark('entry'); }
 	if (PILOT && PREPOST && !passed('pre')) {
 		M.pre = await assess(PREPOST.pre, 'לפני השיעור', 'שלוש שאלות על מה שנלמד היום. עוד לא למדנו את זה, אז פשוט תנחשו!');
 		mark('pre');
 	}
-	if (TEACH.length && !passed('teach')) { await runTeach(); mark('teach'); }
+	if (TEACH.length && !passed('teach')) { FEED.phase = 2; await runTeach(); mark('teach'); }
 	if (DATA.dictation && !passed('dictation')) { await runDictation(); mark('dictation'); }
 	let stopping = false;
 	while (results.length < UNIT.maxExercises * 2) {
@@ -3104,6 +3428,7 @@ async function runUnit({from = null, resume = null} = {}) {
 		const ex = writeNow ? writeEx : stopping ? null : pickExercise(state.level) ?? writeEx;
 		if (!ex) break;
 		if (ex.write) { M.phases.push('write'); M.writeLevel = state.level; }
+		FEED.phase = ex.write ? 5 : 4;
 		state.done.add(ex.id);
 		const r = await runExercise(ex, results.length + 1);
 		if (ex.write) r.write = true;
@@ -3140,6 +3465,11 @@ async function runUnit({from = null, resume = null} = {}) {
 			await showDemo(m.now);
 		} else state.log.push(`"${ex.title}": ${{clean: 'נפתר בלי טעות', good: 'נפתר היטב', hard: 'היה קשה'}[m.o]}. נשארים ברמה ${name(m.now)}.`);
 	}
+	if (QUIZ && !passed('quiz')) {
+		await next('למבדק', `סיימתם לתרגל! עכשיו מבדק קצר: ${QUIZ.minutes} דקות`);
+		await runQuiz();
+		mark('quiz');
+	}
 	if (PILOT && PREPOST && !passed('post')) {
 		M.post = await assess(PREPOST.post, 'שאלות סיום', 'לפני שמסיימים: שלוש שאלות אחרונות, בלי סרטון.');
 		mark('post');
@@ -3154,7 +3484,8 @@ function summary(results) {
 	clearInterval(clockTimer);
 	stage.replaceChildren();
 	progress('סיום');
-	bar(state.timeUp ? 'הזמן נגמר. עבודה יפה!' : 'סיימתם את היחידה!', 'good');
+	const quizEnd = QUIZ && passed('quiz') ? (M.quiz?.sent ? 'סיימתם! המבדק נשלח למורה' : 'סיימתם! עכשיו שלחו את צילום המבדק למורה') : null;
+	bar(quizEnd ?? (state.timeUp ? 'הזמן נגמר. עבודה יפה!' : 'סיימתם את היחידה!'), 'good');
 	const top = Math.max(0, ...results.filter((r) => r.good).map((r) => r.level));
 	const table = el('table', {className: 'steps-table'});
 	table.append(el('thead', {}, el('tr', {}, ['תרגיל', 'רמה', 'שאלות נכונות', '"לא יודע"', 'שאלה קלה', 'תוצאה'].map((t) => el('th', {textContent: t})))));
@@ -3169,6 +3500,8 @@ function summary(results) {
 	const lib = el('a', {className: 'btn ghost', href: LIBRARY_URL, textContent: 'לדף הבית'});
 	// The end of the session: what was learned, stars, pluses, badges, and a clear stop.
 	const stars = starsEarned();
+	FEED.phase = 6;
+	FEED.emit('achievement', {plus: GAME.plus, stars, rank: top, badges: GAME.badges.length});
 	const starRow = el('div', {className: 'stars pop', role: 'img', 'aria-label': `${stars} כוכבים מתוך 3`});
 	// Skill by skill: what is strong now and what to strengthen (from the knowledge estimate).
 	const seenSkills = Object.keys(state.know ?? {}).filter((k) => SKILLS[k]);
@@ -3182,7 +3515,7 @@ function summary(results) {
 	const badges = (UNIT.badges ? GAME.badges : []).map((m) => el('span', {className: 'badge-chip', textContent: UNIT.badges[m]}));
 	stage.replaceChildren(el('section', {className: 'card'}, [
 		el('div', {className: 'eyebrow', textContent: `${UNIT.num ? `לומדה ${UNIT.num} · ` : ''}${UNIT.title} · כיתה ${UNIT.grade}`}),
-		el('h1', {textContent: state.timeUp ? 'הזמן נגמר. עבודה יפה!' : 'סיימתם להיום!'}),
+		el('h1', {textContent: quizEnd ?? (state.timeUp ? 'הזמן נגמר. עבודה יפה!' : 'סיימתם להיום!')}),
 		starRow,
 		el('div', {className: 'stats'}, [
 			el('div', {className: 'stat'}, [plusNum, el('span', {textContent: 'פלוסים'})]),
@@ -3220,18 +3553,27 @@ function welcome() {
 	fig.innerHTML = UNIT.welcomeFig ? geoSvg(UNIT.welcomeFig, {}, {ariaLabel: UNIT.title}) : geoSvg({pts: {C: [0, 0], A: [0, 6], B: [8, 0]}, polys: [['C', 'A', 'B']], segs: [{a: 'C', b: 'A', label: '6'}, {a: 'C', b: 'B', label: '8'}, {a: 'A', b: 'B', label: '?'}], right: [['C', 'A', 'B']]}, {}, {ariaLabel: 'משולש ישר-זווית'});
 	stage.replaceChildren(el('section', {className: 'card'}, [
 		el('div', {className: 'eyebrow', textContent: `${UNIT.num ? `לומדה ${UNIT.num} · ` : ''}כיתה ${UNIT.grade} · ${UNIT.title}`}),
-		el('h1', {textContent: `${UNIT.title}: לומדים עם סרטון`}),
+		el('h1', {textContent: MS ? `${UNIT.title}: משימה` : `${UNIT.title}: לומדים עם סרטון`}),
 		el('div', {className: 'task-grid'}, [
 			el('div', {style: 'display:grid;gap:14px;min-width:0'}, [
 				el('h2', {textContent: 'איך זה עובד?'}),
-				el('ol', {className: 'how'}, [
+				MS ? el('ol', {className: 'how'}, [
+					el('li', {textContent: 'היום יש משימה אחת גדולה, ואתם כותבים אותה על דף, סעיף אחרי סעיף.'}),
+					el('li', {textContent: 'בכל סעיף: סרטון קצר, דוגמה עם מיה, כותבים בדף, ושאלה קצרה.'}),
+					el('li', {textContent: 'אחרי כל סעיף בוחרים קלף: פלוסים, בונוסים ופלוסונים לאוסף.'}),
+					el('li', {textContent: 'הסעיפים מתאימים את עצמם אליכם: מי שמצליח עולה למסלול מתקדם.'}),
+					el('li', {textContent: 'בסוף מצלמים את הדף ומגישים, ומקבלים כרטיס הישג עם קוד ללוח הכיתה.'}),
+				]) : el('ol', {className: 'how'}, [
 					el('li', {textContent: TEACH.length ? 'מתחילים בשיעור קצר בסרטון, ואז מתרגלים.' : 'הסרטון מציג תרגיל ושואל שאלה.'}),
 					el('li', {textContent: 'בוחרים תשובה. לא יודעים? לוחצים "אני לא יודע/ת" והסרטון יסביר.'}),
 					// Only lessons with notebook steps mention the notebook.
 					EXERCISES.some((e) => e.steps.some((st) => st.notebook)) ? el('li', {textContent: 'כשכתוב "במחברת": פותרים, מצלמים ומעלים.'}) : null,
+					UNIT.answerWait ? el('li', {textContent: 'בכל שאלה יש קצת זמן לקרוא ולחשוב לפני שעונים.'}) : null,
+					QUIZ ? el('li', {textContent: `בסוף: מבדק של ${QUIZ.minutes} דקות. כותבים על דף, מצלמים ושולחים למורה.`}) : null,
 					el('li', {textContent: 'הכפתור הגדול למטה תמיד מוביל הלאה.'}),
 				]),
-				el('p', {className: 'lead', textContent: EXERCISES.some((e) => e.steps.some((st) => st.notebook)) ? 'הכינו מחברת, עט ומחשבון. הפעילו את הקול.' : 'הפעילו את הקול, רצוי עם אוזניות.'}),
+				MS ? el('label', {className: 'mx-nick-row'}, [el('span', {textContent: 'השם או הכינוי שלך, לכרטיס ההישג (נשאר רק במכשיר):'}), (() => { const i = el('input', {className: 'code-input mx-nick', value: NICK, maxLength: 18, placeholder: 'למשל: מיה כ.', 'aria-label': 'שם או כינוי'}); i.addEventListener('input', () => { NICK = i.value.trim(); try { localStorage.setItem(NICK_KEY, NICK); } catch {} }); return i; })()]) : null,
+				el('p', {className: 'lead', textContent: MS ? 'הכינו דף, עט, והפעילו את הקול (רצוי אוזניות).' : EXERCISES.some((e) => e.steps.some((st) => st.notebook)) ? 'הכינו מחברת, עט ומחשבון. הפעילו את הקול.' : 'הפעילו את הקול, רצוי עם אוזניות.'}),
 			]),
 			fig,
 		]),
@@ -3281,7 +3623,8 @@ function choice(text, items) {
 if (location.hash === '#teacher') {
 	const sel = document.getElementById('jump');
 	sel.append(el('option', {value: '', textContent: 'לפי המסלול'}), ...EXERCISES.map((e, i) => el('option', {value: e.id, textContent: `${i + 1}. ${e.title} (${UNIT.levels[e.level]})`})));
-	sel.addEventListener('change', () => { if (sel.value) { abResolve = null; runUnit({from: sel.value}); } });
+	if (QUIZ) sel.append(el('option', {value: 'quiz', textContent: `📝 ${QUIZ.title}`}));
+	sel.addEventListener('change', () => { if (sel.value === 'quiz') { abResolve = null; runQuiz().then(() => summary(RESULTS)); } else if (sel.value) { abResolve = null; runUnit({from: sel.value}); } });
 	document.getElementById('teacher').classList.add('on');
 }
 
@@ -3308,4 +3651,4 @@ async function surveyOnly() {
 	}
 }
 </script>
-</body></html>
+<script type="module" src="../../app/js/feed-bridge.js?v=1312-0018"></script></body></html>

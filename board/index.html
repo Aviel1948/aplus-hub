@@ -240,7 +240,19 @@ body.show .ctl, body.show .ctl-inline { display: none !important; }
 		download: [[C, TRAY], [Y, 'M12 14.2l5.2-5.2H14V2.6h-4V9H6.8z']],
 		phone: [[C, rr(6.4, 1.8, 11.2, 20.4, 2.6)], [K, rr(8, 4.4, 8, 13.6, 1)], [Y, rr(10.4, 19.2, 3.2, 1.4, .7)]],
 		telescope: [[C, 'M10.4 15.2l-3 6.2M10.4 15.2l3 6.2', 1.9], [C, 'M2.6 14.4l13.2-6.1 1.8 4-13.2 6.1z'], [Y, 'M15.8 8.3l3.6-1.7 1.8 4-3.6 1.7z']],
-		shield: [[I, 'M12 2.2l8.3 3.1v6.1c0 5.2-3.6 8.9-8.3 10.4-4.7-1.5-8.3-5.2-8.3-10.4V5.3z'], [Y, 'M10.9 7.6h2.2v3.2h3.2V13h-3.2v3.2h-2.2V13H7.7v-2.2h3.2z']],
+		// App screens (2026-12-12): who am I, the teacher's tools, the live class.
+		student: [[I, 'M5 10.5c0-3.9 3.1-7 7-7s7 3.1 7 7v8.2c0 1.5-1.2 2.8-2.8 2.8H7.8C6.2 21.5 5 20.3 5 18.7z'], [B, rr(8, 12.6, 8, 5.4, 1.6)], [Y, 'M11.2 13.4h1.6v1.4h1.4v1.6h-1.4v1.4h-1.6v-1.4H9.8v-1.6h1.4z'], [C, 'M9 3.9c0-1.2 1.3-1.9 3-1.9s3 .7 3 1.9', 1.8]],
+		teacher: [[C, rr(2.5, 3, 19, 13, 2)], [K, rr(4.3, 4.8, 15.4, 9.4, 1.2)], [Y, 'M7 11.6l3-3 2.4 2.2 4-4.2', 2], [C, 'M8 20.8l4-4.6 4 4.6', 2]],
+		parent: [[I, 'M12 2.8l9.2 7.6c.6.5.3 1.4-.5 1.4H19v8.1c0 .9-.7 1.6-1.6 1.6H6.6c-.9 0-1.6-.7-1.6-1.6v-8.1H3.3c-.8 0-1.1-.9-.5-1.4z'], [Y, 'M12 19.6c-3.4-2.3-5.2-4.2-5.2-6.2 0-1.6 1.2-2.7 2.6-2.7 1.1 0 2 .6 2.6 1.5.6-.9 1.5-1.5 2.6-1.5 1.4 0 2.6 1.1 2.6 2.7 0 2-1.8 3.9-5.2 6.2z']],
+		gear: [[C, 'M10.3 2.2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z'], [K, ring(12, 12, 3.6)], [Y, ring(12, 12, 1.7)]],
+		live: [[A, ring(12, 12, 3.4)], [C, 'M7.4 7.4a6.5 6.5 0 0 0 0 9.2M16.6 7.4a6.5 6.5 0 0 1 0 9.2', 2.1], [C, 'M4.4 4.4a10.7 10.7 0 0 0 0 15.2M19.6 4.4a10.7 10.7 0 0 1 0 15.2', 2.1]],
+		users: [[I, ring(8.5, 7.6, 3.4)], [I, 'M2 19.4c0-3.8 2.9-6.4 6.5-6.4s6.5 2.6 6.5 6.4c0 .6-.5 1.1-1.1 1.1H3.1c-.6 0-1.1-.5-1.1-1.1z'], [Y, ring(16.6, 8.6, 2.8)], [Y, 'M15.8 13.1c3.6-.4 6.2 2 6.2 5.4 0 .5-.4.9-.9.9h-4.3c0-2.4-.4-4.6-1-6.3z']],
+		chart: [[C, 'M3 3.5v17h17.5', 2], [I, rr(6, 12, 3.2, 6.5, 1)], [S, rr(11, 8.5, 3.2, 10, 1)], [Y, rr(16, 5, 3.2, 13.5, 1)]],
+		clock: [[C, ring(12, 12.8, 8.6)], [K, ring(12, 12.8, 6.6)], [Y, 'M12 8.6v4.4l3 2', 2.1], [C, rr(9.6, 1.8, 4.8, 2.2, 1)]],
+		message: [[I, BUBBLE], [K, ring(7.6, 10.4, 1.2)], [K, ring(12, 10.4, 1.2)], [K, ring(16.4, 10.4, 1.2)]],
+		map: [[C, 'M2.5 5.6l6-2.4 7 2.6 6-2.4v15l-6 2.4-7-2.6-6 2.4z'], [K, 'M8.5 3.2v15M15.5 5.8v15', 1.2], [Y, PLUS.replace(/[\d.]+/g, (n) => (+n * .42).toFixed(2)).replace(/^M[\d.]+ [\d.]+/, 'M10.2 7.3')]],
+		sword: [[I, 'M19.8 2.2l2 2-10.2 10.2-2-2z'], [Y, 'M6.2 12.2l5.6 5.6-1.4 1.4-1.9-1.2-3.5 3.5-1.6-1.6 3.5-3.5-1.2-1.9z']],
+		shield: [[I,'M12 2.2l8.3 3.1v6.1c0 5.2-3.6 8.9-8.3 10.4-4.7-1.5-8.3-5.2-8.3-10.4V5.3z'], [Y, 'M10.9 7.6h2.2v3.2h3.2V13h-3.2v3.2h-2.2V13H7.7v-2.2h3.2z']],
 		compass: [[C, ring(12, 12, 9.8)], [K, ring(12, 12, 7.6)], [A, 'M12 4.9l2.4 7.1H9.6z'], [C, 'M12 19.1l2.4-7.1H9.6z']],
 		bolt: [[Y, 'M13.6 1.8L4.8 13.6h6.4L9.6 22.2l9.6-12.6h-6.4z']],
 		face1: face(A, [[K, 'M7.3 8.4l2.7 1.6-2.7 1.6M16.7 8.4L14 10l2.7 1.6', 1.6]], [[K, 'M8.4 17.2c2.1-2.2 5.1-2.2 7.2 0', 1.8]]),
@@ -266,6 +278,7 @@ body.show .ctl, body.show .ctl-inline { display: none !important; }
 		'🔥': 'flame', '🏅': 'medal', '🏆': 'trophy', '👑': 'crown', '💜': 'heart', '🎁': 'gift', '📝': 'note', '📤': 'send', '📱': 'phone',
 		'🔭': 'telescope', '🛡': 'shield', '🧭': 'compass', '⚡': 'bolt', '😣': 'face1', '🙁': 'face2', '😐': 'face3', '🙂': 'face4', '😄': 'face5',
 		'❓': 'ask', '🔮': 'predict', '🤔': 'think', '👀': 'eyes', '✅': 'check', '👐': 'push', '🛼': 'apart', '🦘': 'jump', '🖨': 'printer', '⬇': 'download',
+		'🎒': 'student', '🏫': 'teacher', '🏠': 'parent', '⚙': 'gear', '📡': 'live', '👥': 'users', '📊': 'chart', '⏱': 'clock', '💬': 'message', '🗺': 'map', '⚔': 'sword',
 	};
 	const paint = (parts) => parts.map(([c, d, w]) => (w ? `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="${d}" fill="${c}"/>`)).join('');
 	// The logo's shadow: the same shapes in dark ink, nudged down and to the side.
@@ -484,18 +497,44 @@ $('t-go').addEventListener('click', () => { if (S.timer.runningSince) { S.timer.
 $('t-reset').addEventListener('click', () => { S.timer = fresh().timer; save(); tick(); });
 setInterval(tick, 500);
 
-// ---- Live events from a lesson open in this same browser (a demo today; the database later).
-try {
-	new BroadcastChannel('ahub-class').onmessage = ({data: e}) => {
+// ---- Live events: from a lesson open in this same browser, and (when the server is connected and
+// the teacher is signed in) from every student of the class, through the database (the module below).
+function onLive(e) {
+	{
 		const n = e.who || 'תלמיד/ה';
 		const s = e.who ? student(e.who) : null;
 		if (e.type === 'section' && s) { s.pts += 30; event(`${n} סיים/ה את סעיף ${({a: 'א', b: 'ב', c: 'ג', d: 'ד', e: 'ה'})[e.section] ?? ''}`, {icon: '✏️'}); }
 		if (e.type === 'card' && e.rarity >= 2) { if (s) s.card = e.pluson; event(`${n} פתח/ה ${e.name}! (${RARITY[e.rarity].name})`, {card: e.pluson, r: e.rarity}); }
 		if (e.type === 'submit') event(`${n} הגיש/ה את המשימה!`, {icon: '✅'});
-		if (e.type === 'achievement' && s) { s.pts = Math.max(s.pts, e.plus); s.rank = e.rank; s.gift = e.gift; save(); render(); }
-	};
-} catch {}
+		if (e.type === 'achievement' && s) { s.pts = Math.max(s.pts, e.plus ?? 0); s.rank = e.rank; s.gift = e.gift; save(); render(); }
+	}
+}
+window.boardLive = onLive;
+try { new BroadcastChannel('ahub-class').onmessage = ({data: e}) => onLive(e); } catch {}
 render();
 tick();
+</script>
+<script type="module">
+// The class board over the database (docs/app/FOR-ROI.md): board/?class=<class id>, opened by a signed-in
+// teacher. Every event of the class's students arrives as it happens, with the student's name.
+const cls = new URLSearchParams(location.search).get('class');
+const {SUPABASE_URL, SUPABASE_ANON_KEY} = await import('../app/js/config.js').catch(() => ({}));
+if (cls && SUPABASE_URL) {
+	const {createClient} = await import('https://esm.sh/@supabase/supabase-js@2');
+	const c = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth: {persistSession: true}});
+	const {data: {session}} = await c.auth.getSession();
+	if (session) {
+		const who = new Map(((await c.from('students').select('id,display_name').eq('class_id', cls)).data ?? []).map((s) => [s.id, s.display_name]));
+		c.channel(`board:${cls}`)
+			.on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'events', filter: `class_id=eq.${cls}`}, async ({new: r}) => {
+				if (!who.has(r.student_id)) {
+					const {data} = await c.from('students').select('display_name').eq('id', r.student_id).single();
+					who.set(r.student_id, data?.display_name ?? '');
+				}
+				window.boardLive?.({...r.payload, type: r.type, lesson: r.lesson_id, who: who.get(r.student_id) || null});
+			})
+			.subscribe();
+	}
+}
 </script>
 </body></html>

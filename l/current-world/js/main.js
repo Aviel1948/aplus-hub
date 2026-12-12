@@ -7,14 +7,14 @@
 // Test flags: ?s=entry|c1|c2|ex1|c3|ex2|guided|ex3|practice|bonus|final|end  ?fast  ?bot=right|mixed|idk
 //   ?pace=slow|fast  ?noonb (no onboarding)
 import * as THREE from 'three';
-import {createStage} from './stage.js?v=1212-2357';
-import {BASE as WBASE, nextState, blendState} from './wire.js?v=1212-2357';
-import {FIG} from './figs.js?v=1212-2357';
-import {Label} from './actors.js?v=1212-2357';
-import {sfx} from './audio.js?v=1212-2357';
-import * as C from './content.js?v=1212-2357';
-import * as L from './logic.js?v=1212-2357';
-import {RARITY, plusonSvg} from './plusons.js?v=1212-2357';
+import {createStage} from './stage.js?v=1312-0018';
+import {BASE as WBASE, nextState, blendState} from './wire.js?v=1312-0018';
+import {FIG} from './figs.js?v=1312-0018';
+import {Label} from './actors.js?v=1312-0018';
+import {sfx} from './audio.js?v=1312-0018';
+import * as C from './content.js?v=1312-0018';
+import * as L from './logic.js?v=1312-0018';
+import {RARITY, plusonSvg} from './plusons.js?v=1312-0018';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -472,7 +472,7 @@ function choose(q, opts, {second = false, out = -1, note = ''} = {}) {
 			p.querySelector('.idk').hidden = true;
 			resolve({ok: !!o.ok, o, i: +b.dataset.i, fast: !o.ok && Date.now() - openAt < 1500});
 		}));
-		p.querySelector('.idk').addEventListener('click', () => resolve({idk: true}));
+		p.querySelector('.idk').addEventListener('click', () => { L.FEED.emit('help', {}); resolve({idk: true}); });
 		// Test bot (?bot=right|mixed|idk): answers by itself, for scripted runs.
 		if (BOT) setTimeout(() => {
 			list.classList.remove('wait');
@@ -498,10 +498,14 @@ function goButton(label = 'ממשיכים ←') {
 }
 // Ask a question with the lesson rules: think time, a second try, "I don't know" brings a hint.
 // Returns {ok, first, idk}. The right answer is revealed only after the second try.
+// The last answer's details for the teacher's event: skill + knowledge estimate, the mistake tag of a
+// wrong first choice, and a rapid guess (under 1.5 s).
+let lastAsk = {};
 async function ask(q, {skill, hint, quiet = false} = {}) {
 	const opts = arrange(q.options);
 	let r = await choose(q, opts);
 	const first = r.ok;
+	const firstMis = !r.ok && r.o ? r.o.mis : undefined, rapid = r.fast ? 1 : 0;
 	let helped = false;
 	if (r.idk) {
 		helped = true;
@@ -519,6 +523,7 @@ async function ask(q, {skill, hint, quiet = false} = {}) {
 	}
 	const second = !first;
 	L.learn(st, skill, first, opts.length);
+	lastAsk = {...(skill ? {skill, p: Math.round(L.know(st, skill) * 100) / 100} : {}), ...(firstMis ? {mis: firstMis} : {}), rapid};
 	const gain = r.ok ? L.scoreAnswer(st, {ok: true, second, mis: r.o?.mis}) : (L.scoreAnswer(st, {ok: false}), 0);
 	if (r.ok) feedback(true, '', gain); else {
 		const ri = opts.findIndex((o) => o.ok);
@@ -671,7 +676,7 @@ async function partEntry() {
 	for (const q of C.ENTRY) { const r = await ask(q, {skill: q.skill}); if (r.first) score++; }
 	st.level = score === C.ENTRY.length ? 2 : 1;
 	setTrack();
-	L.FEED.emit('entry', {score, level: st.level});
+	L.FEED.emit('entry', {score: Math.round((score / C.ENTRY.length) * 100) / 100, right: score, level: st.level});
 	toast(st.level === 2 ? 'מתחילים במסלול הרגיל' : 'מתחילים במסלול צעד אחר צעד');
 }
 // A concept: the demo in the world, then the board (definition, formula with its key), a check
@@ -686,7 +691,7 @@ async function partConcept(c, i, dot) {
 	await boardClose();
 	const r = await ask(c.check, {skill: c.skill});
 	await explainSeq(c.check.explain ?? [], 'ההסבר');
-	L.FEED.emit('concept', {id: c.id, first: r.first});
+	L.FEED.emit('concept', {id: c.id, first: r.first, ...lastAsk});
 }
 // A worked example on the board, then copying it into the notebook.
 const EX_SUB = {ex1: 'מטען ומספר אלקטרונים'};
@@ -791,7 +796,7 @@ async function partPractice() {
 		await boardClose();
 		const move = L.moveTrack(st, {clean: r.first && !r.helped, failed: !r.ok, helpedThenWrong: r.helped && !r.first});
 		setTrack();
-		L.FEED.emit('practice', {id: ex.id, level: ex.level, first: r.first, track: st.level, pace});
+		L.FEED.emit('practice', {id: ex.id, level: ex.level, first: r.first, track: st.level, pace, ...lastAsk});
 		if (move > 0) { await say(C.PRACTICE.up); toast(`עולים למסלול ${TRACKS[st.level]}`); }
 		if (move < 0) toast(`ממשיכים במסלול ${TRACKS[st.level]}`);
 		if (r.first) { cleanRow++; wrongRow = 0; } else { wrongRow++; cleanRow = 0; }

@@ -77,6 +77,7 @@
 <script type="module">
 import {header, $, $$, esc, pct} from '../../js/ui.js';
 import {teacherSession, teacherClasses, startLive, intervene, logContact, LIVE, DEMO} from '../../js/api.js';
+import {PHASES} from '../../js/model.js';
 import {STATUS, avatarImg, HEROES} from '../../js/model.js';
 import {LESSONS} from '../../js/lessons-data.js';
 
@@ -99,7 +100,7 @@ $('#start').onclick = async () => {
 	$('#start').disabled = true;
 	const lessonId = $('#lesson').value;
 	L = await startLive(classId, lessonId, onEvent);
-	steps = L.steps ?? ['פתיחה', 'בדיקת כניסה', 'הקנייה', 'הכתבה', 'תרגול', 'משימת מחברת', 'סיום'];
+	steps = L.steps ?? PHASES;
 	for (const s of L.students) S.set(s.id, {s, step: -1, stepName: 'עוד לא נכנס/ה', since: Date.now(), last: 0, answers: [], rapid: [], help: 0, wrongRun: 0, plus: 0, talked: false});
 	t0 = Date.now();
 	$('#setup').hidden = true; $('#live').hidden = false;
