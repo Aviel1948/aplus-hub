@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A⁺-Hub · כניסה</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<script src="js/icons.js"></script>
+<style>
+/* S1 · Home: who are you? Three big doors, one small admin button. */
+.hero { text-align: center; display: grid; gap: 10px; margin: 26px 0 30px; }
+.hero p { color: var(--soft); font-size: 19px; margin: 0; }
+.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.door { display: grid; gap: 10px; justify-items: center; text-align: center; padding: 30px 20px 26px; border-radius: 26px; background: var(--card); border: 2px solid var(--line); color: var(--ink); text-decoration: none; box-shadow: 0 6px 0 var(--edge); transition: transform .12s, border-color .12s; }
+.door:hover, .door:focus-visible { transform: translateY(-3px); border-color: var(--plus); }
+.door:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--edge); }
+.door .ico .ahi { width: 72px; height: 72px; }
+.door b { font-size: 26px; font-weight: 900; }
+.door span { color: var(--soft); }
+.door.student { border-color: var(--plus); }
+.admin { position: fixed; top: 18px; left: 18px; }
+.admin a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 12px; background: var(--card); color: var(--dim); font-size: 14px; font-weight: 700; text-decoration: none; border: 1px solid var(--line); }
+.back { margin-top: 18px; text-align: center; }
+</style>
+</head>
+<body>
+<main class="wrap">
+	<section class="hero">
+		<h1>ברוכים הבאים ל־A⁺-Hub</h1>
+		<p>מי נכנס היום?</p>
+	</section>
+	<nav class="doors" aria-label="בחירת סוג משתמש">
+		<a class="door student" id="d-student" href="join/"><span class="ico">🎒</span><b>אני תלמיד/ה</b><span>שם וקוד כיתה, וממשיכים במסע</span></a>
+		<a class="door" href="teacher/login/"><span class="ico">🏫</span><b>אני מורה</b><span>הכיתות שלי, הנתונים וכיתה בשידור חי</span></a>
+		<a class="door" href="parent/"><span class="ico">🏠</span><b>אני הורה</b><span>לראות איך הילד/ה מתקדם/ת</span></a>
+	</nav>
+	<p class="back dim"><a href="../">לכל הלומדות בלי כניסה ←</a></p>
+</main>
+<div class="admin"><a href="admin/" aria-label="ניהול">⚙ ניהול</a></div>
+<script type="module">
+import {header} from './js/ui.js';
+import {me} from './js/api.js';
+header('');
+// A student already joined on this device: the student door goes straight to the personal area.
+const s = me();
+if (s) { const d = document.getElementById('d-student'); d.href = 'me/'; d.querySelector('span:last-child').textContent = `ממשיכים, ${s.name}`; }
+</script>
+</body>
+</html>

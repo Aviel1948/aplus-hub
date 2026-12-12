@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A⁺-Hub · כניסת תלמידים</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="../css/app.css">
+<script src="../js/icons.js"></script>
+<style>
+/* S2 · Student join: name + class code. From the class QR the code is already filled and locked. */
+form { display: grid; gap: 16px; }
+.cls { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(94, 224, 192, .12); color: var(--ok); font-weight: 800; }
+.pin { font-size: 44px; font-weight: 900; letter-spacing: .3em; color: var(--plus); text-align: center; direction: ltr; font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="narrow">
+	<div class="card grid" style="gap:18px">
+		<div class="grid" style="gap:6px"><h1>כניסת תלמידים</h1><p class="muted" style="margin:0">פעם אחת בכל מכשיר. אחר כך נכנסים ישר.</p></div>
+		<form id="f" novalidate>
+			<div class="cls" id="fromqr" hidden>✅ <span id="clsname"></span></div>
+			<label id="codebox">קוד כיתה
+				<input id="code" class="code" maxlength="6" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="H7K2QX" required>
+				<span class="dim">6 תווים, מהמורה או מהלוח. סרקתם את הברקוד? הקוד כבר כאן.</span>
+			</label>
+			<label>שם פרטי ואות משם המשפחה
+				<input id="name" maxlength="40" autocomplete="off" placeholder="נועה כ." required>
+				<span class="dim">כך המורה יזהה אותך. בלי שם משפחה מלא.</span>
+			</label>
+			<label id="pinbox" hidden>הקוד האישי שלך (4 ספרות)
+				<input id="pin" class="code" maxlength="4" inputmode="numeric" placeholder="••••">
+				<span class="dim">השם הזה כבר רשום בכיתה. נכנסים ממכשיר חדש? הקלידו את הקוד האישי שקיבלתם בכניסה הראשונה.</span>
+			</label>
+			<div class="err" id="err" role="alert"></div>
+			<button class="btn" id="go">נכנסים ←</button>
+		</form>
+		<p id="demo" class="dim" style="margin:0;text-align:center" hidden>הדגמה: קודי כיתה DEMOH8, DEMOM9, DEMOY2 · <a href="#" id="demoin">כניסה כתלמיד/ה לדוגמה</a></p>
+		<div id="done" class="grid" style="gap:14px;text-align:center" hidden>
+			<h2>נרשמת לכיתה!</h2>
+			<p class="muted" style="margin:0">זה הקוד האישי שלך. רשמו אותו במחברת: צריך אותו רק אם נכנסים ממכשיר אחר.</p>
+			<div class="pin" id="mypin"></div>
+			<a class="btn" href="../me/?first=1">בוחרים דמות ←</a>
+		</div>
+	</div>
+</main>
+<script type="module">
+import {header, $} from '../js/ui.js';
+import {joinClass, classTitleByCode, DEMO, demoLoginAs} from '../js/api.js';
+header('../');
+if (DEMO) { $('#demo').hidden = false; $('#demoin').onclick = async (e) => { e.preventDefault(); await demoLoginAs(); location.href = '../me/'; }; }
+const q = new URLSearchParams(location.search);
+const qr = (q.get('c') ?? '').toUpperCase();
+if (/^[A-Z2-9]{6}$/.test(qr)) {
+	$('#code').value = qr; $('#codebox').hidden = true; $('#fromqr').hidden = false;
+	$('#clsname').textContent = 'קוד הכיתה נקלט מהברקוד';
+	const t = await classTitleByCode(qr).catch(() => null);
+	if (t) $('#clsname').textContent = `כיתה: ${t}`;
+	$('#name').focus();
+}
+const MSG = {bad_code: 'הקוד הזה לא מוכר. בדקו מול המורה (6 תווים, בלי 0 ובלי O).', name_taken_need_pin: '', bad_pin: 'הקוד האישי לא נכון. אם שכחתם, המורה יכול לראות אותו.', server: 'יש בעיה בחיבור. נסו שוב עוד רגע.'};
+$('#f').addEventListener('submit', async (ev) => {
+	ev.preventDefault();
+	const code = $('#code').value.trim(), name = $('#name').value.trim(), pin = $('#pinbox').hidden ? null : $('#pin').value.trim();
+	$('#err').textContent = '';
+	if (code.length !== 6) return ($('#err').textContent = 'קוד הכיתה הוא 6 תווים.');
+	if (name.length < 2) return ($('#err').textContent = 'כתבו שם פרטי ואות משם המשפחה.');
+	$('#go').disabled = true;
+	try {
+		const r = await joinClass(code, name, pin);
+		if (r.pin) { $('#f').hidden = true; $('#done').hidden = false; $('#mypin').textContent = r.pin; }
+		else location.href = '../me/';
+	} catch (e) {
+		if (e.message === 'name_taken_need_pin') { $('#pinbox').hidden = false; $('#pin').focus(); }
+		else $('#err').textContent = MSG[e.message] ?? MSG.server;
+	} finally { $('#go').disabled = false; }
+});
+</script>
+</body>
+</html>

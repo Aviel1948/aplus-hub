@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A⁺-Hub · המסע שלי</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="../css/app.css">
+<script src="../js/icons.js"></script>
+<style>
+/* S3 · Student personal area ("מסע הפלוס"). Spec sections 3 and 8: journey map, rank, stars,
+   learning week, class mission, badges, the character you earn. No leaderboard, no "one more". */
+.top-grid { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 16px; align-items: start; }
+@media (max-width: 760px) { .top-grid { grid-template-columns: 1fr; } }
+.hero-card { padding: 0; overflow: hidden; display: grid; }
+.portrait { position: relative; aspect-ratio: 3 / 4; background: var(--edge); border: 4px solid var(--frame, var(--line)); border-radius: var(--r) var(--r) 0 0; overflow: hidden; }
+.portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.portrait .rank { position: absolute; inset-inline: 10px; inset-block-end: 10px; background: rgba(7, 13, 61, .82); backdrop-filter: blur(4px); border-radius: 14px; padding: 8px 12px; display: grid; gap: 6px; }
+.portrait .rank b { font-size: 20px; }
+.portrait .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; gap: 10px; padding: 20px; }
+.hero-card .body { padding: 14px 16px 16px; display: grid; gap: 10px; }
+.gear { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
+.gear li { display: flex; align-items: center; gap: 8px; }
+.gear li.locked { color: var(--dim); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.week { display: flex; gap: 8px; }
+.week i { width: 34px; height: 34px; border-radius: 10px; background: var(--edge); border: 2px solid var(--line); display: grid; place-items: center; font-style: normal; }
+.week i.on { background: var(--plus); border-color: var(--plus); }
+/* Journey map: each lesson is a plus station (spec, section 8). */
+.journey { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.station { display: grid; gap: 6px; justify-items: center; text-align: center; padding: 16px 10px 14px; border-radius: 20px; background: var(--card); border: 2px solid var(--line); color: var(--ink); text-decoration: none; }
+.station > svg { width: 64px; height: 64px; }
+.station .t { font-weight: 800; font-size: 15px; line-height: 1.3; }
+.station.done > svg .p { fill: var(--ok); }
+.station.next { border-color: var(--plus); box-shadow: 0 0 0 4px rgba(255, 201, 40, .18); }
+.station.next > svg .p { fill: var(--plus); }
+.station.todo > svg .p { fill: var(--surface); }
+.station .stars { min-height: 22px; }
+/* Character picker */
+.pick { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.opt { font: inherit; color: var(--ink); background: var(--surface); border: 3px solid transparent; border-radius: 18px; padding: 0; overflow: hidden; cursor: pointer; display: grid; text-align: center; }
+.opt[aria-pressed="true"] { border-color: var(--plus); }
+.opt img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; }
+.opt b { padding: 8px; font-size: 17px; }
+.opt small { padding: 0 8px 10px; color: var(--soft); }
+.gender { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.frames { display: flex; gap: 10px; flex-wrap: wrap; }
+.frames button { width: 52px; height: 52px; border-radius: 14px; border: 3px solid var(--edge); cursor: pointer; }
+.frames button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+.frames button[disabled] { opacity: .3; cursor: not-allowed; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><p class="muted">טוען…</p></main>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+	<div class="dlg">
+		<h2 id="dlg-t">בחירת דמות</h2>
+		<div id="step1" class="grid" style="gap:10px">
+			<p class="muted" style="margin:0">הדמות שלך במסע. הציוד שלה נפתח כשעולים בדרגה, ומסגרות צבע נפתחות עם תגי "ניצחתי טעות".</p>
+			<div class="gender"><button class="btn ghost" data-g="m">דמות של בן</button><button class="btn ghost" data-g="f">דמות של בת</button></div>
+		</div>
+		<div id="step2" class="grid" style="gap:12px" hidden>
+			<div class="pick" id="heroes"></div>
+			<h3>מסגרת</h3>
+			<div class="frames" id="frames"></div>
+			<div class="row"><button class="btn ghost small" id="back">← חזרה</button><span class="sp"></span><button class="btn" id="save" disabled>זו הדמות שלי</button></div>
+		</div>
+	</div>
+</dialog>
+
+<script type="module">
+import {header, $, $$, esc, bar} from '../js/ui.js';
+import {studentHome, saveAvatar, localAvatar, me, logout} from '../js/api.js';
+import {HEROES, FRAMES, avatarImg, RANKS} from '../js/model.js';
+
+const m = me();
+if (!m) location.replace('../join/');
+header('../', `<span>${esc(m?.name ?? '')} · ${esc(m?.classTitle ?? '')}</span><button class="btn ghost small" id="out">יציאה</button>`);
+$('#out').onclick = () => { if (confirm('לצאת מהחשבון במכשיר הזה?')) { logout(); location.href = '../'; } };
+
+const PLUS_PATH = 'M9.6 2.5h4.8c.9 0 1.6.7 1.6 1.6V8h3.9c.9 0 1.6.7 1.6 1.6v4.8c0 .9-.7 1.6-1.6 1.6H16v3.9c0 .9-.7 1.6-1.6 1.6H9.6c-.9 0-1.6-.7-1.6-1.6V16H4.1c-.9 0-1.6-.7-1.6-1.6V9.6c0-.9.7-1.6 1.6-1.6H8V4.1c0-.9.7-1.6 1.6-1.6z';
+const station = (num) => `<svg viewBox="0 0 24 24" aria-hidden="true"><g opacity=".38" transform="translate(1.1 1.3)"><path d="${PLUS_PATH}" fill="#000"/></g><path class="p" d="${PLUS_PATH}"/><text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="900" fill="#0A1356" font-family="Heebo">${num}</text></svg>`;
+
+let H = null;
+async function render() {
+	H = await studentHome();
+	if (!H) { location.replace('../join/'); return; }
+	const av = H.student.avatar ?? localAvatar();
+	const hero = av?.hero ? HEROES[av.hero] : null;
+	const frame = FRAMES.find((f) => f.id === av?.frame) ?? FRAMES[0];
+	const toNext = H.next ? (H.plus - H.rank.from) / (H.next.from - H.rank.from) : 1;
+	const done = H.lessons.filter((l) => l.done), todo = H.lessons.filter((l) => !l.done);
+	$('#app').innerHTML = `
+	<div class="top-grid">
+		<section class="card hero-card" aria-label="הדמות שלי">
+			<div class="portrait" style="--frame:${frame.color}">
+				${hero ? `<img src="${avatarImg(av.hero, '../')}" alt="${esc(hero.name)}">` : `<div class="empty"><div class="big-ico">🎒</div><b>עוד לא בחרת דמות</b></div>`}
+				<div class="rank"><b>${esc(H.rank.name)}${hero ? ` · ${esc(hero.name)}` : ''}</b>${bar(toNext)}<span class="dim num">${H.next ? `עוד ${H.next.from - H.plus} פלוסים לדרגת ${esc(H.next.name)}` : 'הדרגה הגבוהה ביותר!'}</span></div>
+			</div>
+			<div class="body">
+				${hero ? `<ul class="gear">${hero.gear.map((g) => `<li class="${g.rank <= H.rank.n ? '' : 'locked'}">${g.rank <= H.rank.n ? '✅' : '🔒'} ${esc(g.name)} <span class="dim">· ${esc(RANKS[g.rank - 1].name)}</span></li>`).join('')}</ul>` : ''}
+				<button class="btn ${hero ? 'ghost small' : ''}" id="pick">${hero ? 'החלפת דמות' : 'בוחרים דמות ←'}</button>
+			</div>
+		</section>
+		<div class="grid" style="gap:16px">
+			${H.nextLesson ? `<section class="card row" style="gap:14px"><div class="grid" style="gap:4px"><span class="chip plus">התחנה הבאה</span><h2>${H.nextLesson.num}. ${esc(H.nextLesson.title)}</h2></div><span class="sp"></span><a class="btn" href="../../${H.nextLesson.path}">ממשיכים במסע ←</a></section>` : ''}
+			<section class="card stats" aria-label="הנקודות שלי">
+				<div class="stat"><b>⭐ ${H.plus}</b><span>פלוסים</span></div>
+				<div class="stat"><b>${H.stars}</b><span>כוכבים בלומדות</span></div>
+				<div class="stat"><b>${done.length}/${H.lessons.length}</b><span>תחנות שעברתי</span></div>
+				<div class="stat"><b>🏅 ${H.badges}</b><span>תגי "ניצחתי טעות"</span></div>
+				<div class="stat"><b>${H.collection}/13</b><span>פלוסונים באוסף</span></div>
+				<div class="stat"><b>🏆 ${H.personalBest}</b><span>השיא האישי שלי</span><small>רק את/ה רואה את זה</small></div>
+			</section>
+			<section class="grid g2">
+				<div class="card grid" style="gap:10px"><h3>שבוע לומד</h3>
+					<div class="week" aria-label="${H.week.days} ימי למידה השבוע">${Array.from({length: H.week.of}, (_, i) => `<i class="${i < H.week.days ? 'on' : ''}">${i < H.week.days ? '✅' : ''}</i>`).join('')}</div>
+					<span class="muted">${H.week.days >= H.week.need ? 'השבוע הושלם!' : `עוד ${H.week.need - H.week.days} ימים והשבוע הושלם`}${H.week.streakWeeks ? ` · 🔥 ${H.week.streakWeeks} שבועות ברצף` : ''}</span>
+					<span class="dim">${H.week.shield ? '🛡 יש לך מגן: שבוע חלש לא שובר את הרצף.' : 'מגן נפתח פעם בשבוע, כשמשלימים שבוע.'}</span>
+				</div>
+				<div class="card grid" style="gap:10px"><h3>המשימה של הכיתה</h3>
+					${H.mission ? `<b>${esc(H.mission.title)}</b>${bar(H.mission.now / H.mission.target, 'ok')}<span class="muted num">${H.mission.now} מתוך ${H.mission.target}. כל אחד מוסיף, וחוגגים יחד.</span>` : '<span class="muted">המורה עוד לא קבע משימה השבוע.</span>'}
+				</div>
+			</section>
+		</div>
+	</div>
+	<section style="margin-top:22px" class="grid" aria-label="מפת המסע">
+		<div class="row"><h2>🗺 מפת המסע</h2><span class="sp"></span><span class="dim">${done.length} עברתי · ${todo.length} מחכות</span></div>
+		${H.lessons.length ? `<div class="journey">${H.lessons.map((l) => `<a class="station ${l.done ? 'done' : l.id === H.nextLesson?.id ? 'next' : 'todo'}" href="../../${l.path}">${station(l.num)}<span class="t">${esc(l.title)}</span><span class="stars">${l.done ? '⭐'.repeat(l.stars) + '☆'.repeat(3 - l.stars) : l.id === H.nextLesson?.id ? '<span class="chip plus">הבאה</span>' : '<span class="dim">עוד לא</span>'}</span>${l.done ? `<span class="dim num">${l.plus} פלוסים · אפשר לחזור לשפר</span>` : ''}</a>`).join('')}</div>` : '<div class="card muted">עוד אין לומדות לכיתה שלך. הן יופיעו כאן כשהמורה יפתח אותן.</div>'}
+	</section>`;
+	$('#pick').onclick = openPicker;
+	if (new URLSearchParams(location.search).get('first') && !hero) openPicker();
+}
+
+// ── Character picker ──────────────────────────────────────────────────────
+let choice = {};
+function openPicker() {
+	const av = H.student.avatar ?? localAvatar() ?? {};
+	choice = {...av};
+	$('#step1').hidden = false; $('#step2').hidden = true;
+	if (av.gender) showHeroes(av.gender);
+	$('#dlg').showModal();
+}
+function showHeroes(g) {
+	choice.gender = g;
+	if (HEROES[choice.hero]?.gender !== g) choice.hero = null;
+	$('#step1').hidden = true; $('#step2').hidden = false;
+	$('#heroes').innerHTML = Object.entries(HEROES).filter(([, h]) => h.gender === g).map(([k, h]) => `<button class="opt" data-h="${k}" aria-pressed="${choice.hero === k}"><img src="${avatarImg(k, '../')}" alt=""><b>${esc(h.name)}</b><small>${esc(h.blurb)}</small></button>`).join('');
+	$('#frames').innerHTML = FRAMES.map((f) => `<button data-f="${f.id}" style="background:${f.color}" aria-label="מסגרת ${esc(f.name)}${f.need > H.badges ? `, נפתחת עם ${f.need} תגים` : ''}" title="${esc(f.name)}${f.need > H.badges ? ` · נפתחת עם ${f.need} תגים` : ''}" ${f.need > H.badges ? 'disabled' : ''} aria-pressed="${(choice.frame ?? 'night') === f.id}"></button>`).join('');
+	$('#save').disabled = !choice.hero;
+}
+$$('[data-g]').forEach((b) => b.onclick = () => showHeroes(b.dataset.g));
+$('#back').onclick = () => { $('#step1').hidden = false; $('#step2').hidden = true; };
+$('#heroes').addEventListener('click', (e) => { const b = e.target.closest('[data-h]'); if (!b) return; choice.hero = b.dataset.h; $$('#heroes .opt').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#save').disabled = false; });
+$('#frames').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b || b.disabled) return; choice.frame = b.dataset.f; $$('#frames button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
+$('#save').onclick = async () => { $('#save').disabled = true; await saveAvatar({gender: choice.gender, hero: choice.hero, frame: choice.frame ?? 'night'}); $('#dlg').close(); render(); };
+
+render();
+</script>
+</body>
+</html>

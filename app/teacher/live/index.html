@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A⁺-Hub · כיתה LIVE</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="../../css/app.css">
+<script src="../../js/icons.js"></script>
+<style>
+/* S6 · Live class: the teacher's screen while a session is on air. Every student event streams in;
+   the screen shows who moves, who is stuck, where the class jams, and lets the teacher step in. */
+.bar-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.onair { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(255, 143, 163, .18); color: var(--almost); font-weight: 900; }
+.onair::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--almost); animation: pulse 1.4s infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+.layout { display: grid; grid-template-columns: 1fr 330px; gap: 16px; align-items: start; }
+@media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+.funnel { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; align-items: end; height: 120px; }
+.funnel div { display: grid; gap: 4px; align-content: end; text-align: center; font-size: 12px; color: var(--soft); height: 100%; }
+.funnel i { display: block; background: var(--info); border-radius: 8px 8px 2px 2px; min-height: 4px; }
+.funnel div.jam i { background: var(--almost); }
+.funnel b { color: var(--ink); font-size: 15px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
+.tile { font: inherit; color: var(--ink); text-align: start; cursor: pointer; display: grid; gap: 6px; padding: 10px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); }
+.tile.stuck, .tile.guess { border-color: var(--almost); }
+.tile.help { border-color: var(--plus); }
+.tile.done { border-color: var(--info); }
+.tile.idle { opacity: .6; }
+.tile .h { display: flex; align-items: center; gap: 8px; }
+.tile .h b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile img, .tile .ph { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; flex: none; }
+.dots { display: flex; gap: 4px; }
+.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--surface); }
+.dots i.r { background: var(--ok); } .dots i.w { background: var(--almost); }
+.alert { padding: 12px; border-radius: 14px; background: var(--surface); display: grid; gap: 6px; }
+.alert.hot { background: rgba(255, 143, 163, .16); border: 1px solid var(--almost); }
+.proj .name, .proj .tile .h b { visibility: hidden; }
+.proj .tile img { filter: blur(6px); }
+.paused { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(7, 13, 61, .7); z-index: 40; pointer-events: none; font-size: 40px; font-weight: 900; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="wrap">
+	<div id="setup" class="card grid" style="gap:14px;max-width:560px;margin:20px auto">
+		<h1>📡 עולים לשידור חי</h1>
+		<p class="muted" style="margin:0" id="cls"></p>
+		<label>הלומדה של השיעור<select id="lesson"></select></label>
+		<p class="dim" style="margin:0">ברגע שמתחילים, כל תלמיד שפותח את הלומדה מופיע כאן, וכל תשובה שלו מגיעה בזמן אמת.</p>
+		<button class="btn" id="start">מתחילים ←</button>
+	</div>
+	<div id="live" hidden>
+		<div class="bar-top">
+			<span class="onair">LIVE</span><h2 id="title"></h2><span class="chip num" id="clock">00:00</span><span class="chip ok num" id="count"></span>
+			<span class="sp"></span>
+			<button class="btn ghost small" id="proj" aria-pressed="false">מצב הקרנה (בלי שמות)</button>
+			<button class="btn ghost small" id="pause">✋ עיניים אליי</button>
+			<button class="btn ghost small" id="end">סיום השיעור</button>
+		</div>
+		<div class="layout">
+			<div class="grid" style="gap:14px">
+				<section class="card"><div class="row" style="margin-bottom:8px"><h3>איפה הכיתה עכשיו</h3><span class="sp"></span><span class="dim">כמה תלמידים בכל שלב</span></div><div class="funnel" id="funnel"></div></section>
+				<section class="tiles" id="tiles" aria-live="polite"></section>
+			</div>
+			<aside class="grid" style="gap:10px">
+				<h3>התראות</h3>
+				<div id="alerts" class="grid" style="gap:10px"></div>
+				<section class="card grid" style="gap:8px"><h3>מצב הכיתה</h3><div id="sum" class="grid" style="gap:6px"></div></section>
+			</aside>
+		</div>
+	</div>
+</main>
+<div class="paused" id="pausedov" hidden>✋ עיניים אל המורה</div>
+<dialog id="dlg"><div class="dlg" id="dlgbody"></div></dialog>
+
+<script type="module">
+import {header, $, $$, esc, pct} from '../../js/ui.js';
+import {teacherSession, teacherClasses, startLive, intervene, logContact, LIVE, DEMO} from '../../js/api.js';
+import {STATUS, avatarImg, HEROES} from '../../js/model.js';
+import {LESSONS} from '../../js/lessons-data.js';
+
+const T = teacherSession();
+if (!T) location.replace('../login/');
+header('../../', `<a class="btn ghost small" href="../">→ האזור שלי</a>`);
+const classId = new URLSearchParams(location.search).get('class');
+const C = (await teacherClasses()).find((c) => c.id === classId);
+if (!C) { $('#setup').innerHTML = '<p>הכיתה לא נמצאה. <a href="../">חזרה</a></p>'; throw new Error('no class'); }
+$('#cls').textContent = `כיתה: ${C.title} · ${C.students} תלמידים`;
+const mine = LESSONS.filter((l) => l.classes.includes(classId));
+$('#lesson').innerHTML = (mine.length ? mine : LESSONS).map((l) => `<option value="${l.id}">${l.num}. ${esc(l.title)}</option>`).join('');
+if (mine.length) $('#lesson').value = mine.at(-1).id;
+
+const S = new Map(); // student id → live state
+let L = null, t0 = 0, steps = [];
+const MIS_NOW = new Map(); // mis tag → [time]
+
+$('#start').onclick = async () => {
+	$('#start').disabled = true;
+	const lessonId = $('#lesson').value;
+	L = await startLive(classId, lessonId, onEvent);
+	steps = L.steps ?? ['פתיחה', 'בדיקת כניסה', 'הקנייה', 'הכתבה', 'תרגול', 'משימת מחברת', 'סיום'];
+	for (const s of L.students) S.set(s.id, {s, step: -1, stepName: 'עוד לא נכנס/ה', since: Date.now(), last: 0, answers: [], rapid: [], help: 0, wrongRun: 0, plus: 0, talked: false});
+	t0 = Date.now();
+	$('#setup').hidden = true; $('#live').hidden = false;
+	$('#title').textContent = `${C.title} · ${LESSONS.find((l) => l.id === lessonId)?.title ?? ''}`;
+	setInterval(render, 1000); render();
+};
+
+function onEvent(e) {
+	const st = S.get(e.student); if (!st) return;
+	const now = e.t ?? Date.now();
+	if (e.step !== st.step) { st.step = e.step; st.stepName = e.stepName ?? steps[e.step] ?? ''; st.since = now; st.wrongRun = 0; }
+	st.last = now;
+	if (e.type === 'help') { st.help = now; return; }
+	if (e.type === 'practice' || e.type === 'concept' || e.type === 'guided') {
+		st.answers.push(e.right ? 'r' : 'w'); st.answers = st.answers.slice(-6);
+		if (e.right) { st.plus += 10; st.wrongRun = 0; } else st.wrongRun++;
+		if ((e.ms ?? 9999) < LIVE.rapidMs) st.rapid.push(now);
+		if (e.mis) { const a = MIS_NOW.get(e.mis) ?? []; a.push(now); MIS_NOW.set(e.mis, a); }
+	}
+}
+function status(st, now) {
+	if (st.step < 0) return 'idle';
+	if (st.step >= steps.length - 1) return 'done';
+	if (now - st.help < 60000) return 'help';
+	if (st.rapid.filter((t) => now - t < 90000).length >= 2) return 'guess';
+	if ((now - st.since) / 1000 > LIVE.stuckSec || st.wrongRun >= 3) return 'stuck';
+	if ((now - st.last) / 1000 > LIVE.idleSec) return 'idle';
+	return 'ok';
+}
+const mmss = (ms) => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+const face = (s) => s.avatar?.hero && HEROES[s.avatar.hero] ? `<img src="${avatarImg(s.avatar.hero, '../../')}" alt="">` : '<span class="ph" style="display:grid;place-items:center;background:var(--surface)">🎒</span>';
+
+function render() {
+	const now = Date.now();
+	$('#clock').textContent = mmss(now - t0);
+	const list = [...S.values()].map((st) => ({...st, st: status(st, now)}));
+	const inLesson = list.filter((x) => x.step >= 0).length;
+	$('#count').textContent = `${inLesson}/${list.length} בלומדה`;
+	// Funnel + jams: a step where LIVE.jamMin or more students are stuck.
+	const at = steps.map((_, i) => list.filter((x) => x.step === i));
+	const jams = at.map((xs, i) => ({i, n: xs.filter((x) => x.st === 'stuck').length})).filter((j) => j.n >= LIVE.jamMin);
+	const max = Math.max(1, ...at.map((a) => a.length));
+	$('#funnel').innerHTML = steps.map((name, i) => `<div class="${jams.some((j) => j.i === i) ? 'jam' : ''}"><b class="num">${at[i].length}</b><i style="height:${(at[i].length / max) * 70}px"></i><span>${esc(name)}</span></div>`).join('');
+	const order = {help: 0, stuck: 1, guess: 2, ok: 3, done: 4, idle: 5};
+	$('#tiles').innerHTML = list.sort((a, b) => order[a.st] - order[b.st] || b.since - a.since).map((x) => `
+		<button class="tile ${x.st}" data-id="${esc(x.s.id)}">
+			<span class="h">${face(x.s)}<b>${esc(x.s.name)}</b></span>
+			<span class="row" style="gap:6px"><span class="chip ${STATUS[x.st].cls}">${STATUS[x.st].name}</span>${x.talked ? '<span class="chip info">💬</span>' : ''}</span>
+			<span class="dim">${esc(x.stepName)}${x.step >= 0 ? ` · ${mmss(now - x.since)}` : ''}</span>
+			<span class="dots">${x.answers.map((a) => `<i class="${a}"></i>`).join('')}</span>
+		</button>`).join('');
+	// Alerts the teacher can act on now.
+	const A = [];
+	for (const j of jams) A.push(`<div class="alert hot"><b>פקק ב"${esc(steps[j.i])}"</b><span>${j.n} תלמידים תקועים כאן. אולי שווה הסבר קצר לכולם.</span><button class="btn small" data-all="${j.i}">שולחים הסבר לכל התקועים</button></div>`);
+	const help = list.filter((x) => x.st === 'help');
+	if (help.length) A.push(`<div class="alert"><b>✋ ביקשו עזרה</b><span>${help.map((x) => `<span class="name">${esc(x.s.name)}</span>`).join(', ')}</span></div>`);
+	const guess = list.filter((x) => x.st === 'guess');
+	if (guess.length) A.push(`<div class="alert"><b>מנחשים מהר</b><span>${guess.map((x) => `<span class="name">${esc(x.s.name)}</span>`).join(', ')}</span><span class="dim">הלומדה כבר נועלת להם את התשובות ל־4 שניות.</span></div>`);
+	const misTop = [...MIS_NOW.entries()].map(([m, ts]) => [m, ts.filter((t) => now - t < 300000).length]).sort((a, b) => b[1] - a[1])[0];
+	if (misTop && misTop[1] >= 3) A.push(`<div class="alert"><b>הטעות הנפוצה עכשיו: ${esc(misTop[0])}</b><span>${misTop[1]} פעמים ב־5 הדקות האחרונות.</span></div>`);
+	$('#alerts').innerHTML = A.join('') || '<div class="alert"><span class="muted">הכול זורם. אין התראות.</span></div>';
+	const c = (k) => list.filter((x) => x.st === k).length;
+	const answers = list.flatMap((x) => x.answers);
+	$('#sum').innerHTML = `<div class="row"><span>מתקדמים</span><span class="sp"></span><b class="num">${c('ok')}</b></div><div class="row"><span>תקועים</span><span class="sp"></span><b class="num">${c('stuck')}</b></div><div class="row"><span>סיימו</span><span class="sp"></span><b class="num">${c('done')}</b></div><div class="row"><span>לא פעילים</span><span class="sp"></span><b class="num">${c('idle')}</b></div><div class="row"><span>תשובות נכונות</span><span class="sp"></span><b class="num">${pct(answers.filter((a) => a === 'r').length / Math.max(1, answers.length))}</b></div>`;
+}
+
+document.addEventListener('click', async (e) => {
+	const t = e.target.closest('.tile'); if (t) return openStudent(t.dataset.id);
+	const all = e.target.closest('[data-all]');
+	if (all) { const ids = [...S.values()].filter((x) => x.step === +all.dataset.all && status(x, Date.now()) === 'stuck').map((x) => x.s.id); for (const id of ids) await intervene(L.session.id, id, 'video', steps[+all.dataset.all]); all.textContent = `נשלח ל־${ids.length} ✓`; all.disabled = true; }
+});
+function openStudent(id) {
+	const x = S.get(id);
+	$('#dlgbody').innerHTML = `<div class="row"><span class="h" style="display:flex;gap:10px;align-items:center">${face(x.s)}<h2>${esc(x.s.name)}</h2></span><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>
+	<p class="muted" style="margin:0">עכשיו ב"${esc(x.stepName)}" · ${x.answers.filter((a) => a === 'r').length} נכונות מתוך ${x.answers.length} אחרונות</p>
+	<label>הודעה אישית (מופיעה בלומדה שלו/ה)<input id="msg" placeholder="נסה לצייר את החצים קודם"></label>
+	<div class="row"><button class="btn small" data-k="message">שולחים הודעה</button><button class="btn ghost small" data-k="hint">שולחים רמז מהלומדה</button><button class="btn ghost small" data-k="come">"בוא/י אליי"</button><span class="sp"></span><button class="btn ghost small" data-k="talk">שוחחתי ✓</button></div>
+	<div class="dim" id="sent"></div>`;
+	$('#dlgbody').onclick = async (ev) => {
+		const b = ev.target.closest('[data-k]'); if (!b) return;
+		if (b.dataset.k === 'talk') { await logContact(id, 'help'); x.talked = true; }
+		else await intervene(L.session.id, id, b.dataset.k, $('#msg').value || null);
+		$('#sent').textContent = DEMO ? 'נשלח (בהדגמה לא מגיע ללומדה).' : 'נשלח ✓';
+	};
+	$('#dlg').showModal();
+}
+let paused = false;
+$('#pause').onclick = async () => { paused = !paused; await intervene(L.session.id, null, paused ? 'pause' : 'resume'); $('#pause').textContent = paused ? '▶ ממשיכים' : '✋ עיניים אליי'; $('#pausedov').hidden = !paused; };
+$('#proj').onclick = () => { const on = document.body.classList.toggle('proj'); $('#proj').setAttribute('aria-pressed', on); };
+$('#end').onclick = async () => { if (!confirm('לסיים את השידור החי?')) return; await L.stop(); location.href = '../'; };
+</script>
+</body>
+</html>

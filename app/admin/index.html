@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A⁺-Hub · ניהול</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="../css/app.css">
+<script src="../js/icons.js"></script>
+<style>
+.code { font-family: ui-monospace, monospace; font-weight: 800; letter-spacing: .18em; direction: ltr; color: var(--plus); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+</style>
+</head>
+<body>
+<!-- S8 · Admin (the small "ניהול" button on the home page). Only a teacher with is_admin.
+     Classes and their join codes, teachers, and the system numbers for investors. -->
+<main class="wrap" id="app"><p class="muted">טוען…</p></main>
+<script type="module">
+import {header, $, esc, pct, n1} from '../js/ui.js';
+import {teacherSession, teacherClasses, impact, DEMO} from '../js/api.js';
+import {SITE} from '../js/config.js';
+const T = teacherSession();
+if (!T) location.replace('../teacher/login/');
+else if (!T.admin) { header('../'); $('#app').innerHTML = '<div class="card">המסך הזה למנהלי מערכת בלבד.</div>'; }
+else {
+	header('../', `<span>⚙ ניהול · ${esc(T.name)}</span><a class="btn ghost small" href="../teacher/">→ האזור שלי</a>`);
+	const [C, I] = await Promise.all([teacherClasses(), impact()]);
+	const kpi = (b, l, s = '') => `<div class="kpi stat"><b>${b}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
+	$('#app').innerHTML = `
+	<h1 style="margin-bottom:14px">ניהול המערכת</h1>
+	<section class="card" style="margin-bottom:16px"><div class="row" style="margin-bottom:10px"><h2>כיתות וקודי כניסה</h2><span class="sp"></span><button class="btn small" id="add">+ כיתה חדשה</button></div>
+	<div class="tablebox"><table><thead><tr><th>כיתה</th><th>שנה</th><th>קוד</th><th>קישור הצטרפות (בתוך הברקוד)</th><th>תלמידים</th><th>פעילים השבוע</th><th></th></tr></thead><tbody>
+	${C.map((c) => `<tr><td><b>${esc(c.title)}</b></td><td>${esc(c.year ?? '')}</td><td class="code">${esc(c.code)}</td><td class="dim" style="direction:ltr;text-align:left">${esc(SITE)}app/join/?c=${esc(c.code)}</td><td class="num">${c.students}</td><td class="num">${c.activeWeek}</td><td><button class="btn ghost small" data-rot="${esc(c.id)}">קוד חדש</button></td></tr>`).join('')}
+	</tbody></table></div><p class="dim">קוד חדש מבטל את הישן: מי שכבר הצטרף נשאר בכיתה, והברקוד הישן מפסיק לעבוד.</p></section>
+	<section class="card" style="margin-bottom:16px"><div class="row" style="margin-bottom:10px"><h2>מורים</h2><span class="sp"></span><button class="btn small" id="addt">+ מורה</button></div>
+	<p class="muted">${DEMO ? 'בהדגמה יש מורה אחד.' : ''} כל מורה מקבל שם משתמש וסיסמה, ומשויך לכיתות שלו. איפוס סיסמה נעשה מכאן.</p></section>
+	<h2 style="margin:6px 0 10px">המספרים של המערכת (למשקיעים)</h2>
+	<div class="kpis">
+		${kpi(I.schools, 'בתי ספר')}${kpi(I.teachers, 'מורים')}${kpi(I.classes, 'כיתות')}${kpi(I.students, 'תלמידים')}
+		${kpi(I.wau, 'פעילים השבוע (WAU)')}${kpi(I.retention4w == null ? '—' : pct(I.retention4w), 'שימור שבועי')}
+		${kpi(`${pct(I.baseline)} ← ${pct(I.now)}`, 'שיפור למידה')}${kpi(n1(I.savedHours), 'שעות מורה שנחסכו')}
+		${kpi(pct(I.completion), 'השלמת לומדות')}${kpi(pct(I.pmf), '"מאוד מאוכזבים" בלעדיה')}
+		${kpi(I.lessons, 'לומדות בספרייה')}${kpi('—', 'עלות לתלמיד בחודש', 'יחושב מחשבון השרת והקול')}
+	</div>`;
+	document.addEventListener('click', (e) => { if (e.target.closest('[data-rot],#add,#addt')) alert(DEMO ? 'בהדגמה זה לא נשמר. עם השרת: פעולה של מנהל.' : 'בבנייה (פער G12).'); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A⁺-Hub · כניסת מורים</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="../../css/app.css">
+<script src="../../js/icons.js"></script>
+</head>
+<body>
+<!-- S4 · Teacher login: teacher name + password. -->
+<main class="narrow">
+	<form class="card grid" style="gap:16px" id="f" novalidate>
+		<div class="grid" style="gap:6px"><h1>כניסת מורים</h1><p class="muted" style="margin:0">הכיתות שלך, הנתונים של כל תלמיד, וכיתה בשידור חי.</p></div>
+		<label>שם משתמש של המורה<input id="u" autocomplete="username" required placeholder="dana.levi" dir="ltr"></label>
+		<label>סיסמה<input id="p" type="password" autocomplete="current-password" required dir="ltr"></label>
+		<label class="row" style="font-weight:500"><input type="checkbox" id="keep" style="min-height:auto;width:22px;height:22px"> להישאר מחובר/ת במכשיר הזה</label>
+		<div class="err" id="err" role="alert"></div>
+		<button class="btn" id="go">כניסה ←</button>
+		<p class="dim" style="margin:0" id="hint">שכחת סיסמה? מנהל המערכת מאפס אותה.</p>
+	</form>
+</main>
+<script type="module">
+import {header, $} from '../../js/ui.js';
+import {teacherLogin, teacherSession, DEMO} from '../../js/api.js';
+header('../../');
+if (teacherSession()) location.replace('../');
+if (DEMO) $('#hint').textContent = 'הדגמה: כל שם משתמש, והסיסמה demo.';
+$('#f').addEventListener('submit', async (e) => {
+	e.preventDefault(); $('#err').textContent = ''; $('#go').disabled = true;
+	try { await teacherLogin($('#u').value, $('#p').value, $('#keep').checked); location.href = '../'; }
+	catch (x) { $('#err').textContent = x.message === 'not_teacher' ? 'המשתמש הזה לא רשום כמורה.' : 'שם המשתמש או הסיסמה לא נכונים.'; }
+	finally { $('#go').disabled = false; }
+});
+</script>
+</body>
+</html>

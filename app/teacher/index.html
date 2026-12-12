@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A⁺-Hub · האזור של המורה</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="../css/app.css">
+<script src="../js/icons.js"></script>
+<style>
+/* S5 · Teacher area. Goals (owner): collect data across the year (opening → progress), save teacher
+   time, more personal attention per student, plus the numbers investors ask about. */
+.cls-card { display: grid; gap: 10px; }
+.cls-card .k { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.code { font-family: ui-monospace, monospace; font-weight: 800; letter-spacing: .18em; direction: ltr; color: var(--plus); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+.flag { display: grid; gap: 4px; padding: 12px; border-radius: 14px; background: var(--surface); }
+.flag ul { margin: 0; padding-inline-start: 18px; color: var(--soft); font-size: 14px; }
+.skill { display: grid; grid-template-columns: 150px 1fr 48px; gap: 10px; align-items: center; font-size: 15px; }
+.qrbox { background: #fff; padding: 16px; border-radius: 18px; width: min(320px, 80vw); margin: 0 auto; }
+.qrbox svg { width: 100%; display: block; }
+.mini { width: 34px; height: 34px; border-radius: 10px; object-fit: cover; vertical-align: middle; border: 2px solid var(--line); }
+.spark { display: flex; align-items: flex-end; gap: 3px; height: 70px; }
+.spark i { flex: 1; background: var(--info); border-radius: 4px 4px 0 0; min-height: 3px; }
+.growth { display: flex; align-items: center; gap: 10px; }
+[hidden] { display: none !important; }
+@media print { header, .tabs, .no-print { display: none !important; } body { background: #fff; color: #000; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+	<div class="tabs" role="tablist">
+		<button role="tab" data-tab="classes" aria-selected="true">👥 הכיתות שלי</button>
+		<button role="tab" data-tab="impact" aria-selected="false">📊 השפעה לאורך השנה</button>
+		<button role="tab" data-tab="materials" aria-selected="false">📖 חומרי מורה</button>
+	</div>
+	<section id="tab-classes"></section>
+	<section id="tab-class" hidden></section>
+	<section id="tab-impact" hidden></section>
+	<section id="tab-materials" hidden></section>
+</main>
+
+<dialog id="dlg"><div class="dlg" id="dlgbody"></div></dialog>
+
+<script type="module">
+import {header, $, $$, esc, pct, n1, ago, bar} from '../js/ui.js';
+import {teacherSession, teacherClasses, classReport, impact, logContact, logout, DEMO} from '../js/api.js';
+import {avatarImg, HEROES} from '../js/model.js';
+import {LESSONS} from '../js/lessons-data.js';
+import {SITE} from '../js/config.js';
+import QR from '../js/vendor/qrcode.js';
+
+const T = teacherSession();
+if (!T) location.replace('login/');
+header('../', `<span>🏫 ${esc(T?.name ?? '')}</span>${T?.admin ? '<a class="btn ghost small" href="../admin/">⚙ ניהול</a>' : ''}<button class="btn ghost small" id="out">יציאה</button>`);
+$('#out').onclick = () => { logout(); location.href = '../'; };
+
+const show = (id) => { for (const s of ['classes', 'class', 'impact', 'materials']) $(`#tab-${s}`).hidden = s !== id; };
+$$('[data-tab]').forEach((b) => b.onclick = () => { $$('[data-tab]').forEach((x) => x.setAttribute('aria-selected', x === b)); show(b.dataset.tab); if (b.dataset.tab === 'impact') renderImpact(); if (b.dataset.tab === 'materials') renderMaterials(); });
+const joinUrl = (code) => `${SITE}app/join/?c=${code}`;
+const avatar = (s) => s.avatar?.hero && HEROES[s.avatar.hero] ? `<img class="mini" src="${avatarImg(s.avatar.hero, '../')}" alt="">` : '<span class="mini" style="display:inline-grid;place-items:center">🎒</span>';
+const kpi = (big, label, small = '') => `<div class="kpi stat"><b>${big}</b><span>${label}</span>${small ? `<small>${small}</small>` : ''}</div>`;
+
+// ── The class list ────────────────────────────────────────────────────────
+let CLASSES = [];
+async function renderClasses() {
+	CLASSES = await teacherClasses();
+	$('#tab-classes').innerHTML = `<div class="grid g3">${CLASSES.map((c) => `
+		<article class="card cls-card">
+			<div class="row"><h2>${esc(c.title)}</h2><span class="sp"></span><span class="dim">${esc(c.year ?? '')}</span></div>
+			<div class="k">
+				<div class="stat"><b>${c.students}</b><span>תלמידים</span></div>
+				<div class="stat"><b>${c.activeWeek}</b><span>פעילים השבוע</span></div>
+				<div class="stat"><b style="color:${c.attention ? 'var(--almost)' : 'var(--ok)'}">${c.attention}</b><span>צריכים אותך</span></div>
+			</div>
+			<div class="row"><span class="dim">קוד כיתה</span><span class="code">${esc(c.code)}</span><span class="sp"></span><button class="btn ghost small" data-qr="${esc(c.id)}">ברקוד לכיתה</button></div>
+			<div class="row"><button class="btn small" data-open="${esc(c.id)}">נתוני הכיתה ←</button><a class="btn ghost small" href="live/?class=${encodeURIComponent(c.id)}">📡 כיתה LIVE</a></div>
+		</article>`).join('')}</div>`;
+}
+document.addEventListener('click', async (e) => {
+	const q = e.target.closest('[data-qr]'); if (q) return showQR(CLASSES.find((c) => c.id === q.dataset.qr));
+	const o = e.target.closest('[data-open]'); if (o) return openClass(o.dataset.open);
+	const st = e.target.closest('[data-student]'); if (st) return openStudent(st.dataset.student);
+	const ct = e.target.closest('[data-contact]'); if (ct) { await logContact(ct.dataset.contact); ct.textContent = 'נרשם ✓'; ct.disabled = true; }
+});
+async function showQR(c) {
+	const svg = await QR.toString(joinUrl(c.code), {type: 'svg', margin: 1, errorCorrectionLevel: 'M'});
+	$('#dlgbody').innerHTML = `<h2>ברקוד לכיתה ${esc(c.title)}</h2><p class="muted" style="margin:0">תלמיד שסורק נכנס ישר לכיתה. הוא מקליד רק את השם שלו.</p><div class="qrbox">${svg}</div><p style="text-align:center;margin:0">קוד כיתה: <span class="code">${esc(c.code)}</span></p><p class="dim" style="text-align:center;margin:0;direction:ltr">${esc(joinUrl(c.code))}</p><div class="row no-print"><button class="btn small" onclick="print()">🖨 הדפסה</button><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>`;
+	$('#dlg').showModal();
+}
+
+// ── One class: everything the teacher needs ───────────────────────────────
+let R = null, CUR = null;
+async function openClass(id) {
+	CUR = CLASSES.find((c) => c.id === id);
+	R = await classReport(id);
+	show('class');
+	const k = R.kpi;
+	const need = R.students.filter((s) => s.flags.some((f) => !f.soft)).sort((a, b) => b.flags.length - a.flags.length);
+	const SK = (await import('../js/demo.js')).SKILLS; const MIS = (await import('../js/demo.js')).MIS;
+	const skillName = (k) => Object.values(SK).flat().find(([id]) => id === k)?.[1] ?? k;
+	$('#tab-class').innerHTML = `
+	<div class="row" style="margin-bottom:14px"><button class="btn ghost small" id="backc">→ כל הכיתות</button><h1>${esc(CUR.title)}</h1><span class="sp"></span><a class="btn small" href="live/?class=${encodeURIComponent(CUR.id)}">📡 עולים לשידור חי</a></div>
+	<div class="kpis">
+		${kpi(k.students, 'תלמידים', `${k.activeWeek} פעילים השבוע`)}
+		${kpi(pct(k.completion), 'השלמת לומדות', 'מתוך הלומדות שנפתחו לכיתה')}
+		${kpi(pct(k.firstTry), 'הצלחה בניסיון ראשון', 'ממוצע כל התרגילים')}
+		${kpi(`${pct(k.baseline)} ← ${pct(k.now)}`, 'פתיחה ← עכשיו', 'בדיקות הכניסה: הראשונה מול האחרונה')}
+		${kpi(n1(k.savedHours), 'שעות שנחסכו לך', `${k.autoChecked} תשובות נבדקו אוטומטית`)}
+		${kpi(pct(k.contactCoverage), 'קיבלו יחס אישי', 'שיחה אישית בשבועיים האחרונים')}
+		${kpi(k.needAttention, 'צריכים אותך עכשיו', 'לפי הסיבות למטה')}
+		${kpi(Math.round(k.minutesPerStudent), 'דקות למידה לתלמיד', 'מתחילת השנה')}
+	</div>
+	<div class="grid g2" style="margin-top:16px">
+		<section class="card grid" style="gap:10px"><h2>צריכים אותך עכשיו</h2>
+			${need.length ? need.slice(0, 8).map((s) => `<div class="flag"><div class="row">${avatar(s)}<b>${esc(s.name)}</b><span class="sp"></span><button class="btn ghost small" data-student="${esc(s.id)}">פרטים</button><button class="btn small" data-contact="${esc(s.id)}">שוחחתי ✓</button></div><ul>${s.flags.filter((f) => !f.soft).map((f) => `<li>${esc(f.t)}</li>`).join('')}</ul></div>`).join('') : '<p class="muted">אין כרגע מי שצריך התערבות. יפה!</p>'}
+		</section>
+		<section class="card grid" style="gap:12px"><h2>מה ללמד מחר</h2>
+			<span class="dim">המיומנויות שהכי הרבה תלמידים עוד לא שולטים בהן (ידע מתחת ל־60%)</span>
+			${R.skills.slice(0, 5).map((s) => `<div class="skill"><span>${esc(skillName(s.skill))}</span>${bar(s.weak)}<b class="num">${pct(s.weak)}</b></div>`).join('') || '<span class="muted">עוד אין מספיק נתונים.</span>'}
+			<h3 style="margin-top:6px">טעויות נפוצות שעוד לא נוצחו</h3>
+			${R.misconceptions.slice(0, 4).map(([m, n]) => `<div class="row"><span class="chip warn">${esc(m)}</span><span>${esc(MIS[m] ?? '')}</span><span class="sp"></span><b class="num">${n} תלמידים</b></div>`).join('') || '<span class="muted">אין.</span>'}
+		</section>
+	</div>
+	<section class="card" style="margin-top:16px"><h2 style="margin-bottom:10px">הלומדות של הכיתה</h2><div class="tablebox"><table>
+		<thead><tr><th>לומדה</th><th>השלימו</th><th>כוכבים</th><th>ניסיון ראשון</th><th>בדיקת כניסה</th><th>דקות</th><th>משימת מחברת</th><th>שביעות רצון</th></tr></thead>
+		<tbody>${R.lessons.map((l) => `<tr><td>${l.lesson.num}. ${esc(l.lesson.title)}</td><td class="num">${l.done}/${l.of}</td><td class="num">${n1(l.stars)}</td><td class="num">${pct(l.firstTry)}</td><td class="num">${pct(l.entry)}</td><td class="num">${Math.round(l.minutes)}</td><td class="num">${l.final}</td><td class="num">${l.survey ? n1(l.survey + 1) + '/5' : '—'}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">עוד אין לומדות לכיתה הזו.</td></tr>'}</tbody></table></div></section>
+	<section class="card" style="margin-top:16px"><div class="row" style="margin-bottom:10px"><h2>התלמידים</h2><span class="sp"></span><input id="find" placeholder="חיפוש שם" style="font-size:16px;min-height:42px;padding:6px 12px"></div><div class="tablebox"><table>
+		<thead><tr><th></th><th>שם</th><th>דרגה</th><th>לומדות</th><th>כוכבים</th><th>פלוסים</th><th>ניסיון ראשון</th><th>שיפור מהפתיחה</th><th>עזרה</th><th>ניחושים</th><th>דקות</th><th>נראה לאחרונה</th><th>שיחה אחרונה</th><th>סיבות</th></tr></thead>
+		<tbody id="rows">${R.students.sort((a, b) => a.name.localeCompare(b.name, 'he')).map((s) => `<tr class="click" data-student="${esc(s.id)}" data-name="${esc(s.name)}"><td>${avatar(s)}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.rank.name)}</td><td class="num">${s.lessonsDone}/${s.lessonsOf}</td><td class="num">${s.stars}</td><td class="num">${s.plus}</td><td class="num">${pct(s.firstTry)}</td><td class="num" style="color:${(s.growth ?? 0) >= 0 ? 'var(--ok)' : 'var(--almost)'}">${s.growth == null ? '—' : (s.growth >= 0 ? '+' : '') + Math.round(s.growth * 100)}</td><td class="num">${s.help}</td><td class="num">${s.rapid}</td><td class="num">${s.minutes}</td><td>${ago(s.lastSeen)}</td><td>${ago(s.lastContact)}</td><td>${s.flags.filter((f) => !f.soft).length ? `<span class="chip warn">${s.flags.filter((f) => !f.soft).length}</span>` : ''}</td></tr>`).join('')}</tbody></table></div></section>
+	<section class="card grid" style="gap:10px;margin-top:16px"><h2>המשימה של הכיתה</h2>
+		<span class="dim">יעד משותף שכל הכיתה רואה. בלי שמות ובלי דירוג.</span>
+		<form class="row" id="mission"><input name="target" type="number" min="10" value="300" style="width:120px"><select name="metric"><option value="stars">כוכבים</option><option value="plus">פלוסים</option><option value="lessons">לומדות שהושלמו</option><option value="copies">שורות הכתבה</option></select><span>השבוע</span><button class="btn small">קובעים יעד</button></form>
+	</section>`;
+	$('#backc').onclick = () => show('classes');
+	$('#find').oninput = (e) => $$('#rows tr').forEach((r) => r.hidden = !r.dataset.name.includes(e.target.value.trim()));
+	$('#mission').onsubmit = (e) => { e.preventDefault(); e.target.querySelector('button').textContent = DEMO ? 'נקבע (בהדגמה) ✓' : 'נקבע ✓'; }; // gap G7: write class_missions
+}
+
+async function openStudent(id) {
+	const s = R.students.find((x) => x.id === id);
+	const SK = (await import('../js/demo.js')).SKILLS, MIS = (await import('../js/demo.js')).MIS;
+	const skillName = (k) => Object.values(SK).flat().find(([i]) => i === k)?.[1] ?? k;
+	const lessons = LESSONS.filter((l) => s.runs[l.id]);
+	$('#dlgbody').innerHTML = `
+	<div class="row">${avatar(s)}<h2>${esc(s.name)}</h2><span class="chip">${esc(s.rank.name)}</span><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>
+	<div class="kpis">${kpi(s.plus, 'פלוסים')}${kpi(`${s.lessonsDone}/${s.lessonsOf}`, 'לומדות')}${kpi(pct(s.firstTry), 'ניסיון ראשון')}${kpi(s.baseline == null ? '—' : `${pct(s.baseline)} ← ${pct(s.now)}`, 'פתיחה ← עכשיו')}</div>
+	${s.flags.length ? `<div class="flag"><b>למה כדאי לשים לב</b><ul>${s.flags.map((f) => `<li>${esc(f.t)}</li>`).join('')}</ul></div>` : ''}
+	<h3>לפי לומדה</h3><div class="tablebox"><table><thead><tr><th>לומדה</th><th>כוכבים</th><th>כניסה</th><th>ניסיון ראשון</th><th>מסלול</th><th>עזרה</th><th>ניחושים</th><th>הכתבה</th><th>מחברת</th><th>קצב</th><th>דקות</th></tr></thead><tbody>
+	${lessons.map((l) => { const r = s.runs[l.id]; return `<tr><td>${l.num}. ${esc(l.title)}</td><td>${'⭐'.repeat(r.stars)}</td><td class="num">${r.entry == null ? '—' : pct(r.entry)}</td><td class="num">${pct(r.firstTry)}</td><td>${['', 'צעד אחר צעד', 'רגיל', 'מתקדם'][r.track] ?? '—'}</td><td class="num">${r.help ?? 0}</td><td class="num">${r.rapid ?? 0}</td><td class="num">${r.copies ?? 0}</td><td>${r.final ? `✅ ${r.self ? `(${['', 'לא הצלחתי', 'חלקית', 'הצלחתי'][r.self]})` : ''}` : '—'}</td><td>${r.turtle ? `🐢${r.turtle} ` : ''}${r.rocket ? `🚀${r.rocket}` : ''}</td><td class="num">${r.minutes ?? '—'}</td></tr>`; }).join('') || '<tr><td colspan="11" class="muted">עוד לא עשה לומדה.</td></tr>'}</tbody></table></div>
+	<div class="grid g2"><div class="grid" style="gap:8px"><h3>מיומנויות</h3>${Object.entries(s.skills ?? {}).map(([k, p]) => `<div class="skill"><span>${esc(skillName(k))}</span>${bar(p, p >= 0.7 ? 'ok' : '')}<b class="num">${pct(p)}</b></div>`).join('') || '<span class="muted">אין עדיין.</span>'}</div>
+	<div class="grid" style="gap:8px"><h3>טעויות נפוצות</h3>${Object.entries(s.mis ?? {}).map(([m, v]) => `<div class="row"><span class="chip ${v.beaten ? 'ok' : 'warn'}">${esc(m)}</span><span>${esc(MIS[m] ?? '')}</span><span class="sp"></span><span class="dim">${v.beaten ? 'ניצח/ה 🏅' : `${v.hits} פעמים`}</span></div>`).join('') || '<span class="muted">אין.</span>'}</div></div>
+	${s.weeks?.length ? `<div class="grid" style="gap:6px"><h3>פעילות לאורך השנה (ימי למידה בשבוע)</h3><div class="spark">${s.weeks.map((w) => `<i style="height:${w * 20}%" title="${w} ימים"></i>`).join('')}</div></div>` : ''}
+	<div class="row"><span class="dim">קוד אישי לכניסה ממכשיר אחר: <b class="num">${esc(s.pin ?? '—')}</b> · שיחה אחרונה: ${ago(s.lastContact)}</span><span class="sp"></span><button class="btn small" data-contact="${esc(s.id)}">שוחחתי איתו/ה ✓</button></div>`;
+	$('#dlg').showModal();
+}
+
+// ── Impact across the year (also what investors ask) ───────────────────────
+async function renderImpact() {
+	const I = await impact();
+	$('#tab-impact').innerHTML = `
+	<p class="muted">המספרים של כל הכיתות שלך יחד. אותו מסך, בלי שמות, משמש להצגה למשקיעים ולהנהלה.</p>
+	<h2 style="margin:10px 0">למידה</h2><div class="kpis">
+		${kpi(`${pct(I.baseline)} ← ${pct(I.now)}`, 'ידע: פתיחה ← עכשיו', 'שיפור למידה (learning gain)')}
+		${kpi(pct(I.firstTry), 'הצלחה בניסיון ראשון')}
+		${kpi(pct(I.completion), 'השלמת לומדות')}
+		${kpi(Math.round(I.minutesPerStudent), 'דקות למידה לתלמיד')}
+	</div>
+	<h2 style="margin:16px 0 10px">זמן ויחס אישי</h2><div class="kpis">
+		${kpi(n1(I.savedHours), 'שעות מורה שנחסכו', 'בדיקה, הכתבה, משימות ודוחות')}
+		${kpi(I.autoChecked, 'תשובות שנבדקו אוטומטית')}
+		${kpi(pct(I.contactCoverage), 'תלמידים שקיבלו שיחה אישית', 'בשבועיים האחרונים')}
+	</div>
+	<h2 style="margin:16px 0 10px">מעורבות ושימור (למשקיעים)</h2><div class="kpis">
+		${kpi(I.students, 'תלמידים', `${I.classes} כיתות · ${I.teachers} מורים · ${I.schools} בתי ספר`)}
+		${kpi(I.wau, 'פעילים השבוע (WAU)', pct(I.wau / Math.max(1, I.students)) + ' מהתלמידים')}
+		${kpi(I.retention4w == null ? '—' : pct(I.retention4w), 'שימור שבועי', 'פעילים השבוע מול השבוע הראשון')}
+		${kpi(pct(I.outOfSchool), 'לומדים גם מחוץ לשיעור', 'מרצונם, אחרי שעות בית הספר')}
+		${kpi(pct(I.pmf), '"מאוד מאוכזבים" בלעדיה', 'מבחן Sean Ellis, פיילוט 2026-11-30')}
+		${kpi(I.survey ? n1(I.survey + 1) + '/5' : '—', 'שביעות רצון התלמידים')}
+		${kpi(I.lessons, 'לומדות בספרייה')}
+	</div>
+	${I.weeklyActive.length ? `<section class="card" style="margin-top:16px"><h3>אחוז התלמידים הפעילים בכל שבוע מתחילת השנה</h3><div class="spark" style="height:120px;margin-top:10px">${I.weeklyActive.map((w, i) => `<i style="height:${w * 100}%" title="שבוע ${i + 1}: ${pct(w)}"></i>`).join('')}</div></section>` : ''}`;
+}
+function renderMaterials() {
+	$('#tab-materials').innerHTML = `<div class="card grid" style="gap:10px"><h2>מערכי שיעור ודפי עבודה</h2><p class="muted" style="margin:0">היום החומרים נפתחים בדף הבית בכפתור המנעול (סיסמת מורים). כשהשרת יחובר, הם יופיעו כאן לכל מורה מחובר, בלי סיסמה נפרדת.</p><a class="btn small" href="../../">לדף הבית ← 🔒</a></div>`; // gap G8
+}
+renderClasses();
+</script>
+</body>
+</html>
