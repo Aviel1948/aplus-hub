@@ -86,7 +86,7 @@ const station = (num) => `<svg viewBox="0 0 24 24" aria-hidden="true"><g opacity
 let H = null;
 async function render() {
 	H = await studentHome();
-	if (!H) { location.replace('../join/'); return; }
+	if (!H) { let c = ''; try { c = JSON.parse(localStorage.getItem('ahub:student'))?.code ?? ''; } catch {} location.replace('../join/' + (c ? `?c=${encodeURIComponent(c)}` : '')); return; }
 	const av = H.student.avatar ?? localAvatar();
 	const hero = av?.hero ? HEROES[av.hero] : null;
 	const frame = FRAMES.find((f) => f.id === av?.frame) ?? FRAMES[0];

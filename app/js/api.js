@@ -57,6 +57,83 @@ export async function joinClass(code, name, pin = null) {
 	return {student: me(), pin: row.pin};
 }
 
+// The roster sign-in (S2): the class code gives the class's names; the student picks theirs.
+// Errors: bad_code · locked · server. Success → {title, names: [{id, label}]} (names may be empty).
+export async function rosterByCode(code) {
+	code = code.trim().toUpperCase();
+	if (DEMO) {
+		const {DB} = await demo();
+		const cls = DB.classes.find((c) => c.code === code);
+		if (!cls) throw new Error('bad_code');
+		return {title: cls.title, names: DB.students.filter((s) => s.classId === cls.id).map((s) => ({id: s.id, label: s.name})).sort((a, b) => a.label.localeCompare(b.label, 'he'))};
+	}
+	await ensureSignedIn();
+	let rows, title;
+	try { [rows, title] = await Promise.all([rpc('join_roster', {p_code: code}), rpc('class_title_by_code', {p_code: code}).catch(() => null)]); }
+	catch (e) { throw new Error(e.code === 'P0001' ? 'locked' : 'server'); }
+	if (!title && !rows?.length) throw new Error('bad_code');
+	return {title, names: (rows ?? []).map((r) => ({id: r.student_id, label: r.label}))};
+}
+
+// Sign in as the picked name. Errors: need_pin · bad_pin · locked · not_enrolled · bad_code · server.
+// Success → {student, pin|null}: pin is the new personal code, only on the first sign-in.
+export async function joinStudent(code, studentId, pin = null) {
+	code = code.trim().toUpperCase();
+	if (DEMO) {
+		const {DB} = await demo();
+		const cls = DB.classes.find((c) => c.code === code);
+		const s = DB.students.find((x) => x.id === studentId && x.classId === cls?.id);
+		if (!s) throw new Error('not_enrolled');
+		const seen = me()?.id === s.id;
+		if (!seen && s.pin && pin === null) throw new Error('need_pin');
+		if (!seen && s.pin && pin !== s.pin) throw new Error('bad_pin');
+		const fresh = !s.pin; if (fresh) s.pin = String(1000 + Math.floor(Math.random() * 9000));
+		setMe({id: s.id, name: s.name, code, classId: cls.id, classTitle: cls.title});
+		return {student: me(), pin: fresh ? s.pin : null};
+	}
+	await ensureSignedIn();
+	let row;
+	try { row = (await rpc('join_student', {p_code: code, p_student_id: studentId, p_pin: pin || null, p_device_id: deviceId()}))?.[0]; }
+	catch { throw new Error('server'); }
+	if (row?.status !== 'ok') throw new Error(row?.status ?? 'server');
+	// The class code stays on this device only, to sign in again to the class's next lesson.
+	setMe({id: row.student_id, name: row.display_label, code, classId: slugOf(row.class_title, row.class_id), classUuid: row.class_id, classTitle: row.class_title});
+	return {student: me(), pin: row.pin};
+}
+
+// ── The class roster (teacher) ─────────────────────────────────────────────
+// Lines "first last" or "first last (nickname)" → students. Returns {added, skipped}.
+export function parseRoster(text) {
+	const out = [], bad = [];
+	for (const raw of String(text ?? '').split(/\r?\n|,|;|\t/)) {
+		const line = raw.replace(/^\s*\d+[.)]?\s*/, '').replace(/\s+/g, ' ').trim();
+		if (!line) continue;
+		const m = /^(.*?)\s*\(([^)]{1,20})\)\s*$/.exec(line);
+		const name = (m ? m[1] : line).trim(), nick = m ? m[2].trim() : '';
+		const sp = name.indexOf(' ');
+		if (sp < 1 || name.length > 80) { bad.push(line); continue; }
+		out.push({first: name.slice(0, sp), last: name.slice(sp + 1), ...(nick ? {nick} : {})});
+	}
+	return {students: out, bad};
+}
+export async function classRoster(classId) {
+	if (DEMO) { const {DB} = await demo(); return DB.students.filter((s) => s.classId === classId).map((s) => ({id: s.id, first: s.name.split(' ')[0], last: s.name.split(' ').slice(1).join(' '), nick: null, label: s.name, hasPin: !!s.pin})); }
+	const rows = await rpc('class_roster', {p_class_id: await classUuid(classId)});
+	return (rows ?? []).map((r) => ({id: r.student_id, first: r.first_name, last: r.last_name, nick: r.nickname, label: r.display_label, hasPin: r.has_pin}));
+}
+export async function addStudents(classId, students) {
+	if (DEMO) return {added: students.length};
+	const p_class_id = await classUuid(classId);
+	let added = 0;
+	for (let i = 0; i < students.length; i += 60) added += ((await rpc('add_students', {p_class_id, p_students: students.slice(i, i + 60)})) ?? []).length;
+	return {added};
+}
+export async function removeStudent(classId, studentId) {
+	if (DEMO) return true;
+	await rpc('enroll_student', {p_class_id: await classUuid(classId), p_student_id: studentId, p_active: false});
+	return true;
+}
+
 export async function classTitleByCode(code) {
 	if (DEMO) { const {DB} = await demo(); return DB.classes.find((c) => c.code === code)?.title ?? null; }
 	await ensureSignedIn();

@@ -53,16 +53,18 @@ export function deviceId() {
 	} catch { return null; }
 }
 
-// The signed-in student of this device is still inside the class's open lesson. If the teacher has
-// opened a new lesson since, sign in to it again with the same name (no personal code on the same
-// device). Returns the api.me() row, or null.
+// The signed-in student of this device is still inside the class's open session (a live lesson, or
+// the class's self-paced session). If it changed since, sign in to it again as the same student
+// (no personal code on the same device). Returns the api.me() row, or null; ensureStudent.why says
+// why not (need_pin, not_enrolled, bad_code...).
 export async function ensureStudent(local) {
+	ensureStudent.why = null;
 	try {
 		const now = (await rpc('me'))?.[0];
 		if (now) return now;
-		if (!local?.code || !local?.fullName) return null;
-		const r = (await rpc('join_by_name', {p_code: local.code, p_name: local.fullName, p_pin: null, p_device_id: deviceId()}))?.[0];
-		if (r?.status !== 'ok') return null;
+		if (!local?.code || !local?.id) { ensureStudent.why = 'no_code'; return null; }
+		const r = (await rpc('join_student', {p_code: local.code, p_student_id: local.id, p_pin: null, p_device_id: deviceId()}))?.[0];
+		if (r?.status !== 'ok') { ensureStudent.why = r?.status ?? 'server'; return null; }
 		return (await rpc('me'))?.[0] ?? null;
-	} catch { return null; }
+	} catch { ensureStudent.why = 'server'; return null; }
 }

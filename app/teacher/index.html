@@ -45,7 +45,7 @@
 
 <script type="module">
 import {header, $, $$, esc, pct, n1, ago, bar} from '../js/ui.js';
-import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, setMission, resetPin, lessonChoices, setLessonAssigned, DEMO} from '../js/api.js';
+import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, setMission, resetPin, lessonChoices, setLessonAssigned, classRoster, parseRoster, addStudents, removeStudent, DEMO} from '../js/api.js';
 import {avatarImg, HEROES} from '../js/model.js';
 import {LESSONS} from '../js/lessons-data.js';
 import {PLANS, planUrl} from '../js/plans.js';
@@ -78,7 +78,8 @@ async function renderClasses() {
 			<div class="row"><span class="dim">קוד כיתה</span><span class="code">${esc(c.code)}</span><span class="sp"></span><button class="btn ghost small" data-qr="${esc(c.id)}">ברקוד לכיתה</button></div>
 			<div class="row"><button class="btn small" data-open="${esc(c.id)}">נתוני הכיתה ←</button><a class="btn ghost small" href="live/?class=${encodeURIComponent(c.id)}">📡 כיתה LIVE</a></div>
 			<div class="grid" style="gap:6px" data-cl="${esc(c.id)}"><span class="dim">טוען לומדות…</span></div>
-			<div class="row"><button class="btn ghost small" data-lessons="${esc(c.id)}">📚 שיוך לומדות לכיתה</button></div>
+			<div class="row"><button class="btn ghost small" data-roster="${esc(c.id)}">👥 רשימת התלמידים${c.students ? ` (${c.students})` : ''}</button><button class="btn ghost small" data-lessons="${esc(c.id)}">📚 שיוך לומדות לכיתה</button></div>
+			${c.students ? '' : '<span class="dim" style="color:var(--almost)">הרשימה ריקה: תלמידים לא יוכלו להיכנס עד שתוסיפו שמות.</span>'}
 		</article>`).join('')}</div>`;
 	CLASSES.forEach(fillLessons);
 }
@@ -94,12 +95,13 @@ document.addEventListener('click', async (e) => {
 	const q = e.target.closest('[data-qr]'); if (q) return showQR(CLASSES.find((c) => c.id === q.dataset.qr));
 	const o = e.target.closest('[data-open]'); if (o) return openClass(o.dataset.open);
 	const ls = e.target.closest('[data-lessons]'); if (ls) return openLessons(CLASSES.find((c) => c.id === ls.dataset.lessons));
+	const ro = e.target.closest('[data-roster]'); if (ro) return openRoster(CLASSES.find((c) => c.id === ro.dataset.roster));
 	const st = e.target.closest('[data-student]'); if (st) return openStudent(st.dataset.student);
 	const ct = e.target.closest('[data-contact]'); if (ct) { await logContact(ct.dataset.contact); ct.textContent = 'נרשם ✓'; ct.disabled = true; }
 });
 async function showQR(c) {
 	const svg = await QR.toString(joinUrl(c.code), {type: 'svg', margin: 1, errorCorrectionLevel: 'M'});
-	$('#dlgbody').innerHTML = `<h2>ברקוד לכיתה ${esc(c.title)}</h2><p class="muted" style="margin:0">תלמיד שסורק נכנס ישר לכיתה. הוא מקליד רק את השם שלו.</p><div class="qrbox">${svg}</div><p style="text-align:center;margin:0">קוד כיתה: <span class="code">${esc(c.code)}</span></p><p class="dim" style="text-align:center;margin:0;direction:ltr">${esc(joinUrl(c.code))}</p><div class="row no-print"><button class="btn small" onclick="print()">🖨 הדפסה</button><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>`;
+	$('#dlgbody').innerHTML = `<h2>ברקוד לכיתה ${esc(c.title)}</h2><p class="muted" style="margin:0">תלמיד שסורק נכנס ישר לכיתה ובוחר את השם שלו מרשימת הכיתה.</p><div class="qrbox">${svg}</div><p style="text-align:center;margin:0">קוד כיתה: <span class="code">${esc(c.code)}</span></p><p class="dim" style="text-align:center;margin:0;direction:ltr">${esc(joinUrl(c.code))}</p><div class="row no-print"><button class="btn small" onclick="print()">🖨 הדפסה</button><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>`;
 	$('#dlg').showModal();
 }
 
@@ -121,6 +123,51 @@ async function openLessons(c) {
 		catch { box.checked = !box.checked; st.textContent = 'לא נשמר, נסו שוב'; }
 		finally { box.disabled = false; fillLessons(c); }
 	}));
+}
+
+// ── The class list: only these names can sign in ──────────────────────────
+async function openRoster(c) {
+	const head = `<div class="row"><h2>רשימת התלמידים · ${esc(c.title)}</h2><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>`;
+	$('#dlgbody').innerHTML = head + '<p class="muted">טוען…</p>';
+	if (!$('#dlg').open) $('#dlg').showModal();
+	$('#dlg').onclose = () => { $('#dlg').onclose = null; renderClasses(); };
+	let L;
+	try { L = await classRoster(c.id); } catch { $('#dlgbody').innerHTML = head + '<p class="err">לא הצלחנו לטעון. נסו שוב.</p>'; return; }
+	$('#dlgbody').innerHTML = head + `
+		<p class="muted" style="margin:0">רק תלמידים מהרשימה יכולים להיכנס לכיתה. כל תלמיד בוחר את השם שלו, וכל מה שהוא עושה בלומדות נשמר אצלו.</p>
+		<form id="radd" class="grid" style="gap:8px;margin-top:10px">
+			<label>הוספת תלמידים: שם פרטי ושם משפחה, תלמיד בכל שורה
+				<textarea id="rtext" rows="6" style="font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:inherit" placeholder="נועה כהן&#10;דן לוי&#10;רועי זהבי (ב׳)"></textarea>
+				<span class="dim">אפשר להדביק את כל הרשימה מאקסל או מוורד. שני תלמידים עם אותו שם מלא? מוסיפים לאחד כינוי בסוגריים. שם שכבר ברשימה לא יתווסף פעמיים.</span>
+			</label>
+			<div class="row"><button class="btn small" id="raddb">הוספה לרשימה</button><span class="dim" id="rmsg" role="status"></span></div>
+		</form>
+		<h3 style="margin:14px 0 6px">${L.length} תלמידים ברשימה</h3>
+		<div class="tablebox"><table><thead><tr><th>שם</th><th>מופיע בכניסה כ</th><th>קוד אישי</th><th></th></tr></thead><tbody>
+		${L.map((r) => `<tr><td>${esc(r.first)} ${esc(r.last)}${r.nick ? ` <span class="dim">(${esc(r.nick)})</span>` : ''}</td><td>${esc(r.label)}</td>
+			<td data-pin="${esc(r.id)}">${r.hasPin ? 'נכנס/ה ✓' : '<span class="dim">עוד לא נכנס/ה</span>'}</td>
+			<td style="white-space:nowrap">${r.hasPin ? `<button class="btn ghost small" data-newpin="${esc(r.id)}">קוד חדש</button>` : ''} <button class="btn ghost small" data-remove="${esc(r.id)}" data-name="${esc(r.first + ' ' + r.last)}">הסרה</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">הרשימה ריקה.</td></tr>'}
+		</tbody></table></div>`;
+	$('#radd').onsubmit = async (e) => {
+		e.preventDefault();
+		const {students, bad} = parseRoster($('#rtext').value);
+		if (bad.length) { $('#rmsg').textContent = `צריך שם פרטי ושם משפחה בכל שורה. לבדוק: ${bad.slice(0, 3).join(', ')}`; return; }
+		if (!students.length) { $('#rmsg').textContent = 'אין שמות להוספה.'; return; }
+		$('#raddb').disabled = true; $('#rmsg').textContent = 'מוסיף…';
+		try { const r = await addStudents(c.id, students); await openRoster(c); $('#rmsg').textContent = `נוספו ${r.added}${students.length > r.added ? ` · ${students.length - r.added} כבר היו ברשימה` : ''} ✓`; }
+		catch { $('#rmsg').textContent = 'לא נשמר. נסו שוב.'; $('#raddb').disabled = false; }
+	};
+	$('#dlgbody').querySelectorAll('[data-newpin]').forEach((b) => b.onclick = async () => {
+		if (!confirm('לתת קוד אישי חדש? הקוד הישן יפסיק לעבוד. מסרו את הקוד החדש לתלמיד/ה.')) return;
+		b.disabled = true;
+		const cell = $('#dlgbody').querySelector(`[data-pin="${b.dataset.newpin}"]`);
+		try { cell.innerHTML = `<b class="num" style="font-size:1.2em;letter-spacing:.15em">${esc(await resetPin(b.dataset.newpin))}</b>`; } catch { cell.textContent = 'לא הצליח'; b.disabled = false; }
+	});
+	$('#dlgbody').querySelectorAll('[data-remove]').forEach((b) => b.onclick = async () => {
+		if (!confirm(`להסיר את ${b.dataset.name} מהכיתה? העבודה שכבר נשמרה לא נמחקת.`)) return;
+		b.disabled = true;
+		try { await removeStudent(c.id, b.dataset.remove); await openRoster(c); } catch { b.disabled = false; alert('לא הצליח. נסו שוב.'); }
+	});
 }
 
 // ── One class: everything the teacher needs ───────────────────────────────

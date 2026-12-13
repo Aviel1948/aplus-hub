@@ -10,14 +10,24 @@
 //      "eyes on me" pause);
 //   3. uploads notebook photos (any image the student picks in the lesson) to the private bucket;
 //   4. asks the product-market-fit question once per lesson, at its end.
-// With no server (config.js empty), no student on this device, or no open lesson of the class, it
-// does nothing and the lesson works exactly as before.
+// A lesson opened with no student signed in on this device goes to the sign-in screen first (pick your
+// name from the class list), and comes back here: so every lesson run is saved to a student.
+// With no server (config.js empty) or ?preview (a teacher looking), it does nothing and the lesson
+// works exactly as before.
 import {SUPABASE_URL} from './config.js';
 import {PMF} from './model.js';
 import {supa, rpc, ensureStudent} from './sb.js';
 
 // ?preview: a teacher looking at the lesson. Nothing is sent, even if a student once signed in on this device.
-const me = new URLSearchParams(location.search).has('preview') ? null : (() => { try { return JSON.parse(localStorage.getItem('ahub:student')); } catch { return null; } })();
+const PREVIEW = new URLSearchParams(location.search).has('preview');
+const me = PREVIEW ? null : (() => { try { return JSON.parse(localStorage.getItem('ahub:student')); } catch { return null; } })();
+// To the sign-in screen, and back to this lesson after it.
+function toJoin(code) {
+	const u = new URL('../join/', import.meta.url);
+	if (code) u.searchParams.set('c', code);
+	u.searchParams.set('next', location.pathname + location.search);
+	location.replace(u.href);
+}
 
 // The events the database accepts, and the fields of each (security.validate_event). A new event
 // type is a database change first (see docs: "adding a lesson"), never a lesson-only change.
@@ -46,20 +56,21 @@ const feed = () => new Promise((res) => {
 });
 const lessonFromPath = () => /\/l\/([a-z0-9-]+)\//.exec(location.pathname)?.[1] ?? null;
 
-if (me?.id && SUPABASE_URL) start().catch(() => {});
+if (SUPABASE_URL && !PREVIEW) start().catch(() => {});
 
 async function start() {
-	const FEED = await feed();
-	if (!FEED) return;
-	const c = await supa();
-	const {data: {session: auth}} = await c.auth.getSession();
-	if (!auth) return; // signed out on this device: the student signs in again on the join screen
 	const lesson = lessonFromPath();
 	if (!lesson) return;
+	if (!me?.id) return toJoin(null); // nobody signed in on this device
+	const c = await supa();
+	const {data: {session: auth}} = await c.auth.getSession();
+	if (!auth) return toJoin(me.code); // signed out on this device
 	let who = await ensureStudent(me);
-	if (!who) return; // the class has no open lesson now: the lesson works on its own
+	if (!who) return ensureStudent.why === 'server' ? undefined : toJoin(me.code); // offline: the lesson works on its own
 	let attempt = await rpc('start_attempt', {p_lesson_id: lesson}).catch(() => null);
-	if (!attempt) return; // this lesson is not open to the class
+	if (!attempt) return notOpen(); // this lesson is not open to the class
+	const FEED = await feed();
+	if (!FEED) return;
 	const PEND = `ahub:feed-pending:${lesson}`;
 	const queue = (() => { try { return JSON.parse(localStorage.getItem(PEND)) ?? []; } catch { return []; } })();
 	let last = Date.now(), busy = false;
@@ -179,6 +190,11 @@ export function pause(on) {
 		paused.remove(); paused = null;
 		document.querySelectorAll('[data-ahb-paused]').forEach((m) => { delete m.dataset.ahbPaused; m.play?.().catch(() => {}); });
 	}
+}
+// The lesson is not one of the class's lessons: say so once, so nobody thinks the work is saved.
+function notOpen() {
+	const ov = ui('', '<div class="ahb-k">A⁺-Hub</div><h3>הלומדה הזו לא שמורה</h3><p>היא לא בין הלומדות של הכיתה שלך, ולכן מה שתעשו בה לא יישמר. בקשו מהמורה לשייך אותה לכיתה.</p><button type="button">הבנתי</button>');
+	ov.querySelector('button').onclick = () => ov.remove();
 }
 // The PMF question, once per lesson per student: event "survey" {q: 'pmf', a: 0 | 1 | 2}.
 export function survey(FEED, lesson) {
