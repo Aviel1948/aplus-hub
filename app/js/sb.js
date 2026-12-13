@@ -30,13 +30,18 @@ export async function rpc(fn, args = {}) {
 }
 
 // A student device signs in anonymously once; the sign-in stays on the device.
-export async function ensureSignedIn() {
-	const c = await supa();
-	const {data: {session}} = await c.auth.getSession();
-	if (session) return session;
-	const {data, error} = await c.auth.signInAnonymously();
-	if (error) throw Object.assign(new Error('server'), {code: error.code});
-	return data.session;
+// One sign-in at a time: two calls at once (class name + join) must not create two anonymous users.
+let signing = null;
+export function ensureSignedIn() {
+	signing ??= (async () => {
+		const c = await supa();
+		const {data: {session}} = await c.auth.getSession();
+		if (session) return session;
+		const {data, error} = await c.auth.signInAnonymously();
+		if (error) throw Object.assign(new Error('server'), {code: error.code});
+		return data.session;
+	})().finally(() => { signing = null; });
+	return signing;
 }
 
 // A stable random id for this device (hashed on the server; never a fingerprint).

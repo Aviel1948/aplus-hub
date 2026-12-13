@@ -98,7 +98,7 @@ async function start() {
 	};
 	// Events the lesson sent before this bridge was ready (the lesson keeps its own copy).
 	try {
-		const early = (JSON.parse(localStorage.getItem('ahub:feed') ?? '[]') ?? []).filter((e) => e.lesson === lesson && e.t >= performance.timeOrigin - 1000);
+		const early = (JSON.parse(localStorage.getItem('ahub:feed') ?? '[]') ?? []).filter((e) => e.t >= performance.timeOrigin - 1000); // this page load only (a lesson's own id may differ from its folder)
 		for (const e of early) FEED.send(e);
 	} catch {}
 	setInterval(flush, 10000);
