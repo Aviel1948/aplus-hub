@@ -16,7 +16,8 @@ import {SUPABASE_URL} from './config.js';
 import {PMF} from './model.js';
 import {supa, rpc, ensureStudent} from './sb.js';
 
-const me = (() => { try { return JSON.parse(localStorage.getItem('ahub:student')); } catch { return null; } })();
+// ?preview: a teacher looking at the lesson. Nothing is sent, even if a student once signed in on this device.
+const me = new URLSearchParams(location.search).has('preview') ? null : (() => { try { return JSON.parse(localStorage.getItem('ahub:student')); } catch { return null; } })();
 
 // The events the database accepts, and the fields of each (security.validate_event). A new event
 // type is a database change first (see docs: "adding a lesson"), never a lesson-only change.
