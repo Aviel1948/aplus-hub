@@ -18,7 +18,7 @@
 @media print {
 	@page { size: A4; margin: 0; }
 	html, body { background: #fff !important; }
-	.pbar, .parts, #msg { display: none !important; }
+	.pbar, .parts, #msg, .site-foot { display: none !important; }
 	.pages { padding: 0; gap: 0; max-width: none; }
 	.pages img { border-radius: 0; box-shadow: none; width: 100%; break-after: page; page-break-after: always; }
 	.pages img:last-child { break-after: auto; page-break-after: auto; }
@@ -40,6 +40,8 @@
 import {PLANS} from '../../js/plans.js';
 import {LESSONS} from '../../js/lessons-data.js';
 import {SITE} from '../../js/config.js';
+import {brandFooter} from '../../js/ui.js';
+brandFooter();
 const $ = (s) => document.querySelector(s);
 const q = new URLSearchParams(location.search), id = q.get('l'), parts = PLANS[id] ?? [];
 const i = Math.min(Math.max(+q.get('p') || 0, 0), Math.max(parts.length - 1, 0)), P = parts[i];

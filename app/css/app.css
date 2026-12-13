@@ -67,3 +67,17 @@ dialog::backdrop { background: rgba(4, 8, 20, .78); }
 .ahi { width: 1.25em; height: 1.25em; }
 .big-ico .ahi { width: 64px; height: 64px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Brand on every page: the copyright line, and on paper the dark logo (white text vanishes on white). */
+.site-foot { text-align: center; color: var(--dim); font-size: 13px; padding: 28px 16px calc(24px + env(safe-area-inset-bottom)); }
+.top img.logo-print { display: none; }
+@media print {
+	:root { --ink: #000; --soft: #222; --dim: #555; --line: #bbb; --plus: #8A6500; --info: #0B5394; --ok: #0B6E4F; --almost: #B00030; }
+	html, body { background: #fff !important; color: #000; }
+	.top { background: none !important; border: 0 !important; box-shadow: none !important; }
+	.top img.logo { display: none; }
+	.top img.logo-print { display: block; height: 44px; }
+	.top .who, .demo, .no-print { display: none !important; }
+	body { padding-bottom: 14mm; }
+	.site-foot { position: fixed; bottom: 0; left: 0; right: 0; padding: 4mm 0; color: #333; font-size: 9pt; }
+}
