@@ -3,6 +3,9 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "aplus-hub",
 	"compatibility_date": "2026-12-01",
+	// Serve on <name>.<account>.workers.dev (the production address until a custom domain is added).
+	"workers_dev": true,
+	"preview_urls": true,
 	"assets": {
 		"directory": "./",
 		"not_found_handling": "none",
