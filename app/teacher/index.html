@@ -45,7 +45,7 @@
 
 <script type="module">
 import {header, $, $$, esc, pct, n1, ago, bar} from '../js/ui.js';
-import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, DEMO} from '../js/api.js';
+import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, setMission, resetPin, DEMO} from '../js/api.js';
 import {avatarImg, HEROES} from '../js/model.js';
 import {LESSONS} from '../js/lessons-data.js';
 import {SITE} from '../js/config.js';
@@ -131,11 +131,11 @@ async function openClass(id) {
 		<tbody id="rows">${R.students.sort((a, b) => a.name.localeCompare(b.name, 'he')).map((s) => `<tr class="click" data-student="${esc(s.id)}" data-name="${esc(s.name)}"><td>${avatar(s)}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.rank.name)}</td><td class="num">${s.lessonsDone}/${s.lessonsOf}</td><td class="num">${s.stars}</td><td class="num">${s.plus}</td><td class="num">${pct(s.firstTry)}</td><td class="num" style="color:${(s.growth ?? 0) >= 0 ? 'var(--ok)' : 'var(--almost)'}">${s.growth == null ? '—' : (s.growth >= 0 ? '+' : '') + Math.round(s.growth * 100)}</td><td class="num">${s.help}</td><td class="num">${s.rapid}</td><td class="num">${s.minutes}</td><td>${ago(s.lastSeen)}</td><td>${ago(s.lastContact)}</td><td>${s.flags.filter((f) => !f.soft).length ? `<span class="chip warn">${s.flags.filter((f) => !f.soft).length}</span>` : ''}</td></tr>`).join('')}</tbody></table></div></section>
 	<section class="card grid" style="gap:10px;margin-top:16px"><h2>המשימה של הכיתה</h2>
 		<span class="dim">יעד משותף שכל הכיתה רואה. בלי שמות ובלי דירוג.</span>
-		<form class="row" id="mission"><input name="target" type="number" min="10" value="300" style="width:120px"><select name="metric"><option value="stars">כוכבים</option><option value="plus">פלוסים</option><option value="lessons">לומדות שהושלמו</option><option value="copies">שורות הכתבה</option></select><span>השבוע</span><button class="btn small">קובעים יעד</button></form>
+		<form class="row" id="mission"><input name="target" type="number" min="10" value="300" style="width:120px"><select name="metric"><option value="stars">כוכבים</option><option value="plus">פלוסים</option><option value="lessons">לומדות שהושלמו</option></select><span>השבוע</span><button class="btn small">קובעים יעד</button></form>
 	</section>`;
 	$('#backc').onclick = () => show('classes');
 	$('#find').oninput = (e) => $$('#rows tr').forEach((r) => r.hidden = !r.dataset.name.includes(e.target.value.trim()));
-	$('#mission').onsubmit = (e) => { e.preventDefault(); e.target.querySelector('button').textContent = DEMO ? 'נקבע (בהדגמה) ✓' : 'נקבע ✓'; }; // gap G7: write class_missions
+	$('#mission').onsubmit = async (e) => { e.preventDefault(); const f = e.target, b = f.querySelector('button'); b.disabled = true; try { await setMission(CUR.id, f.metric.value, f.target.value); b.textContent = DEMO ? 'נקבע (בהדגמה) ✓' : 'נקבע ✓'; } catch { b.textContent = 'לא נשמר. נסו שוב'; b.disabled = false; } };
 }
 
 async function openStudent(id) {
@@ -152,7 +152,8 @@ async function openStudent(id) {
 	<div class="grid g2"><div class="grid" style="gap:8px"><h3>מיומנויות</h3>${Object.entries(s.skills ?? {}).map(([k, p]) => `<div class="skill"><span>${esc(skillName(k))}</span>${bar(p, p >= 0.7 ? 'ok' : '')}<b class="num">${pct(p)}</b></div>`).join('') || '<span class="muted">אין עדיין.</span>'}</div>
 	<div class="grid" style="gap:8px"><h3>טעויות נפוצות</h3>${Object.entries(s.mis ?? {}).map(([m, v]) => `<div class="row"><span class="chip ${v.beaten ? 'ok' : 'warn'}">${esc(misTag(m))}</span><span>${esc(N.mis[m] ?? '')}</span><span class="sp"></span><span class="dim">${v.beaten ? 'ניצח/ה 🏅' : `${v.hits} פעמים`}</span></div>`).join('') || '<span class="muted">אין.</span>'}</div></div>
 	${s.weeks?.length ? `<div class="grid" style="gap:6px"><h3>פעילות לאורך השנה (ימי למידה בשבוע)</h3><div class="spark">${s.weeks.map((w) => `<i style="height:${w * 20}%" title="${w} ימים"></i>`).join('')}</div></div>` : ''}
-	<div class="row"><span class="dim">קוד אישי לכניסה ממכשיר אחר: <b class="num">${esc(s.pin ?? '—')}</b> · שיחה אחרונה: ${ago(s.lastContact)}</span><span class="sp"></span><button class="btn small" data-contact="${esc(s.id)}">שוחחתי איתו/ה ✓</button></div>`;
+	<div class="row"><span class="dim">קוד אישי לכניסה ממכשיר אחר: <b class="num" id="pinnow">${esc(s.pin ?? (s.hasPin ? 'שמור אצל התלמיד/ה' : '—'))}</b> <button class="btn ghost small" id="newpin">קוד חדש</button> · שיחה אחרונה: ${ago(s.lastContact)}</span><span class="sp"></span><button class="btn small" data-contact="${esc(s.id)}">שוחחתי איתו/ה ✓</button></div>`;
+	$('#newpin').onclick = async () => { if (!confirm('לתת קוד אישי חדש? הקוד הישן יפסיק לעבוד.')) return; $('#pinnow').textContent = await resetPin(s.id).catch(() => 'לא הצליח'); $('#newpin').disabled = true; };
 	$('#dlg').showModal();
 }
 

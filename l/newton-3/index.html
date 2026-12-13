@@ -2447,6 +2447,7 @@ let guessRun = 0;
 // {ok, dontKnow, picked, index, fb}. A first try does not show the right answer (a second try
 // follows); `out` is a choice already ruled out; `second` marks the second try.
 function choose(options, {q = '', given = '', prompt = '', note = '', out = -1, reveal = true, second = false} = {}) {
+	const ask = ASK; ASK = null; // which exercise step this is (for the server's answer check)
 	if (closed) return new Promise(() => {});
 	return new Promise((resolve) => {
 		bar(second ? 'נסו שוב' : 'בחרו תשובה');
@@ -2488,7 +2489,7 @@ function choose(options, {q = '', given = '', prompt = '', note = '', out = -1, 
 			b.addEventListener('click', () => {
 				if (list.classList.contains('waiting')) return; // still thinking: keyboard or script presses wait too
 				track(o);
-				answerEvent(o, second, Math.max(0, Date.now() - openAt), !o.ok && Date.now() - openAt < 1500);
+				answerEvent(o, second, Math.max(0, Date.now() - openAt), !o.ok && Date.now() - openAt < 1500, ask && {...ask, option: i});
 				scoreAnswer(o, b, options, second);
 				if (o.ok) { b.classList.add('right'); finish({ok: true, picked: plain(o.t), index: i}); return; }
 				b.classList.add('wrong');
@@ -2753,8 +2754,9 @@ window.AHUB_FEED = FEED;
 // One answer = one event, sent right after the answer (a tick later, so learn() can add the skill
 // and its new knowledge estimate p): {first, right, ms, rapid, mis, skill, p}.
 let pendingAns = null;
-function answerEvent(o, second, ms, rapid) {
-	pendingAns = {first: !second && !!o.ok, right: !!o.ok, second, ms, rapid: rapid ? 1 : 0, ...(!o.ok && o.mis ? {mis: o.mis} : {})};
+let ASK = null; // set just before an exercise step's choose(); read once by choose()
+function answerEvent(o, second, ms, rapid, ask) {
+	pendingAns = {first: !second && !!o.ok, right: !!o.ok, second, ms, rapid: rapid ? 1 : 0, ...(!o.ok && o.mis ? {mis: o.mis} : {}), ...(ask ? {exercise: ask.exercise, step: ask.step, option: ask.option, try: second ? 2 : 1} : {})};
 	setTimeout(() => { if (!pendingAns) return; const a = pendingAns; pendingAns = null; FEED.emit(FEED.phase >= 4 ? 'practice' : 'concept', a); }, 0);
 }
 const M = {code: null, answers: 0, right: 0, dk: 0, mis: {}, left: 0, outMs: 0, replays: 0, pre: null, post: null, phases: [], sent: false, survey: null};
@@ -3123,7 +3125,7 @@ async function runExercise(ex, n) {
 				const nb = await notebook(`${ex.title}, שאלה ${k + 1}`, ctx);
 				if (nb.dontKnow) return {ok: false, dontKnow: true};
 			}
-			return choose(st.options, {...ctx, ...(st.notebook ? {prompt: 'מה יצא לכם?'} : {}), ...opts});
+			ASK = {exercise: ex.id, step: st.id}; return choose(st.options, {...ctx, ...(st.notebook ? {prompt: 'מה יצא לכם?'} : {}), ...opts});
 		};
 		let r = await attempt({reveal: false}, true);
 		learn(st.skill, r.ok, st.options.length);
@@ -3651,4 +3653,4 @@ async function surveyOnly() {
 	}
 }
 </script>
-<script type="module" src="../../app/js/feed-bridge.js?v=1312-0033"></script></body></html>
+<script type="module" src="../../app/js/feed-bridge.js?v=1412-mvp"></script></body></html>

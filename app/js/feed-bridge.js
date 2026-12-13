@@ -1,102 +1,138 @@
 // The bridge from a lesson to the database: one file for all lessons, so every fix applies to all.
-// scripts/build-site.mjs adds it to every lesson page on the site (site/l/<id>/index.html):
+// Every lesson page on the site loads it:
 //   <script type="module" src="../../app/js/feed-bridge.js"></script>
 // A lesson exposes its event feed as window.AHUB_FEED = FEED (FEED.emit(type, payload)). This file:
-//   1. sends every event to public.events, with the student, class, lesson, run, stage and timing;
+//   1. sends the lesson's events to the server (api.emit_events), in batches, inside one run of the
+//      lesson (api.start_attempt). Only the closed list of events below is sent, each with only its
+//      own fields: the server computes pluses, stars, first try, guesses and minutes itself, and
+//      refuses anything else. No heartbeat: time comes from the gaps between real events;
 //   2. shows the teacher's live interventions inside the lesson (message, hint, video, "come to me",
 //      "eyes on me" pause);
 //   3. uploads notebook photos (any image the student picks in the lesson) to the private bucket;
 //   4. asks the product-market-fit question once per lesson, at its end.
-// With no server (config.js empty) or no student signed in on this device, it does nothing and the
-// lesson works exactly as before.
-import {SUPABASE_URL, SUPABASE_ANON_KEY} from './config.js';
-import {PHASES, PHASE_OF, PMF} from './model.js';
+// With no server (config.js empty), no student on this device, or no open lesson of the class, it
+// does nothing and the lesson works exactly as before.
+import {SUPABASE_URL} from './config.js';
+import {PMF} from './model.js';
+import {supa, rpc, ensureStudent} from './sb.js';
 
 const me = (() => { try { return JSON.parse(localStorage.getItem('ahub:student')); } catch { return null; } })();
+
+// The events the database accepts, and the fields of each (security.validate_event). A new event
+// type is a database change first (see docs: "adding a lesson"), never a lesson-only change.
+export const FIELDS = {
+	start: ['level'], entry: ['score', 'right', 'level'], answer: ['exercise', 'step', 'option', 'try'],
+	concept: ['exercise', 'step', 'option', 'try', 'first', 'right', 'second', 'ms', 'rapid', 'mis', 'skill', 'id', 'level', 'track'],
+	practice: ['exercise', 'step', 'option', 'try', 'first', 'right', 'second', 'ms', 'rapid', 'mis', 'skill', 'id', 'level', 'track'],
+	guided: ['item', 'clean'], copy: ['id', 'sec'], pace: ['pace', 'by'], help: ['exercise', 'step', 'kind'],
+	section: ['section', 'first', 'level'], level: ['from', 'to'], card: ['pluson', 'name', 'rarity', 'bonus'], bonus: ['good'],
+	submit: ['photos'], final: ['sec', 'self', 'photos', 'version'], badge: ['mis'], achievement: ['code', 'sections'], finish: [], survey: ['q', 'a'],
+};
+const plain = (v) => (typeof v === 'string' ? v.length <= 64 : typeof v === 'number' ? Number.isFinite(v) : typeof v === 'boolean');
+export function clean(type, payload) {
+	const keep = FIELDS[type];
+	if (!keep) return null;
+	const out = {};
+	for (const k of keep) if (payload[k] !== undefined && plain(payload[k])) out[k] = payload[k];
+	if (type === 'pace' && !['slow', 'normal', 'fast'].includes(out.pace)) return null;
+	return out;
+}
 
 // A lesson sets window.AHUB_FEED while it loads; wait for it (module order is not guaranteed).
 const feed = () => new Promise((res) => {
 	let n = 0;
 	const t = setInterval(() => { if (window.AHUB_FEED || ++n > 150) { clearInterval(t); res(window.AHUB_FEED ?? null); } }, 100);
 });
+const lessonFromPath = () => /\/l\/([a-z0-9-]+)\//.exec(location.pathname)?.[1] ?? null;
 
-if (me?.id && SUPABASE_URL) start();
+if (me?.id && SUPABASE_URL) start().catch(() => {});
 
 async function start() {
 	const FEED = await feed();
 	if (!FEED) return;
-	const {createClient} = await import('https://esm.sh/@supabase/supabase-js@2');
-	const c = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth: {persistSession: true}});
+	const c = await supa();
 	const {data: {session: auth}} = await c.auth.getSession();
 	if (!auth) return; // signed out on this device: the student signs in again on the join screen
-	const run = crypto.randomUUID();
-	const PEND = 'ahub:feed-pending';
+	const lesson = lessonFromPath();
+	if (!lesson) return;
+	let who = await ensureStudent(me);
+	if (!who) return; // the class has no open lesson now: the lesson works on its own
+	let attempt = await rpc('start_attempt', {p_lesson_id: lesson}).catch(() => null);
+	if (!attempt) return; // this lesson is not open to the class
+	const PEND = `ahub:feed-pending:${lesson}`;
 	const queue = (() => { try { return JSON.parse(localStorage.getItem(PEND)) ?? []; } catch { return []; } })();
-	let lesson = null, live = null, phase = 0, last = Date.now();
+	let last = Date.now(), busy = false;
+	const save = () => { try { localStorage.setItem(PEND, JSON.stringify(queue.slice(-500))); } catch {} };
 
 	const flush = async () => {
-		if (!queue.length) return;
-		const rows = queue.splice(0, queue.length);
-		const {error} = await c.from('events').insert(rows);
-		if (error) queue.unshift(...rows);
-		try { localStorage.setItem(PEND, JSON.stringify(queue.slice(-500))); } catch {}
+		if (busy || !queue.length) return;
+		busy = true;
+		try {
+			while (queue.length) {
+				const batch = queue.slice(0, 50);
+				try {
+					await rpc('emit_events', {p_attempt_id: attempt, p_events: batch});
+				} catch (e) {
+					if (e.code !== '42501') break; // offline or busy: try again later
+					// The lesson of the class was closed and a new one opened: sign in to it again.
+					who = await ensureStudent(me);
+					attempt = who ? await rpc('start_attempt', {p_lesson_id: lesson}).catch(() => null) : null;
+					if (!attempt) { queue.length = 0; break; }
+					continue;
+				}
+				queue.splice(0, batch.length); // accepted, duplicates and refused alike: the server decided
+			}
+		} finally { busy = false; save(); }
 	};
 
-	// Every event: the stage (step + stepName) and, for an answer, how long it took (ms).
 	FEED.send = (e) => {
-		const {type, lesson: id, t, who, num, ...payload} = e;
-		lesson = id || lesson;
-		if (payload.step === undefined) payload.step = PHASE_OF[type] ?? phase;
-		phase = payload.step;
-		payload.stepName ??= PHASES[phase] ?? '';
+		const {type, t, lesson: _l, who: _w, num: _n, ...payload} = e;
 		if (['concept', 'practice', 'guided'].includes(type) && payload.ms === undefined) payload.ms = Date.now() - last;
-		if (type !== 'heartbeat') last = Date.now();
-		queue.push({student_id: me.id, class_id: me.classId, lesson_id: lesson, session_id: live?.id ?? null, run_id: run, type, payload, t: new Date(t ?? Date.now()).toISOString()});
-		if (queue.length >= 5 || ['achievement', 'final', 'help', 'photo', 'survey', 'start'].includes(type)) flush();
+		const data = clean(type, payload);
+		if (!data) return; // not an event of the database (heartbeat, onboard, paceSuggest, photo...)
+		last = Date.now();
+		queue.push({id: crypto.randomUUID(), type, at: new Date(t ?? Date.now()).toISOString(), data});
+		save();
+		if (queue.length >= 5 || ['start', 'entry', 'help', 'section', 'final', 'achievement', 'finish', 'survey'].includes(type)) flush();
 		if (type === 'achievement') setTimeout(() => survey(FEED, lesson), 2500);
 	};
-	setInterval(() => { if (!document.hidden) FEED.emit('heartbeat', {sec: 30}); flush(); }, 30000);
+	// Events the lesson sent before this bridge was ready (the lesson keeps its own copy).
+	try {
+		const early = (JSON.parse(localStorage.getItem('ahub:feed') ?? '[]') ?? []).filter((e) => e.lesson === lesson && e.t >= performance.timeOrigin - 1000);
+		for (const e of early) FEED.send(e);
+	} catch {}
+	setInterval(flush, 10000);
 	addEventListener('pagehide', flush);
 	addEventListener('online', flush);
 	flush();
 
-	// ── Live class: find the teacher's session (now, and every minute), listen to interventions ──
-	let ch = null;
-	const findLive = async () => {
-		const {data} = await c.from('live_sessions').select('id,paused').eq('class_id', me.classId).is('ended_at', null)
-			.gte('started_at', new Date(Date.now() - 3 * 36e5).toISOString()).order('started_at', {ascending: false}).limit(1);
-		const s = data?.[0] ?? null;
-		if (s?.id === live?.id) return;
-		live = s;
-		if (ch) { await c.removeChannel(ch); ch = null; }
-		pause(!!s?.paused);
-		if (!s) return;
-		ch = c.channel(`int:${s.id}`)
-			.on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'interventions', filter: `session_id=eq.${s.id}`}, ({new: i}) => {
-				if (i.student_id && i.student_id !== me.id) return;
-				show(i);
-				window.dispatchEvent(new CustomEvent('ahub:intervention', {detail: i}));
-			})
-			.on('postgres_changes', {event: 'UPDATE', schema: 'public', table: 'live_sessions', filter: `id=eq.${s.id}`}, ({new: x}) => {
-				pause(!!x.paused && !x.ended_at);
-				if (x.ended_at) live = null;
-			})
-			.subscribe();
-	};
-	await findLive();
-	setInterval(findLive, 60000);
+	// ── Live class: the teacher's actions, for the class and for this student ──
+	try {
+		const st = await rpc('session_state');
+		pause(!!st?.paused);
+		await c.realtime.setAuth();
+		const onAction = ({payload: a}) => {
+			const i = {kind: a.kind, body: a.message};
+			show(i);
+			window.dispatchEvent(new CustomEvent('ahub:intervention', {detail: i}));
+		};
+		c.channel(`session:${who.class_session_id}:control`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).subscribe();
+		c.channel(`session:${who.class_session_id}:student:${who.student_id}`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).subscribe();
+	} catch {}
 
-	// ── Notebook photos: any image the student picks in the lesson goes to the private bucket ──
-	let shot = 0;
+	// ── Notebook photos: any image the student picks goes to the private bucket, under the key the
+	// server gives for this run; the server checks the file is there and gives the pluses once. ──
 	document.addEventListener('change', async (ev) => {
 		const input = ev.target;
 		if (!(input instanceof HTMLInputElement) || input.type !== 'file') return;
 		for (const file of input.files ?? []) {
-			if (!file.type.startsWith('image/')) continue;
-			const ext = (file.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
-			const path = `${me.id}/${run}-${++shot}.${ext}`;
-			const {error} = await c.storage.from('notebooks').upload(path, file, {contentType: file.type, upsert: false});
-			if (!error) FEED.emit('photo', {path});
+			if (!['image/jpeg', 'image/png', 'image/webp', 'image/heic'].includes(file.type) || file.size > 8 * 1024 * 1024) continue;
+			try {
+				const r = (await rpc('request_submission', {p_attempt_id: attempt, p_content_type: file.type, p_bytes: file.size}))?.[0];
+				if (!r) continue;
+				const {error} = await c.storage.from('notebooks').upload(r.object_key, file, {contentType: file.type, upsert: false});
+				if (!error) await rpc('confirm_my_submission', {p_submission_id: r.submission_id});
+			} catch {}
 		}
 	}, true);
 }

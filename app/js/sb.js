@@ -1,0 +1,63 @@
+// The one Supabase client of the site (screens and the lesson bridge share it, and its sign-in).
+// The library is served from this site (vendor/), not from a CDN at run time.
+import {SUPABASE_URL, SUPABASE_ANON_KEY} from './config.js';
+
+let ready = null;
+export function supa() {
+	ready ??= (async () => {
+		if (!window.supabase?.createClient) {
+			await new Promise((res, rej) => {
+				const s = document.createElement('script');
+				s.src = new URL('./vendor/supabase-js-2.118.0.js', import.meta.url).href;
+				s.onload = res; s.onerror = () => rej(new Error('server'));
+				document.head.append(s);
+			});
+		}
+		return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+			db: {schema: 'api'},
+			auth: {persistSession: true, autoRefreshToken: true, storageKey: 'ahub-auth'},
+		});
+	})();
+	return ready;
+}
+
+// Call one api.* function. Throws the Postgres error (with .code) on failure.
+export async function rpc(fn, args = {}) {
+	const c = await supa();
+	const {data, error} = await c.rpc(fn, args);
+	if (error) throw Object.assign(new Error(error.message), {code: error.code});
+	return data;
+}
+
+// A student device signs in anonymously once; the sign-in stays on the device.
+export async function ensureSignedIn() {
+	const c = await supa();
+	const {data: {session}} = await c.auth.getSession();
+	if (session) return session;
+	const {data, error} = await c.auth.signInAnonymously();
+	if (error) throw Object.assign(new Error('server'), {code: error.code});
+	return data.session;
+}
+
+// A stable random id for this device (hashed on the server; never a fingerprint).
+export function deviceId() {
+	try {
+		let d = localStorage.getItem('ahub:device');
+		if (!d) { d = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('ahub:device', d); }
+		return d;
+	} catch { return null; }
+}
+
+// The signed-in student of this device is still inside the class's open lesson. If the teacher has
+// opened a new lesson since, sign in to it again with the same name (no personal code on the same
+// device). Returns the api.me() row, or null.
+export async function ensureStudent(local) {
+	try {
+		const now = (await rpc('me'))?.[0];
+		if (now) return now;
+		if (!local?.code || !local?.fullName) return null;
+		const r = (await rpc('join_by_name', {p_code: local.code, p_name: local.fullName, p_pin: null, p_device_id: deviceId()}))?.[0];
+		if (r?.status !== 'ok') return null;
+		return (await rpc('me'))?.[0] ?? null;
+	} catch { return null; }
+}

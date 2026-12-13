@@ -1,19 +1,28 @@
 // The one data layer of the app. Every screen calls only these functions.
-// Two backends with the same answers: demo (app/js/demo.js) and Supabase (schema:
-// supabase/migrations/20261212000000_app_init.sql). Which one: app/js/config.js.
-import {SUPABASE_URL, SUPABASE_ANON_KEY, TEACHER_EMAIL_DOMAIN} from './config.js';
-import {LESSONS} from './lessons-data.js';
-import {rankOf, nextRank, WEEK, SAVED_MIN, LIVE} from './model.js';
+// Two backends with the same answers: demo (app/js/demo.js) and Supabase. The server side is the
+// A-Hub database: only api.* functions are exposed, and the server computes every number (pluses,
+// stars, first try, guesses, minutes). Which backend: app/js/config.js.
+import {SUPABASE_URL, TEACHER_EMAIL_DOMAIN} from './config.js';
+import {LESSONS, CLASSES as CLASS_LIST} from './lessons-data.js';
+import {rankOf, nextRank, WEEK, SAVED_MIN, LIVE, PHASES} from './model.js';
+import {supa, rpc, ensureSignedIn, ensureStudent, deviceId} from './sb.js';
 
 export const DEMO = !SUPABASE_URL;
-let sb = null;
-async function client() {
-	if (sb) return sb;
-	const {createClient} = await import('https://esm.sh/@supabase/supabase-js@2');
-	sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth: {persistSession: true}});
-	return sb;
-}
+const client = supa;
 const demo = () => import('./demo.js');
+
+// The screens name classes by their short id (h-mada); the database by a uuid. The two meet on the
+// class title (lessons-data.js CLASSES = the classes table of the school).
+const normTitle = (t) => String(t ?? '').replace(/[׳']/g, '׳').replace(/[״"]/g, '״').replace(/\s+/g, ' ').trim();
+const slugOf = (title, uuid) => CLASS_LIST.find((c) => normTitle(c.title) === normTitle(title))?.id ?? uuid;
+let CLASS_ROWS = null; // slug → {uuid, title, code, session}
+async function classRows(fresh = false) {
+	if (CLASS_ROWS && !fresh) return CLASS_ROWS;
+	const rows = await rpc('class_codes');
+	CLASS_ROWS = new Map((rows ?? []).map((r) => [slugOf(r.name, r.class_id), {uuid: r.class_id, title: r.name, grade: r.grade, code: r.join_code, session: r.open_session}]));
+	return CLASS_ROWS;
+}
+const classUuid = async (id) => (await classRows()).get(id)?.uuid ?? id;
 
 // ── Local session (this device) ───────────────────────────────────────────
 const ME = 'ahub:student', TEACH = 'ahub:teacher-session';
@@ -38,18 +47,20 @@ export async function joinClass(code, name, pin = null) {
 		setMe({id: s.id, name, classId: cls.id, classTitle: cls.title, demoNew: fresh ? s : null});
 		return {student: me(), pin: fresh ? s.pin : null};
 	}
-	const c = await client();
-	if (!(await c.auth.getSession()).data.session) await c.auth.signInAnonymously();
-	const {data, error} = await c.rpc('join_class', {p_code: code, p_name: name, p_pin: pin});
-	if (error) throw new Error(/bad_code|name_taken_need_pin|bad_pin/.exec(error.message)?.[0] ?? 'server');
-	setMe({id: data.student_id, name, classId: data.class_id, classTitle: data.class_title});
-	return {student: me(), pin: data.pin};
+	await ensureSignedIn();
+	let row;
+	try { row = (await rpc('join_by_name', {p_code: code, p_name: name, p_pin: pin || null, p_device_id: deviceId()}))?.[0]; }
+	catch { throw new Error('server'); }
+	if (row?.status !== 'ok') throw new Error(row?.status ?? 'server');
+	// fullName and code stay on this device only, to sign in again to the class's next lesson.
+	setMe({id: row.student_id, name: row.display_label, fullName: name, code, classId: slugOf(row.class_title, row.class_id), classUuid: row.class_id, classTitle: row.class_title});
+	return {student: me(), pin: row.pin};
 }
 
 export async function classTitleByCode(code) {
 	if (DEMO) { const {DB} = await demo(); return DB.classes.find((c) => c.code === code)?.title ?? null; }
-	const {data} = await (await client()).rpc('class_title_by_code', {p_code: code});
-	return data ?? null;
+	await ensureSignedIn();
+	return (await rpc('class_title_by_code', {p_code: code})) ?? null;
 }
 
 // Demo only: enter as an example student, to see a full personal area.
@@ -71,22 +82,14 @@ export async function studentHome() {
 		mission = DB.missions[s.classId];
 		classLessons = LESSONS.filter((l) => l.classes.includes(s.classId));
 	} else {
-		const c = await client();
-		const [{data: row}, {data: best}, {data: cl}, {data: miss}, {data: coll}, {data: badges}, {data: days}] = await Promise.all([
-			c.from('students').select('id,display_name,avatar,class_id').single(),
-			c.from('student_lesson_best').select('*'),
-			c.from('class_lessons').select('lesson_id,position').order('position'),
-			c.from('class_missions').select('*').gte('ends_at', new Date().toISOString().slice(0, 10)).order('ends_at').limit(1),
-			c.from('collection').select('pluson,count'),
-			c.from('misconception_hits').select('mis,lesson_id').eq('beaten', true),
-			c.from('events').select('t').gte('t', weekStart().toISOString()),
-		]);
-		const runs = Object.fromEntries((best ?? []).map((b) => [b.lesson_id, {done: b.done, stars: b.stars ?? 0, plus: b.plus ?? 0}]));
-		s = {id: row.id, name: row.display_name, classId: row.class_id, avatar: row.avatar?.hero ? row.avatar : null, runs,
-			plus: Object.values(runs).reduce((a, r) => a + r.plus, 0), collection: coll?.length ?? 0, badges: badges?.length ?? 0,
-			weeks: [new Set((days ?? []).map((d) => d.t.slice(0, 10))).size]};
-		mission = miss?.[0] ? {...miss[0], now: 0} : null; // gap G7: mission progress needs a server sum
-		classLessons = LESSONS.filter((l) => (cl ?? []).some((x) => x.lesson_id === l.id));
+		if (!(await ensureStudent(m))) return null; // the class has no open lesson now: sign in again
+		const H = await rpc('student_home');
+		const runs = Object.fromEntries((H.lessons ?? []).map((l) => [l.lesson_id, {done: l.done, stars: l.stars ?? 0, plus: l.plus ?? 0}]));
+		s = {id: H.student.id, name: H.student.label, classId: m.classId, avatar: H.student.avatar?.hero ? H.student.avatar : null, runs,
+			plus: H.plus ?? 0, collection: H.collection ?? 0, badges: H.badges ?? 0, weeks: [H.week_days ?? 0]};
+		mission = H.mission ? {...H.mission, now: H.mission.now ?? 0} : null;
+		const ids = new Set((H.lessons ?? []).map((l) => l.lesson_id));
+		classLessons = LESSONS.filter((l) => ids.has(l.id));
 	}
 	const done = classLessons.filter((l) => s.runs[l.id]?.done);
 	const best = Object.values(s.runs).reduce((b, r) => (r.plus > (b?.plus ?? -1) ? r : b), null);
@@ -107,9 +110,7 @@ const weekStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDat
 export async function saveAvatar(avatar) {
 	const m = me();
 	if (DEMO) { const {DB} = await demo(); const s = DB.students.find((x) => x.id === m.id) ?? m.demoNew; if (s) s.avatar = avatar; localStorage.setItem('ahub:avatar', JSON.stringify(avatar)); return; }
-	const c = await client();
-	const {error} = await c.from('students').update({avatar}).eq('id', m.id);
-	if (error) throw error;
+	await rpc('set_avatar', {p_hero: avatar.hero, p_frame: avatar.frame ?? 'night'});
 	localStorage.setItem('ahub:avatar', JSON.stringify(avatar));
 }
 export const localAvatar = () => { try { return JSON.parse(localStorage.getItem('ahub:avatar')); } catch { return null; } };
@@ -124,11 +125,13 @@ export async function teacherLogin(username, password, remember) {
 		t = {id: DB.teacher.id, name: DB.teacher.name, school: DB.teacher.school, admin: true};
 	} else {
 		const c = await client();
-		const {data, error} = await c.auth.signInWithPassword({email: `${username}@${TEACHER_EMAIL_DOMAIN}`, password});
+		const email = username.includes('@') ? username : `${username}@${TEACHER_EMAIL_DOMAIN}`;
+		const {data, error} = await c.auth.signInWithPassword({email, password});
 		if (error) throw new Error('bad_login');
-		const {data: row} = await c.from('teachers').select('display_name,is_admin').eq('id', data.user.id).single();
+		const row = (await rpc('my_staff').catch(() => []))?.[0];
 		if (!row) { await c.auth.signOut(); throw new Error('not_teacher'); }
-		t = {id: data.user.id, name: row.display_name, admin: row.is_admin};
+		t = {id: data.user.id, name: row.display_name, school: row.school_name, admin: !!row.can_manage};
+		localStorage.removeItem(ME); // a teacher's browser is not a student's
 	}
 	(remember ? localStorage : sessionStorage).setItem(TEACH, JSON.stringify(t));
 	return t;
@@ -137,30 +140,28 @@ export async function teacherLogin(username, password, remember) {
 // ── S5 · Teacher area ──────────────────────────────────────────────────────
 async function classStudents(classId) {
 	if (DEMO) { const {DB} = await demo(); return DB.students.filter((s) => s.classId === classId); }
-	const c = await client(); // gap G6: one RPC "class_report" should return this shape in one call
-	const [{data: st}, {data: runs}, {data: mastery}, {data: mis}] = await Promise.all([
-		c.from('class_student_summary').select('*').eq('class_id', classId),
-		c.from('lesson_runs').select('*').eq('class_id', classId),
-		c.from('skill_mastery').select('student_id,skill,p'),
-		c.from('misconception_hits').select('student_id,lesson_id,mis,hits,beaten'),
-	]);
-	return (st ?? []).map((s) => {
-		const my = (runs ?? []).filter((r) => r.student_id === s.student_id);
+	const R = await rpc('class_report', {p_class_id: await classUuid(classId)});
+	return (R.students ?? []).map((s) => {
 		const byLesson = {};
-		for (const r of my) if (!byLesson[r.lesson_id] || (r.plus ?? 0) > byLesson[r.lesson_id].plus) byLesson[r.lesson_id] = {done: !!r.finished_at, stars: r.stars ?? 0, plus: r.plus ?? 0, entry: r.entry_score, firstTry: r.asked ? r.first_try / r.asked : 0, asked: r.asked, help: r.help_count, rapid: r.rapid_guesses, track: r.track, copies: r.copies, final: r.final_submitted, self: r.final_self, minutes: Math.round(r.active_seconds / 60), date: Date.parse(r.started_at)};
-		const entries = my.filter((r) => r.entry_score != null).sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
-		return {id: s.student_id, classId, name: s.display_name, avatar: s.avatar, plus: s.plus_total, runs: byLesson,
-			skills: Object.fromEntries((mastery ?? []).filter((m) => m.student_id === s.student_id).map((m) => [m.skill, +m.p])),
-			mis: Object.fromEntries((mis ?? []).filter((m) => m.student_id === s.student_id).map((m) => [`${m.lesson_id}:${m.mis}`, {hits: m.hits, beaten: m.beaten}])), // M1 of one lesson is not M1 of another
-			lastSeen: Date.parse(s.last_seen_at) || 0, lastContact: Date.parse(s.last_contact) || null,
-			baseline: entries[0]?.entry_score ?? null, now: entries.at(-1)?.entry_score ?? null, weeks: [], collection: 0, badges: 0};
+		for (const r of s.runs ?? []) {
+			const x = {done: !!r.finished_at, stars: r.stars ?? 0, plus: r.plus ?? 0, entry: r.entry, firstTry: r.asked ? r.first_try / r.asked : 0, asked: r.asked ?? 0,
+				help: r.help ?? 0, rapid: r.rapid ?? 0, track: r.track, copies: r.copies ?? 0, final: !!r.final, self: r.self, minutes: r.minutes ?? 0,
+				date: Date.parse(r.started_at), survey: r.pmf == null ? undefined : [r.pmf]};
+			if (!byLesson[r.lesson] || x.plus > byLesson[r.lesson].plus || (x.done && !byLesson[r.lesson].done)) byLesson[r.lesson] = x;
+		}
+		const entries = (s.runs ?? []).filter((r) => r.entry != null).sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
+		return {id: s.id, classId, name: s.label, avatar: s.avatar, plus: s.plus ?? 0, runs: byLesson,
+			skills: Object.fromEntries((s.skills ?? []).map((k) => [k.skill, +k.p])),
+			mis: Object.fromEntries((s.mis ?? []).map((m) => [`${m.lesson}:${m.mis}`, {hits: m.hits, beaten: m.beaten}])), // M1 of one lesson is not M1 of another
+			lastSeen: Date.parse(s.last_seen) || 0, lastContact: Date.parse(s.last_contact) || null, hasPin: s.has_pin,
+			baseline: entries[0]?.entry ?? null, now: entries.at(-1)?.entry ?? null, weeks: [], collection: 0, badges: 0};
 	});
 }
 
 export async function teacherClasses() {
 	let classes;
 	if (DEMO) { const {DB} = await demo(); classes = DB.classes; }
-	else { const c = await client(); const {data} = await c.from('classes').select('id,title,track,join_code,school_year').eq('active', true); classes = (data ?? []).map((x) => ({id: x.id, title: x.title, code: x.join_code, year: x.school_year})); }
+	else classes = [...(await classRows(true)).entries()].map(([id, x]) => ({id, title: x.title, code: x.code, year: 'תשפ״ז', live: x.session}));
 	return Promise.all(classes.map(async (c) => {
 		const ss = await classStudents(c.id);
 		const active = ss.filter((s) => Date.now() - s.lastSeen < 7 * 864e5).length;
@@ -185,7 +186,7 @@ export function flags(s) {
 
 export async function classReport(classId) {
 	const ss = await classStudents(classId);
-	const lessons = LESSONS.filter((l) => l.classes.includes(classId));
+	const lessons = await classLessons(classId);
 	const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 	const runs = ss.flatMap((s) => Object.entries(s.runs).map(([lesson, r]) => ({...r, lesson, student: s.id})));
 	// Skills: share of the class below 0.6 (what to teach tomorrow).
@@ -240,9 +241,8 @@ export async function names() {
 		const {SKILLS, MIS} = await demo();
 		NAMES = {skill: Object.fromEntries(Object.values(SKILLS).flat()), mis: {...MIS}};
 	} else {
-		const c = await client();
-		const [{data: sk}, {data: mi}] = await Promise.all([c.from('skills').select('lesson_id,id,name'), c.from('misconceptions').select('lesson_id,id,name')]);
-		NAMES = {skill: Object.fromEntries((sk ?? []).map((x) => [x.id, x.name])), mis: Object.fromEntries((mi ?? []).map((x) => [`${x.lesson_id}:${x.id}`, x.name]))};
+		const N = await rpc('lesson_names', {p_lessons: null}).catch(() => null);
+		NAMES = {skill: N?.skill ?? {}, mis: N?.mis ?? {}};
 	}
 	return NAMES;
 }
@@ -250,8 +250,30 @@ export const misTag = (key) => String(key).split(':').pop();
 
 export async function logContact(studentId, kind = 'talk', note = '') {
 	if (DEMO) { const {DB} = await demo(); const s = DB.students.find((x) => x.id === studentId); if (s) s.lastContact = Date.now(); return; }
-	const c = await client(); const t = teacherSession();
-	await c.from('teacher_contacts').insert({teacher_id: t.id, student_id: studentId, kind, note});
+	await rpc('log_contact', {p_student_id: studentId, p_kind: ['talk', 'message', 'call', 'meeting'].includes(kind) ? kind : 'talk', p_note: note || null});
+}
+
+// The lessons opened to a class: in the demo from lessons-data.js, with the server from its assignments.
+export async function classLessons(classId) {
+	if (DEMO) return LESSONS.filter((l) => l.classes.includes(classId));
+	const R = await rpc('class_report', {p_class_id: await classUuid(classId)}).catch(() => null);
+	const ids = new Set((R?.lessons ?? []).map((l) => l.lesson_id));
+	return LESSONS.filter((l) => ids.has(l.id));
+}
+
+// A shared class goal for the coming week (no names, no ranking).
+export async function setMission(classId, metric, target) {
+	if (DEMO) return {ok: true};
+	const ends = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+	const title = {stars: `${target} כוכבים השבוע`, plus: `${target} פלוסים השבוע`, lessons: `${target} לומדות השבוע`}[metric] ?? `${target}`;
+	await rpc('set_class_mission', {p_class_id: await classUuid(classId), p_title: title, p_metric: metric, p_target: +target, p_ends_on: ends});
+	return {ok: true};
+}
+
+// A new personal code for a student who forgot theirs (the old one stops working).
+export async function resetPin(studentId) {
+	if (DEMO) return String(1000 + Math.floor(Math.random() * 9000));
+	return rpc('reset_student_pin', {p_student_id: studentId});
 }
 
 // ── Investors / admin: one set of numbers for the whole system ─────────────
@@ -267,10 +289,9 @@ export async function impact() {
 	// enough answers come in, the pilot's number (2026-11-30, Newton class).
 	let pmf = 0.52, pmfN = 0;
 	if (!DEMO) {
-		const c = await client();
-		const {data} = await c.from('events').select('payload').eq('type', 'survey').eq('payload->>q', 'pmf').limit(5000);
-		pmfN = data?.length ?? 0;
-		if (pmfN >= 10) pmf = data.filter((e) => +e.payload.a === 0).length / pmfN;
+		const answers = all.flatMap((s) => Object.values(s.runs ?? {}).map((r) => r.survey?.[0]).filter((a) => a != null));
+		pmfN = answers.length;
+		if (pmfN >= 10) pmf = answers.filter((a) => +a === 0).length / pmfN;
 	}
 	return {
 		schools: 1, teachers: 1, classes: classes.length, students: all.length, lessons: LESSONS.length,
@@ -294,23 +315,38 @@ export async function startLive(classId, lessonId, onEvent) {
 		const sim = simulateLive(classId, lessonId, onEvent);
 		return {session: {id: 'demo-live', classId, lessonId, startedAt: Date.now()}, steps: sim.steps, students: await classStudents(classId), stop: sim.stop};
 	}
-	const c = await client(); const t = teacherSession();
-	const {data: session, error} = await c.from('live_sessions').insert({class_id: classId, lesson_id: lessonId, teacher_id: t.id}).select().single();
-	if (error) throw error;
-	const ch = c.channel(`live:${session.id}`)
-		.on('postgres_changes', {event: 'INSERT', schema: 'public', table: 'events', filter: `class_id=eq.${classId}`}, ({new: e}) => onEvent({
-			type: e.type, student: e.student_id, step: e.payload.step ?? 0, stepName: e.payload.stepName ?? e.type, right: e.payload.first ?? e.payload.right,
-			ms: e.payload.ms, mis: e.payload.mis, t: Date.parse(e.t)}))
+	const c = await client();
+	const row = (await classRows(true)).get(classId);
+	if (!row) throw new Error('no class');
+	// One open lesson per class: join the open one (students stay signed in), or open a new one.
+	let sid = row.session;
+	if (!sid) sid = (await rpc('start_class_session', {p_class_id: row.uuid, p_minutes: 120}))?.[0]?.class_session_id;
+	await rpc('set_session_lesson', {p_class_session_id: sid, p_lesson_id: lessonId});
+	await c.realtime.setAuth();
+	// The server sends one state per student after every event (live.send_state); the screen wants
+	// events, so each change of the counters becomes one event.
+	const prev = new Map();
+	const emitFrom = (x) => {
+		const p = prev.get(x.student_id) ?? {correct: 0, wrong: 0, helps: 0};
+		prev.set(x.student_id, x);
+		const base = {student: x.student_id, name: x.label, avatar: x.avatar, step: x.status === 'done' ? PHASES.length - 1 : x.phase ?? 0,
+			stepName: PHASES[x.status === 'done' ? PHASES.length - 1 : x.phase ?? 0], t: Date.parse(x.at) || Date.now()};
+		let n = 0;
+		for (let i = p.correct; i < x.correct; i++, n++) onEvent({...base, type: 'practice', right: true});
+		for (let i = p.wrong; i < x.wrong; i++, n++) onEvent({...base, type: 'practice', right: false, ms: x.status === 'guess' ? 0 : undefined});
+		if (x.helps > p.helps) { onEvent({...base, type: 'help'}); n++; }
+		if (!n) onEvent({...base, type: 'progress'});
+	};
+	const ch = c.channel(`session:${sid}:teacher`, {config: {private: true}})
+		.on('broadcast', {event: 'state'}, ({payload}) => emitFrom(payload))
+		.on('broadcast', {event: 'alert'}, ({payload: a}) => { if (a.kind === 'misconception') onEvent({type: 'mis', student: a.student_id, mis: a.detail, t: Date.now()}); })
 		.subscribe();
-	// Every event carries step + stepName (feed-bridge.js); the columns are the shared PHASES.
-	return {session, steps: null, students: await classStudents(classId), stop: async () => { await c.removeChannel(ch); await c.from('live_sessions').update({ended_at: new Date().toISOString()}).eq('id', session.id); }};
+	return {session: {id: sid, classId, lessonId, startedAt: Date.now()}, steps: null, students: await classStudents(classId),
+		stop: async () => { await c.removeChannel(ch); await rpc('end_class_session', {p_class_session_id: sid}).catch(() => {}); }};
 }
 export async function intervene(sessionId, studentId, kind, body) {
 	if (DEMO) return {ok: true};
-	const c = await client(); const t = teacherSession();
-	const {error} = await c.from('interventions').insert({session_id: sessionId, teacher_id: t.id, student_id: studentId, kind, body});
-	if (error) throw error;
-	if (kind === 'pause' || kind === 'resume') await c.from('live_sessions').update({paused: kind === 'pause'}).eq('id', sessionId);
+	await rpc('teacher_action', {p_class_session_id: sessionId, p_kind: kind, p_message: body ? String(body).slice(0, 200) : null, p_student_id: studentId ?? null});
 	return {ok: true};
 }
 export {LIVE};

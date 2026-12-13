@@ -55,11 +55,11 @@ const qr = (q.get('c') ?? '').toUpperCase();
 if (/^[A-Z2-9]{6}$/.test(qr)) {
 	$('#code').value = qr; $('#codebox').hidden = true; $('#fromqr').hidden = false;
 	$('#clsname').textContent = 'קוד הכיתה נקלט מהברקוד';
-	const t = await classTitleByCode(qr).catch(() => null);
-	if (t) $('#clsname').textContent = `כיתה: ${t}`;
+	// Not awaited: the form must work while the class name is still loading.
+	classTitleByCode(qr).then((t) => { if (t) $('#clsname').textContent = `כיתה: ${t}`; }).catch(() => {});
 	$('#name').focus();
 }
-const MSG = {bad_code: 'הקוד הזה לא מוכר. בדקו מול המורה (6 תווים, בלי 0 ובלי O).', name_taken_need_pin: '', bad_pin: 'הקוד האישי לא נכון. אם שכחתם, המורה יכול לראות אותו.', server: 'יש בעיה בחיבור. נסו שוב עוד רגע.'};
+const MSG = {bad_code: 'הקוד לא מוכר, או שהמורה עוד לא פתח/ה את השיעור. בדקו מול המורה (6 תווים, בלי 0 ובלי O).', name_taken_need_pin: '', bad_pin: 'הקוד האישי לא נכון. שכחתם? המורה נותן/ת קוד חדש.', locked: 'יותר מדי ניסיונות. חכו כמה דקות, או פנו למורה.', need_full_name: 'כתבו שם פרטי ואות משם המשפחה, עם רווח ביניהם (למשל: נועה כ.).', server: 'יש בעיה בחיבור. נסו שוב עוד רגע.'};
 $('#f').addEventListener('submit', async (ev) => {
 	ev.preventDefault();
 	const code = $('#code').value.trim(), name = $('#name').value.trim(), pin = $('#pinbox').hidden ? null : $('#pin').value.trim();

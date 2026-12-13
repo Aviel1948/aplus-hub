@@ -109,6 +109,9 @@ $('#start').onclick = async () => {
 };
 
 function onEvent(e) {
+	if (e.type === 'mis') { const a = MIS_NOW.get(e.mis) ?? []; a.push(e.t ?? Date.now()); MIS_NOW.set(e.mis, a); return; }
+	// A student who joined the class during the lesson.
+	if (!S.has(e.student) && e.name) S.set(e.student, {s: {id: e.student, name: e.name, avatar: e.avatar}, step: -1, stepName: '', since: Date.now(), last: 0, answers: [], rapid: [], help: 0, wrongRun: 0, plus: 0, talked: false});
 	const st = S.get(e.student); if (!st) return;
 	const now = e.t ?? Date.now();
 	if (e.step !== st.step) { st.step = e.step; st.stepName = e.stepName ?? steps[e.step] ?? ''; st.since = now; st.wrongRun = 0; }
