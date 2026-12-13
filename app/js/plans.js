@@ -1,15 +1,15 @@
 // The lesson plans that sit next to each lesson (teacher only). A new plan: put the PDF in
-// t/4e9dcf9c89e0/<lesson-id>/ and add it here. `print` is a page to print; without it the PDF is printed.
+// t/4e9dcf9c89e0/<lesson-id>/, render its pages (pdftoppm -r 140 -jpeg plan.pdf plan-p) and add it here.
+// Each part is shown in /app/teacher/plan/ as page images: same tab, a back button, print and share that work on phones.
 const D = 't/4e9dcf9c89e0/';
+const part = (id, file, title, pages) => ({title, pdf: `${D}${id}/${file}.pdf`, pages: Array.from({length: pages}, (_, i) => `${D}${id}/${file}-p-${i + 1}.jpg`)});
 export const PLANS = {
-	'line-equation': [{title: 'מערך שיעור', pdf: `${D}line-equation/plan.pdf`}],
-	'newton-3': [{title: 'מערך שיעור', pdf: `${D}newton-3/plan.pdf`}],
-	'equipotential': [{title: 'מערך שיעור', pdf: `${D}equipotential/plan.pdf`}],
-	'coulomb': [{title: 'מערך שיעור', pdf: `${D}coulomb/plan.pdf`}],
-	'circuit': [{title: 'מערך שיעור', pdf: `${D}circuit/plan.pdf`}],
-	'newton-3b': [{title: 'מערך שיעור', pdf: `${D}newton-3b/plan.pdf`}],
-	'current-world': [
-		{title: 'לוח הפתיחה', pdf: `${D}current-world/open.pdf`, print: `${D}current-world/open.html`},
-		{title: 'לוח הסגירה', pdf: `${D}current-world/close.pdf`, print: `${D}current-world/close.html`},
-	],
+	'line-equation': [part('line-equation', 'plan', 'מערך שיעור', 3)],
+	'newton-3': [part('newton-3', 'plan', 'מערך שיעור', 4)],
+	'equipotential': [part('equipotential', 'plan', 'מערך שיעור', 2)],
+	'coulomb': [part('coulomb', 'plan', 'מערך שיעור', 8)],
+	'circuit': [part('circuit', 'plan', 'מערך שיעור', 7)],
+	'newton-3b': [part('newton-3b', 'plan', 'מערך שיעור', 4)],
+	'current-world': [part('current-world', 'open', 'לוח הפתיחה', 8), part('current-world', 'close', 'לוח הסגירה', 7)],
 };
+export const planUrl = (id, i = 0) => `plan/?l=${encodeURIComponent(id)}&p=${i}`;

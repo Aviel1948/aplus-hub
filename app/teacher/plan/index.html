@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A⁺-Hub · מערך שיעור</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="../../css/app.css">
+<style>
+/* The lesson plan viewer: pages as images in this tab, so back, print and share work on every phone. */
+.pbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px calc(10px); padding-top: max(10px, env(safe-area-inset-top)); background: var(--bg, #0b1240); border-bottom: 1px solid var(--line); }
+.pbar h1 { font-size: 17px; margin: 0; flex: 1 1 200px; }
+.parts { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 16px 0; }
+.parts a[aria-current="true"] { outline: 2px solid var(--accent, #ffd23f); }
+.pages { display: grid; gap: 14px; padding: 14px 16px 40px; max-width: 860px; margin: 0 auto; }
+.pages img { width: 100%; height: auto; display: block; background: #fff; border-radius: 6px; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
+#msg:empty { display: none; }
+@media print {
+	@page { size: A4; margin: 0; }
+	html, body { background: #fff !important; }
+	.pbar, .parts, #msg { display: none !important; }
+	.pages { padding: 0; gap: 0; max-width: none; }
+	.pages img { border-radius: 0; box-shadow: none; width: 100%; break-after: page; page-break-after: always; }
+	.pages img:last-child { break-after: auto; page-break-after: auto; }
+}
+</style>
+</head>
+<body>
+<div class="pbar">
+	<button class="btn ghost small" id="back">→ חזרה</button>
+	<h1 id="title">מערך שיעור</h1>
+	<button class="btn small" id="print">🖨 הדפסה</button>
+	<button class="btn ghost small" id="share" hidden>📤 שיתוף</button>
+	<button class="btn ghost small" id="dl">⬇ הורדת PDF</button>
+</div>
+<div class="parts" id="parts"></div>
+<p class="muted" id="msg" style="text-align:center;margin:10px 16px 0"></p>
+<div class="pages" id="pages"></div>
+<script type="module">
+import {PLANS} from '../../js/plans.js';
+import {LESSONS} from '../../js/lessons-data.js';
+import {SITE} from '../../js/config.js';
+const $ = (s) => document.querySelector(s);
+const q = new URLSearchParams(location.search), id = q.get('l'), parts = PLANS[id] ?? [];
+const i = Math.min(Math.max(+q.get('p') || 0, 0), Math.max(parts.length - 1, 0)), P = parts[i];
+const lesson = LESSONS.find((l) => l.id === id);
+$('#back').onclick = () => { if (history.length > 1 && document.referrer.startsWith(location.origin)) history.back(); else location.href = '../'; };
+if (!P) { $('#msg').textContent = 'לא מצאנו את מערך השיעור.'; for (const b of ['#print', '#dl']) $(b).hidden = true; }
+else {
+	const name = `${lesson?.title ?? id} · ${P.title}`;
+	document.title = `A⁺-Hub · ${name}`; $('#title').textContent = name;
+	if (parts.length > 1) $('#parts').innerHTML = parts.map((p, k) => `<a class="btn ghost small" href="?l=${encodeURIComponent(id)}&p=${k}" aria-current="${k === i}">${p.title}</a>`).join('');
+	$('#pages').innerHTML = P.pages.map((src, k) => `<img src="${SITE}${src}" alt="עמוד ${k + 1}" ${k > 1 ? 'loading="lazy"' : ''}>`).join('');
+	const pdfName = `A-Hub-${id}-${P.pdf.split('/').pop()}`; // ASCII: some browsers drop a Hebrew file name
+	let file = null;
+	const getFile = async () => file ??= new File([await (await fetch(SITE + P.pdf)).blob()], pdfName, {type: 'application/pdf'});
+	// Print the images (all of them, lazy ones included) from this very page.
+	$('#print').onclick = async () => {
+		const imgs = [...document.querySelectorAll('.pages img')];
+		imgs.forEach((im) => im.loading = 'eager');
+		$('#msg').textContent = 'מכין להדפסה…';
+		await Promise.all(imgs.map((im) => im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; })));
+		$('#msg').textContent = ''; print();
+	};
+	// Share: the PDF file itself where the phone allows it (print, WhatsApp, mail, save to files), else the link.
+	if (navigator.share) {
+		$('#share').hidden = false;
+		$('#share').onclick = async () => {
+			try {
+				const f = await getFile();
+				if (navigator.canShare?.({files: [f]})) await navigator.share({files: [f], title: name});
+				else await navigator.share({title: name, url: SITE + P.pdf});
+			} catch (e) { if (e?.name !== 'AbortError') $('#msg').textContent = 'השיתוף לא הצליח. נסו את ההורדה.'; }
+		};
+	}
+	// Download without leaving the page (no PDF viewer to get stuck in).
+	$('#dl').onclick = async () => {
+		$('#msg').textContent = 'מוריד…';
+		try { const u = URL.createObjectURL(await getFile()); const a = Object.assign(document.createElement('a'), {href: u, download: pdfName}); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); $('#msg').textContent = ''; }
+		catch { $('#msg').textContent = 'ההורדה לא הצליחה. נסו שוב.'; }
+	};
+}
+</script>
+</body>
+</html>

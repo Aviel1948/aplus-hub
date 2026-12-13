@@ -48,7 +48,7 @@ import {header, $, $$, esc, pct, n1, ago, bar} from '../js/ui.js';
 import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, setMission, resetPin, lessonChoices, setLessonAssigned, DEMO} from '../js/api.js';
 import {avatarImg, HEROES} from '../js/model.js';
 import {LESSONS} from '../js/lessons-data.js';
-import {PLANS} from '../js/plans.js';
+import {PLANS, planUrl} from '../js/plans.js';
 import {SITE} from '../js/config.js';
 import QR from '../js/vendor/qrcode.js';
 
@@ -87,14 +87,12 @@ const viewUrl = (l) => `${SITE}${l.path}?preview`;
 async function fillLessons(c) {
 	const box = document.querySelector(`[data-cl="${c.id}"]`); if (!box) return;
 	let L; try { L = (await lessonChoices(c.id)).filter((l) => l.assigned); } catch { box.innerHTML = '<span class="dim">לא הצלחנו לטעון את הלומדות</span>'; return; }
-	box.innerHTML = L.length ? `<b style="font-size:.95em">הלומדות של הכיתה</b>` + L.map((l) => `<a href="${esc(viewUrl(l))}" target="_blank" rel="noopener" title="צפייה בלומדה" style="display:flex;gap:8px;align-items:center;padding:7px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:.92em;line-height:1.3"><span aria-hidden="true">👁</span><span>${esc(String(l.num))}. ${esc(l.title)}</span></a>${PLANS[l.id] ? `<button class="btn ghost small" data-plan="${esc(l.id)}" style="justify-self:start">📄 מערך שיעור</button>` : ''}`).join('')
+	box.innerHTML = L.length ? `<b style="font-size:.95em">הלומדות של הכיתה</b>` + L.map((l) => `<a href="${esc(viewUrl(l))}" title="צפייה בלומדה" style="display:flex;gap:8px;align-items:center;padding:7px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:.92em;line-height:1.3"><span aria-hidden="true">👁</span><span>${esc(String(l.num))}. ${esc(l.title)}</span></a>${PLANS[l.id] ? `<a class="btn ghost small" href="${esc(planUrl(l.id))}" data-plan="${esc(l.id)}" style="justify-self:start">📄 מערך שיעור</a>` : ''}`).join('')
 		: '<span class="dim">עוד אין לומדות לכיתה. שייכו ב״שיוך לומדות לכיתה״.</span>';
 }
 document.addEventListener('click', async (e) => {
 	const q = e.target.closest('[data-qr]'); if (q) return showQR(CLASSES.find((c) => c.id === q.dataset.qr));
 	const o = e.target.closest('[data-open]'); if (o) return openClass(o.dataset.open);
-	const pl = e.target.closest('[data-plan]'); if (pl) return openPlan(pl.dataset.plan);
-	const pp = e.target.closest('[data-print]'); if (pp) return printFile(pp.dataset.print);
 	const ls = e.target.closest('[data-lessons]'); if (ls) return openLessons(CLASSES.find((c) => c.id === ls.dataset.lessons));
 	const st = e.target.closest('[data-student]'); if (st) return openStudent(st.dataset.student);
 	const ct = e.target.closest('[data-contact]'); if (ct) { await logContact(ct.dataset.contact); ct.textContent = 'נרשם ✓'; ct.disabled = true; }
@@ -115,7 +113,7 @@ async function openLessons(c) {
 		<p class="muted" style="margin:0">תלמידי הכיתה רואים רק את הלומדות המסומנות, והנתונים שלהם נשמרים רק בהן. הסרה לא מוחקת עבודה שכבר נעשתה.</p>
 		<div class="grid" style="gap:6px;margin-top:10px">${L.map((l) => `<label class="row" style="gap:10px;font-weight:500;padding:8px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--line)">
 			<input type="checkbox" data-assign="${esc(l.id)}" ${l.assigned ? 'checked' : ''} style="min-height:auto;width:22px;height:22px">
-			<span>${esc(String(l.num))}. ${esc(l.title)}</span><span class="sp"></span><span class="dim" data-st="${esc(l.id)}"></span><a class="btn ghost small" href="${esc(viewUrl(l))}" target="_blank" rel="noopener">👁 צפייה</a></label>`).join('')}</div>`;
+			<span>${esc(String(l.num))}. ${esc(l.title)}</span><span class="sp"></span><span class="dim" data-st="${esc(l.id)}"></span><a class="btn ghost small" href="${esc(viewUrl(l))}">👁 צפייה</a></label>`).join('')}</div>`;
 	$('#dlgbody').querySelectorAll('[data-assign]').forEach((box) => box.addEventListener('change', async () => {
 		const st = $('#dlgbody').querySelector(`[data-st="${box.dataset.assign}"]`);
 		box.disabled = true; st.textContent = 'שומר…';
@@ -219,27 +217,11 @@ async function renderImpact() {
 	</div>
 	${I.weeklyActive.length ? `<section class="card" style="margin-top:16px"><h3>אחוז התלמידים הפעילים בכל שבוע מתחילת השנה</h3><div class="spark" style="height:120px;margin-top:10px">${I.weeklyActive.map((w, i) => `<i style="height:${w * 100}%" title="שבוע ${i + 1}: ${pct(w)}"></i>`).join('')}</div></section>` : ''}`;
 }
-// ── The lesson plan of a lesson: view, download as PDF, print ─────────────
-const planRows = (id) => PLANS[id].map((p) => `<div class="row" style="gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--line)">
-	<b>${esc(p.title)}</b><span class="sp"></span>
-	<a class="btn ghost small" href="${esc(SITE + (p.print ?? p.pdf))}" target="_blank" rel="noopener">👁 צפייה</a>
-	<a class="btn ghost small" href="${esc(SITE + p.pdf)}" download>⬇ הורדה (PDF)</a>
-	<button class="btn ghost small" data-print="${esc(SITE + (p.print ?? p.pdf))}">🖨 הדפסה</button></div>`).join('');
-function openPlan(id) {
-	const l = LESSONS.find((x) => x.id === id);
-	$('#dlgbody').innerHTML = `<div class="row"><h2>${esc(l?.title ?? id)}: מערך שיעור</h2><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div><div class="grid" style="gap:8px">${planRows(id)}</div>`;
-	$('#dlg').showModal();
-}
-// Print in place through a hidden frame; where the browser can't (some phones), open it to print from there.
-function printFile(url) {
-	const f = document.createElement('iframe');
-	f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0';
-	f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch { open(url, '_blank'); } setTimeout(() => f.remove(), 60000); };
-	f.src = url; document.body.append(f);
-}
+// ── The lesson plans: each opens in the plan viewer, in this tab ───────────
+const planRows = (id) => PLANS[id].map((p, k) => `<a class="row" href="${esc(planUrl(id, k))}" style="gap:8px;padding:8px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none"><span aria-hidden="true">📄</span><b>${esc(p.title)}</b><span class="sp"></span><span class="dim">צפייה · הדפסה · שיתוף ←</span></a>`).join('');
 function renderMaterials() {
 	const withPlan = LESSONS.filter((l) => PLANS[l.id]);
-	$('#tab-materials').innerHTML = `<div class="card grid" style="gap:12px"><h2>מערכי שיעור</h2><p class="muted" style="margin:0">לכל לומדה: צפייה, הורדה כ-PDF והדפסה.</p>${withPlan.map((l) => `<div class="grid" style="gap:6px"><b>${esc(String(l.num))}. ${esc(l.title)} <span class="dim">· ${esc(l.grade)}</span></b>${planRows(l.id)}</div>`).join('')}</div>`;
+	$('#tab-materials').innerHTML = `<div class="card grid" style="gap:12px"><h2>מערכי שיעור</h2><p class="muted" style="margin:0">לכל לומדה: צפייה, הדפסה, שיתוף והורדה כ-PDF.</p>${withPlan.map((l) => `<div class="grid" style="gap:6px"><b>${esc(String(l.num))}. ${esc(l.title)} <span class="dim">· ${esc(l.grade)}</span></b>${planRows(l.id)}</div>`).join('')}</div>`;
 }
 renderClasses();
 </script>
