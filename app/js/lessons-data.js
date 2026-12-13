@@ -182,22 +182,26 @@ export const LESSONS = [
 export const CLASSES = [
 	{
 		"id": "z-mada",
-		"title": "ז׳ מדעית"
+		"title": "ז׳6"
 	},
 	{
 		"id": "h-mada",
-		"title": "ח׳ מדעית"
+		"title": "ח׳6"
 	},
 	{
 		"id": "t-mada",
-		"title": "ט׳ מדעית"
+		"title": "ט׳6"
 	},
 	{
 		"id": "t-mofet",
-		"title": "ט׳ מופ״ת"
+		"title": "ט׳5"
 	},
 	{
 		"id": "yb-mofet",
-		"title": "י״ב מופ״ת"
+		"title": "י״ב"
+	},
+	{
+		"id": "z-mashulav",
+		"title": "ז׳ משולב מקיף ט׳"
 	}
 ];

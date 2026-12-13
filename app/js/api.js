@@ -143,7 +143,7 @@ export function parseRoster(text) {
 export async function classRoster(classId) {
 	if (DEMO) { const {DB} = await demo(); return DB.students.filter((s) => s.classId === classId).map((s) => ({id: s.id, first: s.name.split(' ')[0], last: s.name.split(' ').slice(1).join(' '), nick: null, label: s.name, hasPin: !!s.pin})); }
 	const rows = await rpc('class_roster', {p_class_id: await classUuid(classId)});
-	return (rows ?? []).map((r) => ({id: r.student_id, first: r.first_name, last: r.last_name, nick: r.nickname, label: r.display_label, hasPin: r.has_pin, selfAdded: !!r.self_added}));
+	return (rows ?? []).map((r) => ({id: r.student_id, first: r.first_name, last: r.last_name === '-' ? '' : r.last_name, nick: r.nickname, label: r.display_label, hasPin: r.has_pin, selfAdded: !!r.self_added}));
 }
 export async function addStudents(classId, students) {
 	if (DEMO) return {added: students.length};
