@@ -8,8 +8,8 @@
 <link rel="stylesheet" href="../css/app.css">
 <script src="../js/icons.js"></script>
 <style>
-/* S2 · Student sign-in: class code → pick your name from the class list → personal code on a new device.
-   Only names the teacher put on the class list can sign in, so every lesson is saved to the right student. */
+/* S2 · Student sign-in: class code → find your name in the class list (or add it). Open access (code 1111)
+   opens the lessons with nothing saved, for when signing in fails. */
 form { display: grid; gap: 16px; }
 .cls { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(94, 224, 192, .12); color: var(--ok); font-weight: 800; }
 .pin { font-size: 44px; font-weight: 900; letter-spacing: .3em; color: var(--plus); text-align: center; direction: ltr; font-variant-numeric: tabular-nums; }
@@ -24,47 +24,49 @@ form { display: grid; gap: 16px; }
 <body>
 <main class="narrow">
 	<div class="card grid" style="gap:18px">
-		<div class="grid" style="gap:6px"><h1>כניסת תלמידים</h1><p class="muted" style="margin:0" id="lead">בוחרים את השם שלך מרשימת הכיתה. כך כל מה שעושים בלומדה נשמר אצלך.</p></div>
+		<div class="grid" style="gap:6px"><h1>כניסת תלמידים</h1><p class="muted" style="margin:0" id="lead">קוד הכיתה מהמורה, ואז בוחרים את השם שלך. כך כל מה שעושים בלומדה נשמר אצלך.</p></div>
 
-		<!-- 1 · class code -->
+		<!-- 1 · class code (it opens the class list) -->
 		<form id="f1" novalidate>
 			<label>קוד כיתה
 				<input id="code" class="code" maxlength="6" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="H7K2QX" required>
-				<span class="dim">6 תווים, מהמורה או מהלוח. סרקתם את הברקוד של הכיתה? הקוד כבר כאן.</span>
+				<span class="dim">6 תווים. הקוד כתוב על הלוח ובמסך המורה. סרקתם את הברקוד של הכיתה? הקוד כבר כאן.</span>
 			</label>
 			<div class="err" id="err1" role="alert"></div>
 			<button class="btn" id="go1">ממשיכים ←</button>
 		</form>
 
-		<!-- 2 · pick your name -->
+		<!-- 2 · find your name, or add it -->
 		<section id="s2" class="grid" style="gap:12px" hidden>
 			<div class="cls">✅ <span id="clsname"></span><span class="sp"></span><button class="btn ghost small" id="other" type="button">כיתה אחרת</button></div>
 			<b>מי את/ה?</b>
-			<input id="find" class="find" placeholder="חיפוש השם" autocomplete="off">
+			<input id="find" class="find" placeholder="מתחילים להקליד את השם הפרטי…" autocomplete="off" aria-label="חיפוש השם ברשימת הכיתה">
 			<div class="names" id="names" role="list"></div>
-			<p class="dim" style="margin:0" id="empty" hidden>הרשימה של הכיתה עוד ריקה. בקשו מהמורה להוסיף את השמות במסך המורה.</p>
-			<p class="dim" style="margin:0">השם שלך לא ברשימה? פנו למורה. רק תלמידים מהרשימה נכנסים.</p>
+			<p class="dim" style="margin:0" id="nomatch" hidden>אין שם כזה ברשימה.</p>
+			<button class="btn ghost" id="addbtn" type="button">➕ השם שלי לא ברשימה</button>
 			<div class="err" id="err2" role="alert"></div>
 		</section>
 
-		<!-- 3 · personal code (a new device) -->
+		<!-- 3 · add a missing name -->
 		<form id="f3" class="grid" style="gap:14px" novalidate hidden>
-			<div class="picked" id="who"></div>
-			<label>הקוד האישי שלך (4 ספרות)
-				<input id="pin" class="code" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="••••">
-				<span class="dim">קיבלת אותו בכניסה הראשונה. שכחת? המורה נותן/ת קוד חדש.</span>
-			</label>
+			<b>הוספת השם שלך לרשימת הכיתה</b>
+			<label>שם פרטי<input id="first" maxlength="30" autocomplete="off" required></label>
+			<label>שם משפחה<input id="last" maxlength="30" autocomplete="off" required></label>
+			<span class="dim">שם אמיתי, כמו ברשימה של בית הספר. המורה רואה שהוספת את השם בעצמך.</span>
 			<div class="err" id="err3" role="alert"></div>
-			<div class="row"><button class="btn" id="go3">נכנסים ←</button><span class="sp"></span><button class="btn ghost small" id="back3" type="button">זה לא אני</button></div>
+			<div class="row"><button class="btn" id="go3">נכנסים ←</button><span class="sp"></span><button class="btn ghost small" id="back3" type="button">חזרה לרשימה</button></div>
 		</form>
 
-		<!-- 4 · first sign-in: the new personal code -->
-		<div id="done" class="grid" style="gap:14px;text-align:center" hidden>
-			<h2>שלום <span id="hello"></span>!</h2>
-			<p class="muted" style="margin:0">זה הקוד האישי שלך. רשמו אותו במחברת: צריך אותו רק אם נכנסים ממכשיר אחר.</p>
-			<div class="pin" id="mypin"></div>
-			<a class="btn" id="cont" href="../me/?first=1">ממשיכים ←</a>
-		</div>
+		<!-- open access: lessons without signing in, nothing is saved -->
+		<details id="open" class="grid" style="gap:10px">
+			<summary class="dim" style="cursor:pointer">גישה פתוחה (אם יש בעיה בכניסה)</summary>
+			<form id="f4" class="grid" style="gap:10px;margin-top:10px" novalidate>
+				<label>קוד גישה פתוחה<input id="opencode" class="code" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="••••"></label>
+				<span class="dim">בגישה פתוחה הלומדה עובדת, אבל שום דבר לא נשמר על שמך.</span>
+				<div class="err" id="err4" role="alert"></div>
+				<button class="btn ghost" id="go4">כניסה בגישה פתוחה ←</button>
+			</form>
+		</details>
 
 		<p id="demo" class="dim" style="margin:0;text-align:center" hidden>הדגמה: קודי כיתה DEMOH8, DEMOM9, DEMOY2 · <a href="#" id="demoin">כניסה כתלמיד/ה לדוגמה</a></p>
 		<p id="teach" class="dim" style="margin:0;text-align:center" hidden>מורה? <a id="preview" href="#">צפייה בלומדה בלי שמירה</a></p>
@@ -72,7 +74,7 @@ form { display: grid; gap: 16px; }
 </main>
 <script type="module">
 import {header, $, esc} from '../js/ui.js';
-import {rosterByCode, joinStudent, DEMO, demoLoginAs} from '../js/api.js';
+import {rosterByCode, joinStudent, joinNewStudent, DEMO, demoLoginAs} from '../js/api.js';
 header('../');
 const q = new URLSearchParams(location.search);
 // ?next: a lesson of this site to go back to after signing in (the lesson sent the student here).
@@ -82,19 +84,21 @@ const next = (() => {
 })();
 if (DEMO) { $('#demo').hidden = false; $('#demoin').onclick = async (e) => { e.preventDefault(); await demoLoginAs(); location.href = next ?? '../me/'; }; }
 if (next) {
-	$('#lead').textContent = 'כדי שהעבודה בלומדה תישמר, נכנסים פעם אחת עם השם שלך מרשימת הכיתה. אחר כך חוזרים ישר ללומדה.';
+	$('#lead').textContent = 'כדי שהעבודה בלומדה תישמר, נכנסים פעם אחת: קוד הכיתה והשם שלך. אחר כך חוזרים ישר ללומדה.';
 	$('#teach').hidden = false; $('#preview').href = next + (next.includes('?') ? '&' : '?') + 'preview';
 }
-const goOn = (first) => { location.href = next ?? (first ? '../me/?first=1' : '../me/'); };
+const OPEN_KEY = 'ahub:open';
+const goOn = () => { try { localStorage.removeItem(OPEN_KEY); } catch {} location.href = next ?? '../me/?first=1'; };
 const MSG = {
 	bad_code: 'הקוד לא מוכר. בדקו מול המורה (6 תווים, בלי 0 ובלי O).',
-	bad_pin: 'הקוד האישי לא נכון. שכחת? המורה נותן/ת קוד חדש.',
 	locked: 'יותר מדי ניסיונות. חכו כמה דקות, או פנו למורה.',
 	not_enrolled: 'השם הזה כבר לא ברשימת הכיתה. פנו למורה.',
-	server: 'יש בעיה בחיבור. נסו שוב עוד רגע.',
+	bad_name: 'כתבו שם פרטי ושם משפחה באותיות בלבד (בלי מספרים וסימנים).',
+	too_many: 'נוספו כבר הרבה שמות מהמכשיר הזה. פנו למורה.',
+	server: 'יש בעיה בחיבור. נסו שוב עוד רגע, או היכנסו בגישה פתוחה.',
 };
-let CODE = '', NAMES = [], PICK = null;
-const step = (n) => { $('#f1').hidden = n !== 1; $('#s2').hidden = n !== 2; $('#f3').hidden = n !== 3; $('#done').hidden = n !== 4; };
+let CODE = '', NAMES = [];
+const step = (n) => { $('#f1').hidden = n !== 1; $('#s2').hidden = n !== 2; $('#f3').hidden = n !== 3; };
 
 async function loadClass(code) {
 	$('#err1').textContent = ''; $('#go1').disabled = true;
@@ -103,48 +107,58 @@ async function loadClass(code) {
 		CODE = code.toUpperCase(); NAMES = r.names;
 		try { localStorage.setItem('ahub:last-code', CODE); } catch {}
 		$('#clsname').textContent = r.title ? `כיתה: ${r.title}` : 'הכיתה נמצאה';
-		$('#empty').hidden = NAMES.length > 0;
-		drawNames(''); step(2);
-		if (NAMES.length > 12) $('#find').focus();
+		$('#find').value = ''; drawNames(''); step(2); $('#find').focus();
 	} catch (e) {
 		step(1); $('#code').value = code; $('#err1').textContent = MSG[e.message] ?? MSG.server;
 	} finally { $('#go1').disabled = false; }
 }
+// Search: ignores spaces, dots, apostrophes and geresh; matches any part of the name.
+const norm = (t) => String(t).replace(/[\s.'"׳״\-]/g, '').toLowerCase();
 function drawNames(filter) {
-	const f = filter.trim();
-	$('#find').hidden = NAMES.length <= 12;
-	$('#names').innerHTML = NAMES.filter((n) => !f || n.label.includes(f)).map((n) => `<button type="button" role="listitem" data-id="${esc(n.id)}">${esc(n.label)}</button>`).join('');
+	const f = norm(filter);
+	const list = NAMES.filter((n) => !f || norm(n.label).includes(f));
+	$('#names').innerHTML = list.map((n) => `<button type="button" role="listitem" data-id="${esc(n.id)}">${esc(n.label)}</button>`).join('');
+	$('#nomatch').hidden = !(f && !list.length);
 }
 $('#find').oninput = (e) => drawNames(e.target.value);
 $('#names').onclick = (e) => { const b = e.target.closest('[data-id]'); if (b) pick(NAMES.find((n) => n.id === b.dataset.id)); };
 $('#other').onclick = () => { step(1); $('#code').value = ''; $('#code').focus(); };
-$('#back3').onclick = () => { PICK = null; step(2); };
+$('#addbtn').onclick = () => {
+	// What was typed in the search becomes the name to add.
+	const typed = $('#find').value.trim().split(/\s+/);
+	$('#first').value = typed[0] ?? ''; $('#last').value = typed.slice(1).join(' ');
+	$('#err3').textContent = ''; step(3); ($('#first').value ? $('#last') : $('#first')).focus();
+};
+$('#back3').onclick = () => step(2);
 
-async function pick(n, pin = null) {
-	PICK = n; $('#err2').textContent = ''; $('#err3').textContent = '';
+async function pick(n) {
+	$('#err2').textContent = '';
 	$('#names').querySelectorAll('button').forEach((b) => b.disabled = true);
-	try {
-		const r = await joinStudent(CODE, n.id, pin);
-		if (r.pin) { $('#hello').textContent = r.student.name; $('#mypin').textContent = r.pin; $('#cont').href = next ?? '../me/?first=1'; step(4); }
-		else goOn(false);
-	} catch (e) {
-		if (e.message === 'need_pin') { $('#who').textContent = n.label; $('#pin').value = ''; step(3); $('#pin').focus(); }
-		else if (pin !== null) $('#err3').textContent = MSG[e.message] ?? MSG.server;
-		else $('#err2').textContent = MSG[e.message] ?? MSG.server;
-	} finally { $('#names').querySelectorAll('button').forEach((b) => b.disabled = false); }
+	try { await joinStudent(CODE, n.id); goOn(); }
+	catch (e) { $('#err2').textContent = MSG[e.message] ?? MSG.server; }
+	finally { $('#names').querySelectorAll('button').forEach((b) => b.disabled = false); }
 }
 $('#f3').addEventListener('submit', async (ev) => {
 	ev.preventDefault();
-	const pin = $('#pin').value.trim();
-	if (!/^\d{4}$/.test(pin)) { $('#err3').textContent = 'הקוד האישי הוא 4 ספרות.'; return; }
-	$('#go3').disabled = true;
-	try { await pick(PICK, pin); } finally { $('#go3').disabled = false; }
+	const first = $('#first').value.trim(), last = $('#last').value.trim();
+	if (first.length < 2 || !last) { $('#err3').textContent = 'כתבו שם פרטי ושם משפחה.'; return; }
+	$('#go3').disabled = true; $('#err3').textContent = '';
+	try { await joinNewStudent(CODE, first, last); goOn(); }
+	catch (e) { $('#err3').textContent = MSG[e.message] ?? MSG.server; }
+	finally { $('#go3').disabled = false; }
 });
 $('#f1').addEventListener('submit', (ev) => {
 	ev.preventDefault();
 	const code = $('#code').value.trim().toUpperCase();
 	if (!/^[A-Z0-9]{6}$/.test(code)) { $('#err1').textContent = 'קוד הכיתה הוא 6 תווים.'; return; }
 	loadClass(code);
+});
+// Open access: a fixed code so a class can always work. The lessons then save nothing (feed-bridge.js).
+$('#f4').addEventListener('submit', (ev) => {
+	ev.preventDefault();
+	if ($('#opencode').value.trim() !== '1111') { $('#err4').textContent = 'קוד הגישה הפתוחה לא נכון.'; return; }
+	try { localStorage.setItem(OPEN_KEY, String(Date.now())); } catch {}
+	location.href = next ?? '../../lessons.html';
 });
 
 // From the class QR (?c=) the class opens at once; from a lesson, the class this device used last.

@@ -101,6 +101,30 @@ export async function joinStudent(code, studentId, pin = null) {
 	return {student: me(), pin: row.pin};
 }
 
+// A student whose name is not on the class list adds it (first and last name) and signs in with it.
+// Errors: bad_code · bad_name · too_many · locked · server. A name already on the list signs in as that student.
+export async function joinNewStudent(code, first, last) {
+	code = code.trim().toUpperCase();
+	if (DEMO) {
+		const {DB} = await demo();
+		const cls = DB.classes.find((c) => c.code === code);
+		if (!cls) throw new Error('bad_code');
+		const name = `${first.trim()} ${last.trim()}`;
+		let s = DB.students.find((x) => x.classId === cls.id && x.name === name);
+		if (!s) { s = {id: 'new-' + Date.now(), name, classId: cls.id}; DB.students.push(s); }
+		setMe({id: s.id, name: s.name, code, classId: cls.id, classTitle: cls.title});
+		return {student: me(), pin: null};
+	}
+	await ensureSignedIn();
+	let row;
+	try { row = (await rpc('join_new_student', {p_code: code, p_first: first, p_last: last, p_device_id: deviceId()}))?.[0]; }
+	catch { throw new Error('server'); }
+	if (row?.status === 'exists') return joinStudent(code, row.student_id);
+	if (row?.status !== 'ok') throw new Error(row?.status ?? 'server');
+	setMe({id: row.student_id, name: row.display_label, code, classId: slugOf(row.class_title, row.class_id), classUuid: row.class_id, classTitle: row.class_title});
+	return {student: me(), pin: null};
+}
+
 // ── The class roster (teacher) ─────────────────────────────────────────────
 // Lines "first last" or "first last (nickname)" → students. Returns {added, skipped}.
 export function parseRoster(text) {
@@ -119,7 +143,7 @@ export function parseRoster(text) {
 export async function classRoster(classId) {
 	if (DEMO) { const {DB} = await demo(); return DB.students.filter((s) => s.classId === classId).map((s) => ({id: s.id, first: s.name.split(' ')[0], last: s.name.split(' ').slice(1).join(' '), nick: null, label: s.name, hasPin: !!s.pin})); }
 	const rows = await rpc('class_roster', {p_class_id: await classUuid(classId)});
-	return (rows ?? []).map((r) => ({id: r.student_id, first: r.first_name, last: r.last_name, nick: r.nickname, label: r.display_label, hasPin: r.has_pin}));
+	return (rows ?? []).map((r) => ({id: r.student_id, first: r.first_name, last: r.last_name, nick: r.nickname, label: r.display_label, hasPin: r.has_pin, selfAdded: !!r.self_added}));
 }
 export async function addStudents(classId, students) {
 	if (DEMO) return {added: students.length};

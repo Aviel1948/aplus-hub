@@ -19,7 +19,9 @@ import {PMF} from './model.js';
 import {supa, rpc, ensureStudent} from './sb.js';
 
 // ?preview: a teacher looking at the lesson. Nothing is sent, even if a student once signed in on this device.
-const PREVIEW = new URLSearchParams(location.search).has('preview');
+// Open access (code 1111 on the sign-in screen, for 12 hours): the same, for a class that cannot sign in.
+const OPEN = (() => { try { const t = Number(localStorage.getItem('ahub:open')); return t > 0 && Date.now() - t < 12 * 3600e3; } catch { return false; } })();
+const PREVIEW = OPEN || new URLSearchParams(location.search).has('preview');
 const me = PREVIEW ? null : (() => { try { return JSON.parse(localStorage.getItem('ahub:student')); } catch { return null; } })();
 // To the sign-in screen, and back to this lesson after it.
 function toJoin(code) {

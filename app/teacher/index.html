@@ -134,7 +134,7 @@ async function openRoster(c) {
 	let L;
 	try { L = await classRoster(c.id); } catch { $('#dlgbody').innerHTML = head + '<p class="err">לא הצלחנו לטעון. נסו שוב.</p>'; return; }
 	$('#dlgbody').innerHTML = head + `
-		<p class="muted" style="margin:0">רק תלמידים מהרשימה יכולים להיכנס לכיתה. כל תלמיד בוחר את השם שלו, וכל מה שהוא עושה בלומדות נשמר אצלו.</p>
+		<p class="muted" style="margin:0">התלמידים נכנסים עם קוד הכיתה ובוחרים את השם שלהם מהרשימה. מי שלא מוצא את השם שלו מוסיף אותו בעצמו, ומסומן כאן ב-✋. כל מה שתלמיד עושה בלומדות נשמר אצלו.</p>
 		<form id="radd" class="grid" style="gap:8px;margin-top:10px">
 			<label>הוספת תלמידים: שם פרטי ושם משפחה, תלמיד בכל שורה
 				<textarea id="rtext" rows="6" style="font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:inherit" placeholder="נועה כהן&#10;דן לוי&#10;רועי זהבי (ב׳)"></textarea>
@@ -143,10 +143,10 @@ async function openRoster(c) {
 			<div class="row"><button class="btn small" id="raddb">הוספה לרשימה</button><span class="dim" id="rmsg" role="status"></span></div>
 		</form>
 		<h3 style="margin:14px 0 6px">${L.length} תלמידים ברשימה</h3>
-		<div class="tablebox"><table><thead><tr><th>שם</th><th>מופיע בכניסה כ</th><th>קוד אישי</th><th></th></tr></thead><tbody>
+		<div class="tablebox"><table><thead><tr><th>שם</th><th>מופיע בכניסה כ</th><th>נוסף על ידי</th><th></th></tr></thead><tbody>
 		${L.map((r) => `<tr><td>${esc(r.first)} ${esc(r.last)}${r.nick ? ` <span class="dim">(${esc(r.nick)})</span>` : ''}</td><td>${esc(r.label)}</td>
-			<td data-pin="${esc(r.id)}">${r.hasPin ? 'נכנס/ה ✓' : '<span class="dim">עוד לא נכנס/ה</span>'}</td>
-			<td style="white-space:nowrap">${r.hasPin ? `<button class="btn ghost small" data-newpin="${esc(r.id)}">קוד חדש</button>` : ''} <button class="btn ghost small" data-remove="${esc(r.id)}" data-name="${esc(r.first + ' ' + r.last)}">הסרה</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">הרשימה ריקה.</td></tr>'}
+			<td>${r.selfAdded ? '✋ התלמיד/ה' : '<span class="dim">המורה</span>'}</td>
+			<td style="white-space:nowrap"><button class="btn ghost small" data-remove="${esc(r.id)}" data-name="${esc(r.first + ' ' + r.last)}">הסרה</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">הרשימה ריקה.</td></tr>'}
 		</tbody></table></div>`;
 	$('#radd').onsubmit = async (e) => {
 		e.preventDefault();
@@ -232,8 +232,7 @@ async function openStudent(id) {
 	<div class="grid g2"><div class="grid" style="gap:8px"><h3>מיומנויות</h3>${Object.entries(s.skills ?? {}).map(([k, p]) => `<div class="skill"><span>${esc(skillName(k))}</span>${bar(p, p >= 0.7 ? 'ok' : '')}<b class="num">${pct(p)}</b></div>`).join('') || '<span class="muted">אין עדיין.</span>'}</div>
 	<div class="grid" style="gap:8px"><h3>טעויות נפוצות</h3>${Object.entries(s.mis ?? {}).map(([m, v]) => `<div class="row"><span class="chip ${v.beaten ? 'ok' : 'warn'}">${esc(misTag(m))}</span><span>${esc(N.mis[m] ?? '')}</span><span class="sp"></span><span class="dim">${v.beaten ? 'ניצח/ה 🏅' : `${v.hits} פעמים`}</span></div>`).join('') || '<span class="muted">אין.</span>'}</div></div>
 	${s.weeks?.length ? `<div class="grid" style="gap:6px"><h3>פעילות לאורך השנה (ימי למידה בשבוע)</h3><div class="spark">${s.weeks.map((w) => `<i style="height:${w * 20}%" title="${w} ימים"></i>`).join('')}</div></div>` : ''}
-	<div class="row"><span class="dim">קוד אישי לכניסה ממכשיר אחר: <b class="num" id="pinnow">${esc(s.pin ?? (s.hasPin ? 'שמור אצל התלמיד/ה' : '—'))}</b> <button class="btn ghost small" id="newpin">קוד חדש</button> · שיחה אחרונה: ${ago(s.lastContact)}</span><span class="sp"></span><button class="btn small" data-contact="${esc(s.id)}">שוחחתי איתו/ה ✓</button></div>`;
-	$('#newpin').onclick = async () => { if (!confirm('לתת קוד אישי חדש? הקוד הישן יפסיק לעבוד.')) return; $('#pinnow').textContent = await resetPin(s.id).catch(() => 'לא הצליח'); $('#newpin').disabled = true; };
+	<div class="row"><span class="dim">שיחה אחרונה: ${ago(s.lastContact)}</span><span class="sp"></span><button class="btn small" data-contact="${esc(s.id)}">שוחחתי איתו/ה ✓</button></div>`;
 	$('#dlg').showModal();
 }
 
