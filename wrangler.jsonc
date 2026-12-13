@@ -1,0 +1,11 @@
+// Cloudflare Workers static site: the repository root is the site, no build step.
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "aplus-hub",
+	"compatibility_date": "2026-12-01",
+	"assets": {
+		"directory": "./",
+		"not_found_handling": "none",
+		"html_handling": "auto-trailing-slash"
+	}
+}

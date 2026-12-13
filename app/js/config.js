@@ -6,4 +6,5 @@ export const SUPABASE_ANON_KEY = 'sb_publishable_etd3bxAWtZWAsHm_RKMQ1A_tsdieuyh
 // <username>@<TEACHER_EMAIL_DOMAIN>, or the email itself when the teacher types one.
 export const TEACHER_EMAIL_DOMAIN = 'teachers.aplus-hub.app';
 // The public address of the site (QR codes and links point here).
-export const SITE = 'https://aviel1948.github.io/aplus-hub/';
+// The site's root, from where this file is served (Cloudflare or GitHub Pages), so QR codes and join links match.
+export const SITE = new URL('../../', import.meta.url).href;

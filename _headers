@@ -1,0 +1,20 @@
+# Videos, voice, fonts and images rarely change: cache for a week, so a class reloads them from the device.
+/l/:lesson/media/*
+  Cache-Control: public, max-age=604800
+/l/:lesson/voice/*
+  Cache-Control: public, max-age=604800
+/l/:lesson/fonts/*
+  Cache-Control: public, max-age=604800
+/brand/*
+  Cache-Control: public, max-age=604800
+
+# Pages and code: always check for a new version.
+/*.html
+  Cache-Control: no-cache
+/app/js/*
+  Cache-Control: no-cache
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(), geolocation=()
