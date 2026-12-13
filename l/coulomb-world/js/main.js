@@ -7,14 +7,14 @@
 // Test flags: ?s=entry|c1|c2|ex1|c3|ex2|guided|ex3|practice|bonus|final|end  ?fast  ?bot=right|mixed|idk
 //   ?pace=slow|fast  ?noonb (no onboarding)
 import * as THREE from 'three';
-import {createStage} from './stage.js?v=1313-0900';
-import {BASE as WBASE, nextState, blendState, forceOf} from './coulomb.js?v=1313-0900';
-import {FIG} from './figs.js?v=1313-0900';
-import {Label} from './actors.js?v=1313-0900';
-import {sfx} from './audio.js?v=1313-0900';
-import * as C from './content.js?v=1313-0900';
-import * as L from './logic.js?v=1313-0900';
-import {RARITY, plusonSvg} from './plusons.js?v=1313-0900';
+import {createStage} from './stage.js?v=1314-0010';
+import {BASE as WBASE, nextState, blendState, forceOf} from './coulomb.js?v=1314-0010';
+import {FIG} from './figs.js?v=1314-0010';
+import {Label} from './actors.js?v=1314-0010';
+import {sfx} from './audio.js?v=1314-0010';
+import * as C from './content.js?v=1314-0010';
+import * as L from './logic.js?v=1314-0010';
+import {RARITY, plusonSvg} from './plusons.js?v=1314-0010';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
