@@ -11,5 +11,6 @@ export const PLANS = {
 	'circuit': [part('circuit', 'plan', 'מערך שיעור', 7)],
 	'newton-3b': [part('newton-3b', 'plan', 'מערך שיעור', 4)],
 	'current-world': [part('current-world', 'open', 'לוח הפתיחה', 8), part('current-world', 'close', 'לוח הסגירה', 7)],
+	'coulomb-world': [part('coulomb-world', 'open', 'לוח הפתיחה', 4), part('coulomb-world', 'close', 'לוח הסגירה', 4)],
 };
 export const planUrl = (id, i = 0) => `plan/?l=${encodeURIComponent(id)}&p=${i}`;

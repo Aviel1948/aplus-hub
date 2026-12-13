@@ -162,6 +162,21 @@ export const LESSONS = [
 			"yb-mofet"
 		],
 		"codes": []
+	},
+	{
+		"num": 13,
+		"id": "coulomb-world",
+		"title": "חוק קולון",
+		"subject": "פיזיקה",
+		"grade": "ט׳",
+		"minutes": 30,
+		"path": "l/coulomb-world/",
+		"classes": [
+			"t-mofet"
+		],
+		"codes": [
+			"G9-PHY-ELE-02"
+		]
 	}
 ];
 export const CLASSES = [
