@@ -76,7 +76,7 @@
 
 <script type="module">
 import {header, $, $$, esc, pct} from '../../js/ui.js';
-import {teacherSession, teacherClasses, startLive, intervene, logContact, LIVE, DEMO} from '../../js/api.js';
+import {teacherSession, teacherClasses, startLive, lessonChoices, intervene, logContact, LIVE, DEMO} from '../../js/api.js';
 import {PHASES} from '../../js/model.js';
 import {STATUS, avatarImg, HEROES} from '../../js/model.js';
 import {LESSONS} from '../../js/lessons-data.js';
@@ -88,8 +88,12 @@ const classId = new URLSearchParams(location.search).get('class');
 const C = (await teacherClasses()).find((c) => c.id === classId);
 if (!C) { $('#setup').innerHTML = '<p>הכיתה לא נמצאה. <a href="../">חזרה</a></p>'; throw new Error('no class'); }
 $('#cls').textContent = `כיתה: ${C.title} · ${C.students} תלמידים`;
-const mine = LESSONS.filter((l) => l.classes.includes(classId));
-$('#lesson').innerHTML = (mine.length ? mine : LESSONS).map((l) => `<option value="${l.id}">${l.num}. ${esc(l.title)}</option>`).join('');
+// The class's lessons first; any other lesson picked here is assigned to the class when the lesson starts.
+const choices = await lessonChoices(classId).catch(() => LESSONS.map((l) => ({...l, assigned: l.classes.includes(classId)})));
+const mine = choices.filter((l) => l.assigned), rest = choices.filter((l) => !l.assigned);
+const opt = (l) => `<option value="${l.id}">${l.num}. ${esc(l.title)}</option>`;
+$('#lesson').innerHTML = (mine.length ? `<optgroup label="הלומדות של הכיתה">${mine.map(opt).join('')}</optgroup>` : '')
+	+ (rest.length ? `<optgroup label="עוד לומדות (ישויכו לכיתה)">${rest.map(opt).join('')}</optgroup>` : '');
 if (mine.length) $('#lesson').value = mine.at(-1).id;
 
 const S = new Map(); // student id → live state

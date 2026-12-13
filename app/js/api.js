@@ -130,7 +130,7 @@ export async function teacherLogin(username, password, remember) {
 		if (error) throw new Error('bad_login');
 		const row = (await rpc('my_staff').catch(() => []))?.[0];
 		if (!row) { await c.auth.signOut(); throw new Error('not_teacher'); }
-		t = {id: data.user.id, name: row.display_name, school: row.school_name, admin: !!row.can_manage};
+		t = {id: data.user.id, name: row.display_name, school: row.school_name, schoolId: row.school_id, admin: !!row.can_manage};
 		localStorage.removeItem(ME); // a teacher's browser is not a student's
 	}
 	(remember ? localStorage : sessionStorage).setItem(TEACH, JSON.stringify(t));
@@ -261,6 +261,31 @@ export async function classLessons(classId) {
 	return LESSONS.filter((l) => ids.has(l.id));
 }
 
+// Every lesson the teacher can give this class, with whether the class has it (the lesson library order).
+export async function lessonChoices(classId) {
+	if (DEMO) return LESSONS.map((l) => ({...l, assigned: l.classes.includes(classId)}));
+	const rows = await rpc('class_lessons', {p_class_id: await classUuid(classId)});
+	const on = new Map((rows ?? []).map((r) => [r.lesson_id, r.assigned]));
+	return LESSONS.filter((l) => on.has(l.id)).map((l) => ({...l, assigned: on.get(l.id)}));
+}
+export async function setLessonAssigned(classId, lessonId, on) {
+	if (DEMO) return true;
+	const p_class_id = await classUuid(classId);
+	if (on) await rpc('assign_lesson', {p_class_id, p_lesson_id: lessonId, p_due_at: null});
+	else await rpc('unassign_lesson', {p_class_id, p_lesson_id: lessonId});
+	return true;
+}
+// The school's name (school admin). The stored teacher session shows the new name too.
+export async function renameSchool(name) {
+	const t = teacherSession();
+	if (DEMO || !t) return name;
+	t.schoolId ??= (await rpc('my_staff'))?.[0]?.school_id; // sessions saved before this version
+	await rpc('rename_school', {p_school_id: t.schoolId, p_name: name});
+	t.school = name.trim().replace(/\s+/g, ' ');
+	for (const st of [localStorage, sessionStorage]) if (st.getItem(TEACH)) st.setItem(TEACH, JSON.stringify(t));
+	return t.school;
+}
+
 // A shared class goal for the coming week (no names, no ranking).
 export async function setMission(classId, metric, target) {
 	if (DEMO) return {ok: true};
@@ -321,6 +346,8 @@ export async function startLive(classId, lessonId, onEvent) {
 	// One open lesson per class: join the open one (students stay signed in), or open a new one.
 	let sid = row.session;
 	if (!sid) sid = (await rpc('start_class_session', {p_class_id: row.uuid, p_minutes: 120}))?.[0]?.class_session_id;
+	// A lesson picked for a live class is assigned to it, so the students' work is saved.
+	await rpc('assign_lesson', {p_class_id: row.uuid, p_lesson_id: lessonId, p_due_at: null}).catch(() => {});
 	await rpc('set_session_lesson', {p_class_session_id: sid, p_lesson_id: lessonId});
 	await c.realtime.setAuth();
 	// The server sends one state per student after every event (live.send_state); the screen wants

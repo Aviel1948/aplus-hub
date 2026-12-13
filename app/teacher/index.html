@@ -45,7 +45,7 @@
 
 <script type="module">
 import {header, $, $$, esc, pct, n1, ago, bar} from '../js/ui.js';
-import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, setMission, resetPin, DEMO} from '../js/api.js';
+import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, setMission, resetPin, lessonChoices, setLessonAssigned, DEMO} from '../js/api.js';
 import {avatarImg, HEROES} from '../js/model.js';
 import {LESSONS} from '../js/lessons-data.js';
 import {SITE} from '../js/config.js';
@@ -76,11 +76,13 @@ async function renderClasses() {
 			</div>
 			<div class="row"><span class="dim">קוד כיתה</span><span class="code">${esc(c.code)}</span><span class="sp"></span><button class="btn ghost small" data-qr="${esc(c.id)}">ברקוד לכיתה</button></div>
 			<div class="row"><button class="btn small" data-open="${esc(c.id)}">נתוני הכיתה ←</button><a class="btn ghost small" href="live/?class=${encodeURIComponent(c.id)}">📡 כיתה LIVE</a></div>
+			<div class="row"><button class="btn ghost small" data-lessons="${esc(c.id)}">📚 הלומדות של הכיתה</button></div>
 		</article>`).join('')}</div>`;
 }
 document.addEventListener('click', async (e) => {
 	const q = e.target.closest('[data-qr]'); if (q) return showQR(CLASSES.find((c) => c.id === q.dataset.qr));
 	const o = e.target.closest('[data-open]'); if (o) return openClass(o.dataset.open);
+	const ls = e.target.closest('[data-lessons]'); if (ls) return openLessons(CLASSES.find((c) => c.id === ls.dataset.lessons));
 	const st = e.target.closest('[data-student]'); if (st) return openStudent(st.dataset.student);
 	const ct = e.target.closest('[data-contact]'); if (ct) { await logContact(ct.dataset.contact); ct.textContent = 'נרשם ✓'; ct.disabled = true; }
 });
@@ -88,6 +90,26 @@ async function showQR(c) {
 	const svg = await QR.toString(joinUrl(c.code), {type: 'svg', margin: 1, errorCorrectionLevel: 'M'});
 	$('#dlgbody').innerHTML = `<h2>ברקוד לכיתה ${esc(c.title)}</h2><p class="muted" style="margin:0">תלמיד שסורק נכנס ישר לכיתה. הוא מקליד רק את השם שלו.</p><div class="qrbox">${svg}</div><p style="text-align:center;margin:0">קוד כיתה: <span class="code">${esc(c.code)}</span></p><p class="dim" style="text-align:center;margin:0;direction:ltr">${esc(joinUrl(c.code))}</p><div class="row no-print"><button class="btn small" onclick="print()">🖨 הדפסה</button><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>`;
 	$('#dlg').showModal();
+}
+
+// ── Which lessons a class has: a switch per lesson, saved at once ─────────
+async function openLessons(c) {
+	$('#dlgbody').innerHTML = `<h2>הלומדות של ${esc(c.title)}</h2><p class="muted">טוען…</p>`;
+	$('#dlg').showModal();
+	let L;
+	try { L = await lessonChoices(c.id); } catch { $('#dlgbody').innerHTML = `<h2>הלומדות של ${esc(c.title)}</h2><p class="err">לא הצלחנו לטעון. נסו שוב.</p><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button>`; return; }
+	$('#dlgbody').innerHTML = `<div class="row"><h2>הלומדות של ${esc(c.title)}</h2><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>
+		<p class="muted" style="margin:0">תלמידי הכיתה רואים רק את הלומדות המסומנות, והנתונים שלהם נשמרים רק בהן. הסרה לא מוחקת עבודה שכבר נעשתה.</p>
+		<div class="grid" style="gap:6px;margin-top:10px">${L.map((l) => `<label class="row" style="gap:10px;font-weight:500;padding:8px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--line)">
+			<input type="checkbox" data-assign="${esc(l.id)}" ${l.assigned ? 'checked' : ''} style="min-height:auto;width:22px;height:22px">
+			<span>${esc(String(l.num))}. ${esc(l.title)}</span><span class="sp"></span><span class="dim" data-st="${esc(l.id)}"></span></label>`).join('')}</div>`;
+	$('#dlgbody').querySelectorAll('[data-assign]').forEach((box) => box.addEventListener('change', async () => {
+		const st = $('#dlgbody').querySelector(`[data-st="${box.dataset.assign}"]`);
+		box.disabled = true; st.textContent = 'שומר…';
+		try { await setLessonAssigned(c.id, box.dataset.assign, box.checked); st.textContent = box.checked ? 'שויכה ✓' : 'הוסרה ✓'; }
+		catch { box.checked = !box.checked; st.textContent = 'לא נשמר, נסו שוב'; }
+		finally { box.disabled = false; }
+	}));
 }
 
 // ── One class: everything the teacher needs ───────────────────────────────

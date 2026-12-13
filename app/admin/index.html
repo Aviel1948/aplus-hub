@@ -19,7 +19,7 @@
 <main class="wrap" id="app"><p class="muted">טוען…</p></main>
 <script type="module">
 import {header, $, esc, pct, n1} from '../js/ui.js';
-import {teacherSession, teacherClasses, impact, DEMO} from '../js/api.js';
+import {teacherSession, teacherClasses, impact, renameSchool, DEMO} from '../js/api.js';
 import {SITE} from '../js/config.js';
 const T = teacherSession();
 if (!T) location.replace('../teacher/login/');
@@ -30,6 +30,9 @@ else {
 	const kpi = (b, l, s = '') => `<div class="kpi stat"><b>${b}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
 	$('#app').innerHTML = `
 	<h1 style="margin-bottom:14px">ניהול המערכת</h1>
+	<section class="card grid" style="gap:10px;margin-bottom:16px"><h2>בית הספר</h2>
+		<form class="row" id="sf" style="gap:10px;flex-wrap:wrap"><input id="sname" maxlength="80" value="${esc(T.school ?? '')}" style="flex:1;min-width:220px" aria-label="שם בית הספר"><button class="btn small" id="ssave">שמירה</button><span class="dim" id="smsg" role="status"></span></form>
+		<p class="dim" style="margin:0">השם מופיע למורים ולתלמידים. כל שינוי נרשם ביומן.</p></section>
 	<section class="card" style="margin-bottom:16px"><div class="row" style="margin-bottom:10px"><h2>כיתות וקודי כניסה</h2><span class="sp"></span><button class="btn small" id="add">+ כיתה חדשה</button></div>
 	<div class="tablebox"><table><thead><tr><th>כיתה</th><th>שנה</th><th>קוד</th><th>קישור הצטרפות (בתוך הברקוד)</th><th>תלמידים</th><th>פעילים השבוע</th><th></th></tr></thead><tbody>
 	${C.map((c) => `<tr><td><b>${esc(c.title)}</b></td><td>${esc(c.year ?? '')}</td><td class="code">${esc(c.code)}</td><td class="dim" style="direction:ltr;text-align:left">${esc(SITE)}app/join/?c=${esc(c.code)}</td><td class="num">${c.students}</td><td class="num">${c.activeWeek}</td><td><button class="btn ghost small" data-rot="${esc(c.id)}">קוד חדש</button></td></tr>`).join('')}
@@ -44,6 +47,15 @@ else {
 		${kpi(pct(I.completion), 'השלמת לומדות')}${kpi(pct(I.pmf), '"מאוד מאוכזבים" בלעדיה')}
 		${kpi(I.lessons, 'לומדות בספרייה')}${kpi('—', 'עלות לתלמיד בחודש', 'יחושב מחשבון השרת והקול')}
 	</div>`;
+	$('#sf').addEventListener('submit', async (e) => {
+		e.preventDefault();
+		const v = $('#sname').value.trim();
+		if (v.length < 2) return ($('#smsg').textContent = 'לפחות 2 תווים');
+		$('#ssave').disabled = true; $('#smsg').textContent = 'שומר…';
+		try { $('#sname').value = await renameSchool(v); $('#smsg').textContent = 'נשמר ✓'; }
+		catch { $('#smsg').textContent = 'לא נשמר. רק מנהל בית הספר יכול לשנות.'; }
+		finally { $('#ssave').disabled = false; }
+	});
 	document.addEventListener('click', (e) => { if (e.target.closest('[data-rot],#add,#addt')) alert(DEMO ? 'בהדגמה זה לא נשמר. עם השרת: פעולה של מנהל.' : 'בבנייה (פער G12).'); });
 }
 </script>
