@@ -177,6 +177,21 @@ export const LESSONS = [
 		"codes": [
 			"G9-PHY-ELE-02"
 		]
+	},
+	{
+		"num": 14,
+		"id": "motion-world",
+		"title": "תנועה ומהירות",
+		"subject": "פיזיקה",
+		"grade": "ז׳",
+		"minutes": 30,
+		"path": "l/motion-world/",
+		"classes": [
+			"z-mada"
+		],
+		"codes": [
+			"G7-PHY-MOT-01"
+		]
 	}
 ];
 export const CLASSES = [
