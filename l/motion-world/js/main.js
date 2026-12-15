@@ -7,14 +7,14 @@
 // Test flags: ?s=entry|c1|c2|ex1|c3|ex2|guided|ex3|practice|bonus|final|end  ?fast  ?bot=right|mixed|idk
 //   ?pace=slow|fast  ?noonb (no onboarding)
 import * as THREE from 'three';
-import {createStage} from './stage.js?v=1514-0001';
-import {BASE as WBASE, nextState, blendState, RUNS, runLength, posAt} from './motion.js?v=1514-0001';
-import {FIG} from './figs.js?v=1514-0001';
-import {Label} from './actors.js?v=1514-0001';
-import {sfx} from './audio.js?v=1514-0001';
-import * as C from './content.js?v=1514-0001';
-import * as L from './logic.js?v=1514-0001';
-import {RARITY, plusonSvg} from './plusons.js?v=1514-0001';
+import {createStage} from './stage.js?v=1614-1500';
+import {BASE as WBASE, nextState, blendState, RUNS, runLength, posAt} from './motion.js?v=1614-1500';
+import {FIG} from './figs.js?v=1614-1500';
+import {Label} from './actors.js?v=1614-1500';
+import {sfx} from './audio.js?v=1614-1500';
+import * as C from './content.js?v=1614-1500';
+import * as L from './logic.js?v=1614-1500';
+import {RARITY, plusonSvg} from './plusons.js?v=1614-1500';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -27,9 +27,17 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const wait = (s) => new Promise((r) => setTimeout(r, (FAST ? Math.min(s, 0.05) : s) * 1000));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 // [[math]] → an LTR island; plain Latin/number runs in options are isolated too.
-const rich = (s) => esc(s).replace(/\[\[(.+?)\]\]/g, '<span class="m">$1</span>');
+const rich = (s) => String(s ?? '').split(/\[\[(.+?)\]\]/).map((x, i) => i % 2 ? `<span class="m">${esc(x)}</span>` : mathRuns(x)).join('');
 const HEB = /[֐-׿]/;
-const autoMath = (s) => HEB.test(s) ? esc(s).replace(/([A-Za-z0-9εᵣ₀₁₂μ±−+·⁻¹²³⁴⁶⁸⁹/=.,\s'Δ()²]*[A-Za-z0-9][A-Za-z0-9εᵣ₀₁₂μ±−+·⁻¹²³⁴⁶⁸⁹/=.,'Δ()²]*)/g, (m) => m.trim() ? m.replace(/^(\s*)(.*?)([.,]*\s*)$/, '$1<span class="m">$2</span>$3') : m) : `<span class="m">${esc(s)}</span>`;
+// Latin, numbers and math inside Hebrew: each run becomes an LTR island, so "2r → F/4" or "v = d/t" read the right way.
+const MC = "A-Za-z0-9εᵣ₀-₉⁰-⁹⁺⁻μΩΔπθλ±−+·×÷=≈≠≤≥∝→/^.,'()°%²³¹ \\t";
+const MATH_RUN = new RegExp(`([${MC}]*[A-Za-z0-9][${MC}]*)`, 'u');
+const mathRuns = (s) => String(s ?? '').split(MATH_RUN).map((x, i) => {
+	if (!(i % 2)) return esc(x);
+	const [, a, b, c] = x.match(/^([\s).,:]*)(.*?)([\s(.,:]*)$/s);
+	return b ? `${esc(a)}<span class="m">${esc(b)}</span>${esc(c)}` : esc(x);
+}).join('');
+const autoMath = (s) => HEB.test(String(s ?? '')) ? mathRuns(s) : `<span class="m">${esc(s)}</span>`;
 const words = (s) => s.split(/\s+/).length;
 
 // ---- Quality, stage ----------------------------------------------------------------------------
@@ -474,7 +482,7 @@ function choose(q, opts, {second = false, out = -1, note = ''} = {}) {
 			p.querySelector('.idk').hidden = true;
 			resolve({ok: !!o.ok, o, i: +b.dataset.i, fast: !o.ok && Date.now() - openAt < 1500});
 		}));
-		p.querySelector('.idk').addEventListener('click', () => { L.FEED.emit('help', {}); resolve({idk: true}); });
+		p.querySelector('.idk').addEventListener('click', () => { resolve({idk: true}); });
 		// Test bot (?bot=right|mixed|idk): answers by itself, for scripted runs.
 		if (BOT) setTimeout(() => {
 			list.classList.remove('wait');
@@ -622,6 +630,27 @@ async function onboarding() {
 	L.FEED.emit('onboard', {pace});
 }
 // The notebook gates: copy the example / solve the exercise. The button opens after a minimum time.
+// "Now write in the notebook": unmistakable — a big sign in the middle, a buzz, then the bar stays lit.
+const WN_CSS = document.createElement('style');
+WN_CSS.textContent = `#writenow{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none;background:rgba(6,12,30,.55);opacity:0;transition:opacity .35s}
+#writenow.on{opacity:1}
+#writenow div{background:#ffd166;color:#1a1200;border-radius:24px;padding:22px 30px;text-align:center;box-shadow:0 18px 60px rgba(0,0,0,.5);animation:wnp 1s ease-in-out infinite alternate;max-width:88vw}
+#writenow b{display:block;font-size:clamp(28px,7vw,52px);font-weight:900;line-height:1.15}
+#writenow span{display:block;font-size:clamp(16px,3.6vw,22px);margin-top:6px;font-weight:600}
+@keyframes wnp{to{transform:scale(1.05)}}
+#copybar.on .t{font-size:1.15em;font-weight:900;color:#ffd166;animation:wnb 1.2s ease-in-out infinite alternate}
+@keyframes wnb{to{opacity:.55}}`;
+document.head.appendChild(WN_CSS);
+function writeNow(sub = 'פותחים מחברת ועט, וכותבים את מה שעל הלוח') {
+	pop('✍️ עכשיו כותבים במחברת');
+	let el = $('#writenow');
+	if (!el) { el = document.createElement('div'); el.id = 'writenow'; document.body.appendChild(el); }
+	el.innerHTML = `<div><b>✍️ עכשיו כותבים במחברת</b><span>${esc(sub)}</span></div>`;
+	requestAnimationFrame(() => el.classList.add('on'));
+	try { navigator.vibrate?.([80, 60, 80]); } catch {}
+	try { sfx.reveal(); } catch {}
+	setTimeout(() => el.classList.remove('on'), FAST || BOT ? 50 : 3200);
+}
 function gate(min, text, label, id) {
 	const bar = $('#copybar');
 	return new Promise((resolve) => {
@@ -643,11 +672,11 @@ function gate(min, text, label, id) {
 		if (FAST || BOT) setTimeout(() => ok.click(), 40);
 	});
 }
-async function copyGate(id) {
+async function copyGate(id, line = C.COPY, label = 'העתקתי ✓') {
 	wbLines.querySelectorAll('.now').forEach((e) => e.classList.remove('now'));
-	pop('✎ עכשיו מעתיקים למחברת');
-	await say(C.COPY);
-	const sec = await gate(C.COPY.min[pace], '✎ מעתיקים למחברת', 'העתקתי ✓', id);
+	writeNow();
+	await say(line);
+	const sec = await gate(line.min[pace], '✍️ עכשיו כותבים במחברת', label, id);
 	pop('');
 	st.copies.push({id, sec});
 	L.FEED.emit('copy', {id, sec, pace});
@@ -672,7 +701,7 @@ async function partOpening() {
 async function partEntry() {
 	dots(1);
 	flyTo('lobby');
-	await chapter('שלוש שאלות קצרות', 'על מה שרעננו', 'לא מבחן: זה עוזר לבחור את הקצב שלכם');
+	await chapter('שתי שאלות קצרות', 'על מה שרעננו', 'לא מבחן: זה עוזר לבחור את הקצב שלכם');
 	pop('עכשיו קראו כל שאלה וענו');
 	let score = 0;
 	for (const q of C.ENTRY) { const r = await ask(q, {skill: q.skill}); if (r.first) score++; }
@@ -688,9 +717,16 @@ async function partConcept(c, i, dot) {
 	dots(dot); setNames(i);
 	await chapter(`מושג ${i + 1}`, c.title, 'קודם רואים במעבדה, ואז כותבים על הלוח');
 	sceneSet(stateBefore(CONCEPT_AT[c.id]));
-	scn.b = await playSeq(c.world, scn.b);
-	await boardSeq(c.board);
-	await boardClose();
+	const k = takeSub();
+	if (k < 1) scn.b = await playSeq(c.world, scn.b);
+	savePos(CUR, 1);
+	if (k < 2) {
+		await boardSeq(c.board);
+		// The first concept is written in the notebook: the writing starts early in the lesson.
+		if (i === 0) await copyGate(c.id, C.COPY_RULE, 'כתבתי ✓');
+		await boardClose();
+	}
+	savePos(CUR, 2);
 	const r = await ask(c.check, {skill: c.skill});
 	await explainSeq(c.check.explain ?? [], 'ההסבר');
 	L.FEED.emit('concept', {id: c.id, first: r.first, ...lastAsk});
@@ -701,6 +737,7 @@ async function partExample(key, dot) {
 	const X = C.EXAMPLES[key];
 	dots(dot);
 	await chapter(X.title, EX_SUB[key] ?? '', 'צופים בפתרון, ואז מעתיקים למחברת');
+	takeSub(); // the solution is written again: it is what the student copies
 	await boardSeq(X.beats);
 	if (X.copy) await copyGate(key);
 	await boardClose();
@@ -832,8 +869,8 @@ async function partFinal() {
 	await chapter('המשימה המסכמת', 'פותרים במחברת', 'ובסוף מצלמים ומראים למורה');
 	await boardSeq([{...F.intro, w: [{h: V.title}, {q: V.q}, ...(F.fig ? [{fig: F.fig}] : []), {sec: 'כותבים במחברת'}, 'נתונים ← מבוקש ← נוסחה ← הצבה ← תשובה עם יחידה']}]);
 	wbLines.querySelectorAll('.now').forEach((e) => e.classList.remove('now'));
-	pop('✎ פותרים במחברת');
-	const sec = await gate(F.min[pace], '✎ פותרים במחברת', 'סיימתי ✓', 'final');
+	writeNow('פותרים את המשימה במחברת: נתונים, מבוקש, נוסחה, הצבה ותשובה');
+	const sec = await gate(F.min[pace], '✍️ עכשיו פותרים במחברת', 'סיימתי ✓', 'final');
 	pop('');
 	await playSeq([{...F.photo}], scn.b, {wb: true});
 	const sent = await card(`<div class="kick">מראים למורה</div><h2>📷 צלמו את המחברת</h2><p>הדוגמה שהעתקתם והמשימה המסכמת, בתמונה ברורה. אחר כך שלחו או הראו למורה.</p><input type="file" accept="image/*" capture="environment" multiple id="ph" style="font-size:16px;margin:8px 0">`,
@@ -886,28 +923,62 @@ async function partEnd() {
 
 // ---- The run -----------------------------------------------------------------------------------
 const ORDER = ['open', 'entry', 'c1', 'c2', 'c3', 'ex1', 'c4', 'c5', 'final', 'end'];
+// ---- Resume: a student who leaves the lesson comes back to the part they were in ----------------
+// Kept on this device per lesson and per signed-in student, with the points and the track so far.
+const POS_KEY = (() => { let who = 'guest'; try { who = JSON.parse(localStorage.getItem('ahub:student'))?.id ?? 'guest'; } catch {}
+	return `ahub:pos:${location.pathname.split('/l/')[1]?.split('/')[0] || C.LESSON.id}:${who}`; })();
+const KEEP = ['level', 'know', 'plus', 'streak', 'bestStreak', 'cards', 'gift', 'firstTry', 'asked', 'badges', 'misHits', 'path', 'rank', 'section', 'sections', 'helped', 'bonus', 'photos', 'copies', 'paceLog'];
+let CUR = 0, RESUME_SUB = 0; // the part now, and where inside it a returning student continues (once)
+function savePos(part, sub = 0) {
+	CUR = part;
+	window.AHUB_PLACE = ORDER[part] + (sub ? `·${sub}` : ''); // for the teacher's live screen (feed-bridge pings it)
+	if (FAST || BOT) return;
+	try { localStorage.setItem(POS_KEY, JSON.stringify({part, sub, at: Date.now(), pace, st: Object.fromEntries(KEEP.filter((k) => k in st).map((k) => [k, st[k]]))})); } catch {}
+}
+function loadPos() {
+	try {
+		const p = JSON.parse(localStorage.getItem(POS_KEY));
+		return p && p.part > 0 && p.part < ORDER.length - 1 && Date.now() - p.at < 21 * 864e5 ? p : null;
+	} catch { return null; }
+}
+const clearPos = () => { try { localStorage.removeItem(POS_KEY); } catch {} };
+const takeSub = () => { const k = RESUME_SUB; RESUME_SUB = 0; return k; };
 const SCENE_AT = [0, 0, 1, 2, 3, 4, 4, 5, 6, 6];
 async function run() {
-	const jump = START ?? 'open';
+	const SAVED = START || FAST || BOT ? null : loadPos();
+	const jump = START ?? (SAVED ? ORDER[SAVED.part] : 'open');
 	const from = Math.max(0, ORDER.indexOf(jump));
 	sceneSet(stateBefore(SCENE_AT[from]));
-	if (from > 1) st.level = 2;
+	if (SAVED) { RESUME_SUB = SAVED.sub ?? 0; Object.assign(st, SAVED.st); if (['fast', 'slow', 'normal'].includes(SAVED.pace)) pace = SAVED.pace; }
+	else if (from > 1) st.level = 2;
 	$('#top').classList.add('on'); $('#pace').classList.add('on'); paintPace(); setTrack(); setPlus(); dots(from);
 	if (from === 0 && !NO_ONB) await onboarding();
-	if (from <= 0) await partOpening();
-	if (from <= 1) await partEntry();
-	if (from <= 2) await partConcept(C.CONCEPTS[0], 0, 2);
-	if (from <= 3) await partConcept(C.CONCEPTS[1], 1, 3);
-	if (from <= 4) await partConcept(C.CONCEPTS[2], 2, 4);
-	if (from <= 5) await partExample('ex1', 5);
-	if (from <= 6) await partConcept(C.CONCEPTS[3], 3, 6);
-	if (from <= 7) await partConcept(C.CONCEPTS[4], 4, 7);
-	if (from <= 8) await partFinal();
+	if (from <= 0) { savePos(0); await partOpening(); }
+	if (from <= 1) { savePos(1); await partEntry(); }
+	if (from <= 2) { savePos(2); await partConcept(C.CONCEPTS[0], 0, 2); }
+	if (from <= 3) { savePos(3); await partConcept(C.CONCEPTS[1], 1, 3); }
+	if (from <= 4) { savePos(4); await partConcept(C.CONCEPTS[2], 2, 4); }
+	if (from <= 5) { savePos(5); await partExample('ex1', 5); }
+	if (from <= 6) { savePos(6); await partConcept(C.CONCEPTS[3], 3, 6); }
+	if (from <= 7) { savePos(7); await partConcept(C.CONCEPTS[4], 4, 7); }
+	if (from <= 8) { savePos(8); await partFinal(); }
+	clearPos();
 	await partSummary();
 	await partEnd();
 }
 // The build stamp, small on the intro: tells at a glance which version a phone is running.
 if (VER) { const v = document.createElement('div'); v.className = 'ver'; v.textContent = `גרסה ${VER}`; $('#intro')?.appendChild(v); }
+// A student coming back sees where they will continue, and can start over instead.
+{
+	const P = START || FAST || BOT ? null : loadPos();
+	if (P) {
+		$('#start').textContent = 'ממשיכים מאיפה שעצרתי ▶';
+		const b = document.createElement('button'); b.type = 'button'; b.className = 'restart'; b.textContent = 'מתחילים מההתחלה ↻';
+		b.style.cssText = 'margin-top:10px;background:none;border:0;color:inherit;opacity:.8;text-decoration:underline;font:inherit;cursor:pointer';
+		b.onclick = () => { clearPos(); location.reload(); };
+		$('#start').after(b);
+	}
+}
 let started = false;
 $('#start').addEventListener('click', () => {
 	if (started) return; started = true;

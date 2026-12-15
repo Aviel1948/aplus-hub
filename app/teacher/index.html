@@ -45,7 +45,7 @@
 
 <script type="module">
 import {header, $, $$, esc, pct, n1, ago, bar} from '../js/ui.js';
-import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, setMission, resetPin, lessonChoices, setLessonAssigned, classRoster, parseRoster, addStudents, removeStudent, DEMO} from '../js/api.js';
+import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, setMission, resetPin, lessonChoices, setLessonAssigned, classRoster, parseRoster, addStudents, removeStudent, lessonMarks, setLessonMark, DEMO} from '../js/api.js';
 import {avatarImg, HEROES} from '../js/model.js';
 import {LESSONS} from '../js/lessons-data.js';
 import {PLANS, planUrl} from '../js/plans.js';
@@ -88,7 +88,7 @@ const viewUrl = (l) => `${SITE}${l.path}?preview`;
 async function fillLessons(c) {
 	const box = document.querySelector(`[data-cl="${c.id}"]`); if (!box) return;
 	let L; try { L = (await lessonChoices(c.id)).filter((l) => l.assigned); } catch { box.innerHTML = '<span class="dim">לא הצלחנו לטעון את הלומדות</span>'; return; }
-	box.innerHTML = L.length ? `<b style="font-size:.95em">הלומדות של הכיתה</b>` + L.map((l) => `<a href="${esc(viewUrl(l))}" title="צפייה בלומדה" style="display:flex;gap:8px;align-items:center;padding:7px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:.92em;line-height:1.3"><span aria-hidden="true">👁</span><span>${esc(String(l.num))}. ${esc(l.title)}</span></a>${PLANS[l.id] ? `<a class="btn ghost small" href="${esc(planUrl(l.id))}" data-plan="${esc(l.id)}" style="justify-self:start">📄 מערך שיעור</a>` : ''}`).join('')
+	box.innerHTML = L.length ? `<b style="font-size:.95em">הלומדות של הכיתה</b>` + L.map((l) => `<a href="${esc(viewUrl(l))}" title="צפייה בלומדה" style="display:flex;gap:8px;align-items:center;padding:7px 10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);color:inherit;text-decoration:none;font-size:.92em;line-height:1.3"><span aria-hidden="true">👁</span><span>${esc(String(l.num))}. ${esc(l.title)}</span></a><span class="row" style="gap:6px">${PLANS[l.id] ? `<a class="btn ghost small" href="${esc(planUrl(l.id))}" data-plan="${esc(l.id)}">📄 מערך שיעור</a>` : ''}<button class="btn ghost small" data-marks="${esc(c.id)}|${esc(l.id)}">✔ מי הגיש</button></span>`).join('')
 		: '<span class="dim">עוד אין לומדות לכיתה. שייכו ב״שיוך לומדות לכיתה״.</span>';
 }
 document.addEventListener('click', async (e) => {
@@ -96,6 +96,7 @@ document.addEventListener('click', async (e) => {
 	const o = e.target.closest('[data-open]'); if (o) return openClass(o.dataset.open);
 	const ls = e.target.closest('[data-lessons]'); if (ls) return openLessons(CLASSES.find((c) => c.id === ls.dataset.lessons));
 	const ro = e.target.closest('[data-roster]'); if (ro) return openRoster(CLASSES.find((c) => c.id === ro.dataset.roster));
+	const mk = e.target.closest('[data-marks]'); if (mk) { const [cid, lid] = mk.dataset.marks.split('|'); return openMarks(CLASSES.find((c) => c.id === cid), lid); }
 	const st = e.target.closest('[data-student]'); if (st) return openStudent(st.dataset.student);
 	const ct = e.target.closest('[data-contact]'); if (ct) { await logContact(ct.dataset.contact); ct.textContent = 'נרשם ✓'; ct.disabled = true; }
 });
@@ -123,6 +124,33 @@ async function openLessons(c) {
 		catch { box.checked = !box.checked; st.textContent = 'לא נשמר, נסו שוב'; }
 		finally { box.disabled = false; fillLessons(c); }
 	}));
+}
+
+// ── Who submitted the lesson: one tap per student, saved at once (a submission is worth 100) ──
+async function openMarks(c, lessonId) {
+	const l = LESSONS.find((x) => x.id === lessonId);
+	const head = `<div class="row"><h2>מי הגיש · ${esc(l ? `${l.num}. ${l.title}` : lessonId)}</h2><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>
+		<p class="muted" style="margin:0">${esc(c.title)} · מסמנים כל מי שהגיש/ה את הלומדה. הגשה נשמרת לתלמיד/ה ונחשבת 100.</p>`;
+	$('#dlgbody').innerHTML = head + '<p class="muted">טוען…</p>';
+	if (!$('#dlg').open) $('#dlg').showModal();
+	let R, M;
+	try { [R, M] = await Promise.all([classRoster(c.id), lessonMarks(c.id, lessonId)]); } catch { $('#dlgbody').innerHTML = head + '<p class="err">לא הצלחנו לטעון. נסו שוב.</p>'; return; }
+	R.sort((a, b) => a.label.localeCompare(b.label, 'he'));
+	const count = () => { const n = $('#dlgbody').querySelectorAll('[data-mark]:checked').length; $('#mkcount').textContent = `הגישו: ${n} מתוך ${R.length}`; };
+	$('#dlgbody').innerHTML = head + `<div class="row" style="margin-top:8px"><b id="mkcount"></b><span class="sp"></span><button class="btn ghost small" id="mkall">כולם הגישו</button></div>
+		<div class="grid" style="gap:5px;margin-top:8px;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))">${R.map((s) => `<label class="row" style="gap:10px;font-weight:500;padding:8px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--line)">
+			<input type="checkbox" data-mark="${esc(s.id)}" ${M.get(s.id) ? 'checked' : ''} style="min-height:auto;width:22px;height:22px">
+			<span>${esc(s.label)}</span><span class="sp"></span><span class="dim" data-mst="${esc(s.id)}"></span></label>`).join('')}</div>`;
+	count();
+	const save = async (box, on) => {
+		const st = $('#dlgbody').querySelector(`[data-mst="${box.dataset.mark}"]`);
+		box.checked = on; box.disabled = true; st.textContent = '…';
+		try { await setLessonMark(c.id, box.dataset.mark, lessonId, on); st.textContent = on ? '100 ✓' : '✓'; }
+		catch { box.checked = !on; st.textContent = 'לא נשמר'; }
+		finally { box.disabled = false; count(); }
+	};
+	$('#dlgbody').querySelectorAll('[data-mark]').forEach((box) => box.addEventListener('change', () => save(box, box.checked)));
+	$('#mkall').onclick = () => { for (const box of $('#dlgbody').querySelectorAll('[data-mark]:not(:checked)')) save(box, true); };
 }
 
 // ── The class list: only these names can sign in ──────────────────────────

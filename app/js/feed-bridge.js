@@ -75,7 +75,7 @@ async function start() {
 	if (!FEED) return;
 	const PEND = `ahub:feed-pending:${lesson}`;
 	const queue = (() => { try { return JSON.parse(localStorage.getItem(PEND)) ?? []; } catch { return []; } })();
-	let last = Date.now(), busy = false;
+	let last = Date.now(), busy = false, soonT = 0;
 	const save = () => { try { localStorage.setItem(PEND, JSON.stringify(queue.slice(-500))); } catch {} };
 
 	const flush = async () => {
@@ -91,6 +91,7 @@ async function start() {
 					// The lesson of the class was closed and a new one opened: sign in to it again.
 					who = await ensureStudent(me);
 					attempt = who ? await rpc('start_attempt', {p_lesson_id: lesson}).catch(() => null) : null;
+					if (who) listen(who);
 					if (!attempt) { queue.length = 0; break; }
 					continue;
 				}
@@ -107,7 +108,9 @@ async function start() {
 		last = Date.now();
 		queue.push({id: crypto.randomUUID(), type, at: new Date(t ?? Date.now()).toISOString(), data});
 		save();
-		if (queue.length >= 5 || ['start', 'entry', 'help', 'section', 'final', 'achievement', 'finish', 'survey'].includes(type)) flush();
+		// Sent right away: the teacher's live screen follows the class as it happens.
+		if (['start', 'entry', 'help', 'section', 'final', 'achievement', 'finish', 'survey'].includes(type)) flush();
+		else { clearTimeout(soonT); soonT = setTimeout(flush, 400); }
 		if (type === 'achievement') setTimeout(() => survey(FEED, lesson), 2500);
 	};
 	// Events the lesson sent before this bridge was ready (the lesson keeps its own copy).
@@ -115,24 +118,57 @@ async function start() {
 		const early = (JSON.parse(localStorage.getItem('ahub:feed') ?? '[]') ?? []).filter((e) => e.t >= performance.timeOrigin - 1000); // this page load only (a lesson's own id may differ from its folder)
 		for (const e of early) FEED.send(e);
 	} catch {}
-	setInterval(flush, 10000);
+	setInterval(flush, 5000);
 	addEventListener('pagehide', flush);
 	addEventListener('online', flush);
 	flush();
 
 	// ── Live class: the teacher's actions, for the class and for this student ──
-	try {
-		const st = await rpc('session_state');
-		pause(!!st?.paused);
-		await c.realtime.setAuth();
-		const onAction = ({payload: a}) => {
-			const i = {kind: a.kind, body: a.message};
-			show(i);
-			window.dispatchEvent(new CustomEvent('ahub:intervention', {detail: i}));
-		};
-		c.channel(`session:${who.class_session_id}:control`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).subscribe();
-		c.channel(`session:${who.class_session_id}:student:${who.student_id}`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).subscribe();
-	} catch {}
+	// The channels follow the session the student is in (it can change when they sign in again).
+	let chans = [], on = null;
+	const onAction = ({payload: a}) => {
+		const i = {kind: a.kind, body: a.message};
+		show(i);
+		window.dispatchEvent(new CustomEvent('ahub:intervention', {detail: i}));
+	};
+	async function listen(w) {
+		if (!w?.class_session_id || on === w.class_session_id) return;
+		on = w.class_session_id;
+		try {
+			for (const ch of chans) c.removeChannel(ch);
+			await c.realtime.setAuth();
+			chans = [
+				c.channel(`session:${w.class_session_id}:control`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).subscribe(),
+				c.channel(`session:${w.class_session_id}:student:${w.student_id}`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).subscribe(),
+				c.channel(`session:${w.class_session_id}:league`, {config: {private: true}}).on('broadcast', {event: 'state'}, ({payload}) => League.update(payload)).subscribe(),
+			];
+			League.load(await rpc('session_board').catch(() => null));
+		} catch {}
+	}
+	// The server is the truth for "eyes on me": checked on load, when the tab comes back, and every
+	// few seconds while paused, so a missed "resume" never leaves a student stuck.
+	const check = async () => { try { const st = await rpc('session_state'); pause(!!st?.paused, true); } catch {} };
+	pauseCheck = check;
+	await check();
+	listen(who);
+	document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { check(); ping(true); } });
+
+	// ── "I am here": where the student is in the lesson (window.AHUB_PLACE, set by the lesson), sent when
+	// it changes and every 15 seconds while the lesson is on screen. One row is updated, no event is written. ──
+	let lastPlace, lastPing = 0;
+	const ping = async (force) => {
+		if (document.visibilityState !== 'visible' || !attempt) return;
+		const place = typeof window.AHUB_PLACE === 'string' ? window.AHUB_PLACE : null;
+		if (!force && place === lastPlace && Date.now() - lastPing < 15000) return;
+		lastPlace = place; lastPing = Date.now();
+		try { await rpc('ping', {p_attempt_id: attempt, p_place: place}); } catch {}
+	};
+	setInterval(() => ping(false), 2000);
+	ping(true);
+
+	// ── The help button: always there, so a student can ask the teacher for help (and only then is
+	// "asked for help" shown on the live screen). ──
+	helpButton(() => FEED.send({type: 'help', t: Date.now(), kind: 'hand'}));
 
 	// ── Notebook photos: any image the student picks goes to the private bucket, under the key the
 	// server gives for this run; the server checks the file is there and gives the pluses once. ──
@@ -183,13 +219,20 @@ export function show(i) {
 	ov.querySelector('button').onclick = () => ov.remove();
 	try { navigator.vibrate?.(60); } catch {}
 }
-let paused = null;
-export function pause(on) {
+let paused = null, pauseCheck = null, pollT = 0, pausedAt = 0, forgotten = false;
+const MAX_PAUSE = 15 * 60 * 1000; // a pause the teacher forgot lets go by itself
+// fromServer: the state read from the server (not a fresh "pause" from the teacher just now).
+export function pause(on, fromServer = false) {
+	if (on && !fromServer) forgotten = false;
+	if (on && paused && Date.now() - pausedAt > MAX_PAUSE) { on = false; forgotten = true; }
+	if (on && fromServer && forgotten) on = false;
 	if (on && !paused) {
+		pausedAt = Date.now();
+		clearInterval(pollT); pollT = setInterval(() => pauseCheck?.(), 8000);
 		paused = ui('ahb-pause', '<div class="ahb-big">עיניים אל המורה</div><p>הלומדה מחכה. ממשיכים כשהמורה משחרר/ת.</p>');
 		document.querySelectorAll('video,audio').forEach((m) => { if (!m.paused) { m.dataset.ahbPaused = '1'; m.pause(); } });
 	} else if (!on && paused) {
-		paused.remove(); paused = null;
+		paused.remove(); paused = null; clearInterval(pollT);
 		document.querySelectorAll('[data-ahb-paused]').forEach((m) => { delete m.dataset.ahbPaused; m.play?.().catch(() => {}); });
 	}
 }
@@ -211,3 +254,107 @@ export function survey(FEED, lesson) {
 		ov.remove();
 	};
 }
+
+// ── Floating help button ──────────────────────────────────────────────────
+const CSS2 = `
+.ahb-dock{position:fixed;top:58px;right:10px;z-index:2147482000;display:grid;gap:8px;justify-items:end;font-family:system-ui,'Heebo',sans-serif;direction:rtl}
+.ahb-help{font:inherit;font-weight:800;font-size:15px;border:2px solid #ffd166;background:#14244d;color:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;align-items:center;gap:6px}
+.ahb-help.sent{background:#ffd166;color:#14244d}
+.ahb-help:disabled{cursor:default}
+.ahb-lg{font:inherit;font-weight:800;font-size:15px;border:2px solid #5ee0c0;background:#14244d;color:#fff;border-radius:999px;padding:7px 12px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.ahb-lg[hidden]{display:none}
+.ahb-lgp{position:fixed;top:58px;right:10px;width:min(300px,86vw);z-index:2147482001;background:#0f1d3d;color:#eef3ff;border:2px solid #5ee0c0;border-radius:18px;padding:14px;font-family:system-ui,'Heebo',sans-serif;direction:rtl;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.ahb-lgp h4{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.ahb-lgp h4 button{font:inherit;background:none;border:0;color:#eef3ff;font-size:20px;cursor:pointer}
+.ahb-lgp ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.ahb-lgp li{display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:10px;background:rgba(255,255,255,.05)}
+.ahb-lgp li.me{background:#5ee0c0;color:#062018;font-weight:800}
+.ahb-lgp li b{min-width:22px;text-align:center}.ahb-lgp li span{flex:1}.ahb-lgp li i{font-style:normal;font-variant-numeric:tabular-nums}
+.ahb-goal{margin-top:10px;font-size:13px}.ahb-bar{height:10px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:4px}.ahb-bar i{display:block;height:100%;background:linear-gradient(90deg,#5ee0c0,#ffd166)}
+.ahb-toast{position:fixed;top:14px;left:50%;transform:translate(-50%,-20px);opacity:0;z-index:2147482002;background:#ffd166;color:#14244d;font-weight:800;font-family:system-ui,'Heebo',sans-serif;direction:rtl;padding:9px 16px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:.35s;pointer-events:none;white-space:nowrap}
+.ahb-toast.on{opacity:1;transform:translate(-50%,0)}
+@media print{.ahb-dock,.ahb-lgp,.ahb-toast{display:none}}`;
+let dock = null;
+function getDock() {
+	if (dock) return dock;
+	if (!document.getElementById('ahb-css2')) document.head.append(Object.assign(document.createElement('style'), {id: 'ahb-css2', textContent: CSS2}));
+	dock = document.createElement('div');
+	dock.className = 'ahb-dock';
+	document.body.append(dock);
+	return dock;
+}
+export function helpButton(send) {
+	const b = Object.assign(document.createElement('button'), {type: 'button', className: 'ahb-help'});
+	b.setAttribute('aria-label', 'מבקשים עזרה מהמורה');
+	const idle = () => { b.classList.remove('sent'); b.disabled = false; b.innerHTML = '✋ צריך/ה עזרה'; };
+	idle();
+	b.onclick = () => {
+		send();
+		b.classList.add('sent'); b.disabled = true; b.innerHTML = '✓ המורה יודע/ת';
+		try { navigator.vibrate?.(40); } catch {}
+		setTimeout(idle, 60000); // once a minute at most
+	};
+	getDock().append(b);
+}
+function toast(text) {
+	if (!document.getElementById('ahb-css2')) getDock();
+	const t = Object.assign(document.createElement('div'), {className: 'ahb-toast', textContent: text});
+	document.body.append(t);
+	requestAnimationFrame(() => t.classList.add('on'));
+	setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 400); }, 2600);
+}
+
+// ── The class league: everyone in the class lesson sees the race (names as the class list shows them,
+// pluses only), a toast when someone passes you or you pass someone, and the class's shared goal. ──
+const League = (() => {
+	const rows = new Map(); let me = null, pill = null, panel = null, lastRank = 0, ready = false, lastToast = 0;
+	const sorted = () => [...rows.values()].sort((a, b) => b.plus - a.plus || a.label.localeCompare(b.label, 'he'));
+	const rankOf = (list) => list.findIndex((r) => r.label === me) + 1;
+	const say = (t) => { if (Date.now() - lastToast > 4000) { lastToast = Date.now(); toast(t); } };
+	function draw() {
+		if (!me || rows.size < 2) { if (pill) pill.hidden = true; return; }
+		const list = sorted(), rank = rankOf(list);
+		if (!pill) {
+			pill = Object.assign(document.createElement('button'), {type: 'button', className: 'ahb-lg'});
+			pill.onclick = () => { panel ? close() : open(); };
+			getDock().prepend(pill);
+		}
+		pill.hidden = false;
+		pill.textContent = rank ? `🏆 מקום ${rank} מתוך ${list.length}` : `🏆 ליגת הכיתה`;
+		if (panel) fill();
+	}
+	const total = () => [...rows.values()].reduce((n, r) => n + (r.plus || 0), 0);
+	const goal = () => Math.max(500, Math.ceil((rows.size * 150) / 250) * 250);
+	function fill() {
+		const list = sorted(), top = list.slice(0, 8), rank = rankOf(list);
+		const mine = rank > 8 ? list[rank - 1] : null;
+		const li = (r, i) => `<li class="${r.label === me ? 'me' : ''}"><b>${i + 1 <= 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</b><span>${esc(r.label)}</span><i>${r.plus || 0}+</i></li>`;
+		const t = total(), g = goal();
+		panel.innerHTML = `<h4>🏆 ליגת הכיתה <button type="button" aria-label="סגירה">×</button></h4><ol>${top.map(li).join('')}${mine ? `<li style="opacity:.6;justify-content:center">⋯</li>${li(mine, rank - 1)}` : ''}</ol>
+			<div class="ahb-goal">💪 יעד משותף לכיתה: <b>${t}</b> מתוך ${g} פלוסים${t >= g ? ' · הושג! 🎉' : ''}<div class="ahb-bar"><i style="width:${Math.min(100, Math.round((100 * t) / g))}%"></i></div></div>`;
+		panel.querySelector('button').onclick = close;
+	}
+	function open() { panel = document.createElement('div'); panel.className = 'ahb-lgp'; document.body.append(panel); fill(); }
+	function close() { panel?.remove(); panel = null; }
+	return {
+		load(b) {
+			if (!b) return;
+			me = b.me ?? me;
+			for (const r of b.students ?? []) rows.set(r.label, {label: r.label, plus: r.plus || 0});
+			lastRank = rankOf(sorted()); ready = true; draw();
+		},
+		update(x) {
+			if (!x?.label) return;
+			const before = rows.get(x.label)?.plus ?? 0, goalWas = total() >= goal();
+			rows.set(x.label, {label: x.label, plus: x.plus || 0});
+			const list = sorted(), rank = rankOf(list);
+			if (ready && me && rank) {
+				if (x.label !== me && (x.plus || 0) > before && rank > lastRank) say(`⚡ ${x.label} עקף/ה אותך! קדימה!`);
+				else if (x.label === me && rank < lastRank) say(rank === 1 ? '👑 את/ה במקום הראשון!' : `🚀 עלית למקום ${rank}!`);
+				if (!goalWas && total() >= goal()) say('🎉 הכיתה הגיעה ליעד המשותף!');
+			}
+			if (rank) lastRank = rank;
+			draw();
+		},
+	};
+})();

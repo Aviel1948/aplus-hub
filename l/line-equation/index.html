@@ -2500,7 +2500,7 @@ function choose(options, {q = '', given = '', prompt = '', note = '', out = -1, 
 			});
 			list.append(b);
 		});
-		dk.addEventListener('click', () => { track(null); FEED.emit('help', {}); GAME.combo = 0; hud(); finish({ok: false, dontKnow: true}); });
+		dk.addEventListener('click', () => { track(null); GAME.combo = 0; /* "I don't know" is not a request for help: the floating help button is */ hud(); finish({ok: false, dontKnow: true}); });
 		if (guessRun >= 2 && !window.__fast) {
 			guessRun = 0;
 			list.classList.add('locked');
@@ -3653,4 +3653,4 @@ async function surveyOnly() {
 	}
 }
 </script>
-<script type="module" src="../../app/js/feed-bridge.js?v=1314-open"></script></body></html>
+<script type="module" src="../../app/js/feed-bridge.js?v=1614-b"></script></body></html>

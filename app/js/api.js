@@ -4,7 +4,7 @@
 // stars, first try, guesses, minutes). Which backend: app/js/config.js.
 import {SUPABASE_URL, TEACHER_EMAIL_DOMAIN} from './config.js';
 import {LESSONS, CLASSES as CLASS_LIST} from './lessons-data.js';
-import {rankOf, nextRank, WEEK, SAVED_MIN, LIVE, PHASES} from './model.js';
+import {rankOf, nextRank, WEEK, SAVED_MIN, LIVE, PHASES, placeName} from './model.js';
 import {supa, rpc, ensureSignedIn, ensureStudent, deviceId} from './sb.js';
 
 export const DEMO = !SUPABASE_URL;
@@ -376,6 +376,18 @@ export async function setLessonAssigned(classId, lessonId, on) {
 	else await rpc('unassign_lesson', {p_class_id, p_lesson_id: lessonId});
 	return true;
 }
+// Who submitted a lesson: the teacher's mark at the end of the lesson (a submission is worth 100).
+const MARKS_DEMO = new Map();
+export async function lessonMarks(classId, lessonId) {
+	if (DEMO) return new Map([...MARKS_DEMO].filter(([k]) => k.startsWith(`${classId}|${lessonId}|`)).map(([k, v]) => [k.split('|')[2], v]));
+	const rows = await rpc('class_marks', {p_class_id: await classUuid(classId), p_lesson_id: lessonId});
+	return new Map((rows ?? []).map((r) => [r.student_id, !!r.submitted]));
+}
+export async function setLessonMark(classId, studentId, lessonId, submitted) {
+	if (DEMO) { MARKS_DEMO.set(`${classId}|${lessonId}|${studentId}`, submitted); return true; }
+	await rpc('set_mark', {p_class_id: await classUuid(classId), p_student_id: studentId, p_lesson_id: lessonId, p_submitted: !!submitted});
+	return true;
+}
 // The school's name (school admin). The stored teacher session shows the new name too.
 export async function renameSchool(name) {
 	const t = teacherSession();
@@ -452,13 +464,19 @@ export async function startLive(classId, lessonId, onEvent) {
 	await rpc('set_session_lesson', {p_class_session_id: sid, p_lesson_id: lessonId});
 	await c.realtime.setAuth();
 	// The server sends one state per student after every event (live.send_state); the screen wants
-	// events, so each change of the counters becomes one event.
+	// events, so each change of the counters becomes one event. A student in another lesson is shown
+	// as such (their counters on the server are for the lesson they are in now).
 	const prev = new Map();
 	const emitFrom = (x) => {
-		const p = prev.get(x.student_id) ?? {correct: 0, wrong: 0, helps: 0};
+		const other = x.lesson && x.lesson !== lessonId;
+		const p0 = prev.get(x.student_id);
+		if (p0 && Date.parse(p0.at) > Date.parse(x.at)) return; // an older state (the snapshot after a newer broadcast)
+		const p = p0 && p0.lesson === x.lesson ? p0 : {correct: 0, wrong: 0, helps: 0};
 		prev.set(x.student_id, x);
-		const base = {student: x.student_id, name: x.label, avatar: x.avatar, step: x.status === 'done' ? PHASES.length - 1 : x.phase ?? 0,
-			stepName: PHASES[x.status === 'done' ? PHASES.length - 1 : x.phase ?? 0], t: Date.parse(x.at) || Date.now()};
+		const step = x.status === 'done' ? PHASES.length - 1 : x.phase ?? 0;
+		const base = {student: x.student_id, name: x.label, avatar: x.avatar, lesson: x.lesson ?? null, other: !!other, step, place: x.place ?? null,
+			stepName: placeName(x.place) ?? PHASES[step], t: Date.parse(x.at) || Date.now()};
+		if (other) return onEvent({...base, type: 'progress'});
 		let n = 0;
 		for (let i = p.correct; i < x.correct; i++, n++) onEvent({...base, type: 'practice', right: true});
 		for (let i = p.wrong; i < x.wrong; i++, n++) onEvent({...base, type: 'practice', right: false, ms: x.status === 'guess' ? 0 : undefined});
@@ -469,7 +487,13 @@ export async function startLive(classId, lessonId, onEvent) {
 		.on('broadcast', {event: 'state'}, ({payload}) => emitFrom(payload))
 		.on('broadcast', {event: 'alert'}, ({payload: a}) => { if (a.kind === 'misconception') onEvent({type: 'mis', student: a.student_id, mis: a.detail, t: Date.now()}); })
 		.subscribe();
-	return {session: {id: sid, classId, lessonId, startedAt: Date.now()}, steps: null, students: await classStudents(classId),
+	// What is already there: students who were working before the screen opened (or before a reload).
+	const snap = await rpc('live_snapshot', {p_class_session_id: sid}).catch(() => null);
+	const students = await classStudents(classId);
+	const replay = () => { for (const x of snap?.students ?? []) emitFrom(x); };
+	return {session: {id: sid, classId, lessonId, startedAt: Date.now()}, steps: null, students, paused: !!snap?.paused, replay,
+		// Switching to another lesson keeps the same session (the students stay signed in).
+		switchLesson: async (id) => { await rpc('assign_lesson', {p_class_id: row.uuid, p_lesson_id: id, p_due_at: null}).catch(() => {}); await rpc('set_session_lesson', {p_class_session_id: sid, p_lesson_id: id}); },
 		stop: async () => { await c.removeChannel(ch); await rpc('end_class_session', {p_class_session_id: sid}).catch(() => {}); }};
 }
 export async function intervene(sessionId, studentId, kind, body) {

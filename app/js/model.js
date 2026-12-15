@@ -54,8 +54,9 @@ export const PHASE_OF = {start: 0, onboard: 0, pace: 0, entry: 1, concept: 2, co
 export const PMF = {q: 'איך תרגישו אם לא תוכלו להשתמש יותר ב-A⁺-Hub?', a: ['מאוד מאוכזבים', 'קצת מאוכזבים', 'לא מאוכזבים']};
 
 export const LIVE = {
-	stuckSec: 120,      // the same step for 2 minutes without a right answer → "stuck"
-	idleSec: 90,        // no event for 90 s → "idle"
+	stuckSec: 180,      // a wrong answer and then 3 minutes in the same place with no right answer → "stuck"
+	stuckWrong: 3,      // or 3 wrong answers in a row (time alone, like a long explanation, is never "stuck")
+	idleSec: 60,        // no sign of life for 60 s (the lesson pings every 15 s while on screen) → "idle"
 	jamMin: 3,          // 3 or more students stuck on the same step → a jam ("פקק")
 	rapidMs: 1500,      // an answer under 1.5 s is a guess (docs/ADAPTIVE.md)
 };
@@ -70,3 +71,15 @@ export const STATUS = {
 
 // Teacher time saved, per action the system does instead of the teacher (minutes, conservative).
 export const SAVED_MIN = {autoChecked: 0.5, dictationLine: 0.3, notebookTask: 2, report: 15, liveAlert: 1};
+
+// Where a student is in a lesson, from the place the lesson reports (window.AHUB_PLACE → api.ping).
+export function placeName(p) {
+	if (!p) return null;
+	const [part, sub] = String(p).split('·');
+	const m = part.match(/^([a-z]+)(\d*)$/);
+	if (!m) return null;
+	const [, k, n] = m;
+	const base = {open: 'פתיחה', entry: 'שאלות כניסה', c: `מושג ${n}`, ex: `דוגמה ${n}`, guided: 'תרגול מודרך', practice: 'תרגול', final: 'משימת מחברת', end: 'סיום', s: `תחנה ${n}`}[k];
+	if (!base) return null;
+	return k === 'c' && sub ? `${base} · ${sub === '1' ? 'לוח וכתיבה' : 'שאלה'}` : k === 'c' ? `${base} · הדגמה` : base;
+}

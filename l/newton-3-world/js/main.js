@@ -3,10 +3,10 @@
 // force pair drawn to scale → one question aimed at a known misconception (M1–M4, docs/PHYSICS.md).
 // All motion is closed-form from the shared units/phys.mjs (copied here by scripts/build-world.mjs).
 import * as THREE from 'three';
-import {createWorld, buildProps, createSpace, PLACES, glowTexture, WATER_Y} from './world.js?v=1312-0033';
-import {makePerson, makeFPArms, Arrow3D, Label} from './actors.js?v=1312-0033';
-import {sfx} from './audio.js?v=1312-0033';
-import {pushOff, pushOffStop, fly as flyMotion, G} from './phys.js?v=1312-0033';
+import {createWorld, buildProps, createSpace, PLACES, glowTexture, WATER_Y} from './world.js?v=1614-1500';
+import {makePerson, makeFPArms, Arrow3D, Label} from './actors.js?v=1614-1500';
+import {sfx} from './audio.js?v=1614-1500';
+import {pushOff, pushOffStop, fly as flyMotion, G} from './phys.js?v=1614-1500';
 
 // The class feed: the same events as every A⁺-Hub lesson (docs/app/FOR-ROI.md). It stays on this
 // device and reaches a class board in the same browser; on the site, app/js/feed-bridge.js fills in
@@ -228,7 +228,7 @@ function ask(q, seed = 1) {
 		const lock = () => opts.querySelectorAll('.opt').forEach((b) => (b.disabled = true));
 		idk.onclick = () => {
 			sfx.click();
-			if (!usedIdk) { usedIdk = true; tries++; FEED.emit('help', {}); fb.className = 'on hint'; fb.innerHTML = '💡 ' + q.hint; return; }
+			if (!usedIdk) { usedIdk = true; tries++; fb.className = 'on hint'; fb.innerHTML = '💡 ' + q.hint; return; }
 		};
 		opts.onclick = (e) => {
 			const b = e.target.closest('.opt');
@@ -837,12 +837,20 @@ async function ending() {
 	instr('כל הכבוד!');
 }
 
+// --- Resume: a student who leaves comes back to the station they were at ----------------------
+const POS_KEY = (() => { let who = 'guest'; try { who = JSON.parse(localStorage.getItem('ahub:student'))?.id ?? 'guest'; } catch {}
+	return `ahub:pos:newton-3-world:${who}`; })();
+const savePos = (station) => { window.AHUB_PLACE = `s${station}`; try { localStorage.setItem(POS_KEY, JSON.stringify({station, score, at: Date.now()})); } catch {} };
+const clearPos = () => { try { localStorage.removeItem(POS_KEY); } catch {} };
+const SAVED = (() => { if (new URLSearchParams(location.search).has('s')) return null;
+	try { const p = JSON.parse(localStorage.getItem(POS_KEY)); return p && p.station > 1 && p.station <= 5 && Date.now() - p.at < 21 * 864e5 ? p : null; } catch { return null; } })();
 // --- Start --------------------------------------------------------------------------------------
 async function run() {
 	$('#top').classList.add('on');
 	$('#dots').innerHTML = '<i></i><i></i><i></i><i></i><i></i>';
 	setStars();
-	const from = +(new URLSearchParams(location.search).get('s') || 1);
+	const from = +(new URLSearchParams(location.search).get('s') || SAVED?.station || 1);
+	if (SAVED) { score = SAVED.score ?? 0; setStars(); }
 	if (from <= 1) {
 		await flyTo(V(-4, 9, 26), V(2, 0.5, 2), 4.2, {fn: ease});
 		$('#hint').classList.add('on');
@@ -850,7 +858,8 @@ async function run() {
 		$('#hint').classList.remove('on');
 	}
 	const S = [stationWall, stationSkaters, stationBoat, stationRocket, stationBook];
-	for (let i = from - 1; i < S.length; i++) await S[i]();
+	for (let i = from - 1; i < S.length; i++) { savePos(i + 1); await S[i](); }
+	clearPos();
 	await ending();
 }
 
@@ -864,7 +873,10 @@ applyView();
 requestAnimationFrame(frame);
 // tell the student when the world is ready
 setTimeout(() => { $('#page').classList.add('cross'); }, 500);
-setTimeout(() => { const g = $('#go'); g.disabled = false; g.textContent = 'יוצאים לפארק ▶'; $('#instr').textContent = ''; }, 900);
+setTimeout(() => { const g = $('#go'); g.disabled = false; g.textContent = SAVED ? 'ממשיכים מהתחנה שעצרתי בה ▶' : 'יוצאים לפארק ▶'; $('#instr').textContent = '';
+	if (SAVED && !$('#restart')) { const b = document.createElement('button'); b.id = 'restart'; b.type = 'button'; b.textContent = 'מתחילים מההתחלה ↻';
+		b.style.cssText = 'margin-top:10px;background:none;border:0;color:inherit;opacity:.8;text-decoration:underline;font:inherit;cursor:pointer';
+		b.onclick = () => { clearPos(); location.reload(); }; g.after(b); } }, 900);
 $('#go').onclick = () => {
 	sfx.start(); sfx.whoosh(1.6, false);
 	$('#intro').classList.add('gone');

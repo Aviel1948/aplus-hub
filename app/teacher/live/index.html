@@ -37,7 +37,11 @@
 .alert.hot { background: rgba(255, 143, 163, .16); border: 1px solid var(--almost); }
 .proj .name, .proj .tile .h b { visibility: hidden; }
 .proj .tile img { filter: blur(6px); }
-.paused { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(7, 13, 61, .7); z-index: 40; pointer-events: none; font-size: 40px; font-weight: 900; }
+.paused { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 22px; background: rgba(7, 13, 61, .82); z-index: 40; font-size: 40px; font-weight: 900; text-align: center; }
+.paused .btn { font-size: 22px; padding: 16px 28px; }
+.paused p { margin: 0; font-size: 18px; font-weight: 500; color: var(--soft); }
+.tile.other { opacity: .75; border-style: dashed; }
+#pause.on { background: var(--plus); color: #062018; }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -71,7 +75,7 @@
 		</div>
 	</div>
 </main>
-<div class="paused" id="pausedov" hidden>✋ עיניים אל המורה</div>
+<div class="paused" id="pausedov" hidden role="dialog" aria-label="עיניים אל המורה"><div>✋ עיניים אל המורה</div><p>הלומדות של התלמידים מחכות עכשיו.</p><button class="btn" id="release">▶ משחררים: כולם ממשיכים ללמוד</button></div>
 <dialog id="dlg"><div class="dlg" id="dlgbody"></div></dialog>
 
 <script type="module">
@@ -97,43 +101,57 @@ $('#lesson').innerHTML = (mine.length ? `<optgroup label="הלומדות של ה
 if (mine.length) $('#lesson').value = mine.at(-1).id;
 
 const S = new Map(); // student id → live state
-let L = null, t0 = 0, steps = [];
+let L = null, t0 = 0, steps = [], lessonId = null;
 const MIS_NOW = new Map(); // mis tag → [time]
 
 $('#start').onclick = async () => {
 	$('#start').disabled = true;
-	const lessonId = $('#lesson').value;
+	lessonId = $('#lesson').value;
 	L = await startLive(classId, lessonId, onEvent);
 	steps = L.steps ?? PHASES;
-	for (const s of L.students) S.set(s.id, {s, step: -1, stepName: 'עוד לא נכנס/ה', since: Date.now(), last: 0, answers: [], rapid: [], help: 0, wrongRun: 0, plus: 0, talked: false});
+	for (const s of L.students) S.set(s.id, fresh(s));
+	L.replay?.(); // students who were already working
+	setPaused(!!L.paused);
 	t0 = Date.now();
 	$('#setup').hidden = true; $('#live').hidden = false;
-	$('#title').textContent = `${C.title} · ${LESSONS.find((l) => l.id === lessonId)?.title ?? ''}`;
+	setTitle();
 	setInterval(render, 1000); render();
 };
 
+const fresh = (s) => ({s, step: -1, stepName: 'עוד לא נכנס/ה', since: Date.now(), last: 0, answers: [], rapid: [], help: 0, wrongRun: 0, plus: 0, talked: false, other: null});
+const titleOf = (id) => choices.find((l) => l.id === id)?.title ?? LESSONS.find((l) => l.id === id)?.title ?? id;
+const setTitle = () => { $('#title').textContent = `${C.title} · ${titleOf(lessonId)}`; };
 function onEvent(e) {
 	if (e.type === 'mis') { const a = MIS_NOW.get(e.mis) ?? []; a.push(e.t ?? Date.now()); MIS_NOW.set(e.mis, a); return; }
 	// A student who joined the class during the lesson.
 	if (!S.has(e.student) && e.name) S.set(e.student, {s: {id: e.student, name: e.name, avatar: e.avatar}, step: -1, stepName: '', since: Date.now(), last: 0, answers: [], rapid: [], help: 0, wrongRun: 0, plus: 0, talked: false});
 	const st = S.get(e.student); if (!st) return;
 	const now = e.t ?? Date.now();
-	if (e.step !== st.step) { st.step = e.step; st.stepName = e.stepName ?? steps[e.step] ?? ''; st.since = now; st.wrongRun = 0; }
-	st.last = now;
+	// A student working in another lesson: shown apart, not counted in this lesson.
+	if (e.other) { Object.assign(st, fresh(st.s), {talked: st.talked, other: e.lesson, last: now}); return; }
+	if (st.other) { Object.assign(st, fresh(st.s), {talked: st.talked}); }
+	// A new step or a new place in the lesson: the clock of "how long here" starts again.
+	if (e.step !== st.step || (e.place && e.place !== st.place)) { st.step = e.step; st.since = now; st.wrongRun = 0; st.wrongAt = 0; }
+	if (e.place) st.place = e.place;
+	st.stepName = e.stepName ?? steps[e.step] ?? st.stepName ?? '';
+	st.last = Math.max(st.last, now);
 	if (e.type === 'help') { st.help = now; return; }
 	if (e.type === 'practice' || e.type === 'concept' || e.type === 'guided') {
 		st.answers.push(e.right ? 'r' : 'w'); st.answers = st.answers.slice(-6);
-		if (e.right) { st.plus += 10; st.wrongRun = 0; } else st.wrongRun++;
+		if (e.right) { st.plus += 10; st.wrongRun = 0; st.wrongAt = 0; } else { st.wrongRun++; st.wrongAt = now; }
 		if ((e.ms ?? 9999) < LIVE.rapidMs) st.rapid.push(now);
 		if (e.mis) { const a = MIS_NOW.get(e.mis) ?? []; a.push(now); MIS_NOW.set(e.mis, a); }
 	}
 }
 function status(st, now) {
+	if (st.other) return 'other';
 	if (st.step < 0) return 'idle';
 	if (st.step >= steps.length - 1) return 'done';
 	if (now - st.help < 60000) return 'help';
 	if (st.rapid.filter((t) => now - t < 90000).length >= 2) return 'guess';
-	if ((now - st.since) / 1000 > LIVE.stuckSec || st.wrongRun >= 3) return 'stuck';
+	// Stuck only after real trouble: several wrong answers in a row, or a wrong answer and then minutes
+	// in the same place without getting it right. A long explanation or a long notebook task is not "stuck".
+	if (st.wrongRun >= LIVE.stuckWrong || (st.wrongAt && (now - st.wrongAt) / 1000 > LIVE.stuckSec && (now - st.since) / 1000 > LIVE.stuckSec)) return 'stuck';
 	if ((now - st.last) / 1000 > LIVE.idleSec) return 'idle';
 	return 'ok';
 }
@@ -143,7 +161,8 @@ const face = (s) => s.avatar?.hero && HEROES[s.avatar.hero] ? `<img src="${avata
 function render() {
 	const now = Date.now();
 	$('#clock').textContent = mmss(now - t0);
-	const list = [...S.values()].map((st) => ({...st, st: status(st, now)}));
+	const all = [...S.values()].map((st) => ({...st, st: status(st, now)}));
+	const away = all.filter((x) => x.st === 'other'), list = all.filter((x) => x.st !== 'other');
 	const inLesson = list.filter((x) => x.step >= 0).length;
 	$('#count').textContent = `${inLesson}/${list.length} בלומדה`;
 	// Funnel + jams: a step where LIVE.jamMin or more students are stuck.
@@ -158,9 +177,17 @@ function render() {
 			<span class="row" style="gap:6px"><span class="chip ${STATUS[x.st].cls}">${STATUS[x.st].name}</span>${x.talked ? '<span class="chip info">💬</span>' : ''}</span>
 			<span class="dim">${esc(x.stepName)}${x.step >= 0 ? ` · ${mmss(now - x.since)}` : ''}</span>
 			<span class="dots">${x.answers.map((a) => `<i class="${a}"></i>`).join('')}</span>
+		</button>`).join('') + away.map((x) => `
+		<button class="tile other" data-id="${esc(x.s.id)}">
+			<span class="h">${face(x.s)}<b>${esc(x.s.name)}</b></span>
+			<span class="row" style="gap:6px"><span class="chip">בלומדה אחרת</span></span>
+			<span class="dim">${esc(titleOf(x.other))}</span>
 		</button>`).join('');
 	// Alerts the teacher can act on now.
 	const A = [];
+	// Students in another lesson: the teacher may have picked the wrong one.
+	const byLesson = new Map(); for (const x of away) byLesson.set(x.other, (byLesson.get(x.other) ?? 0) + 1);
+	for (const [id, n] of [...byLesson].sort((a, b) => b[1] - a[1])) A.push(`<div class="alert hot"><b>${n} תלמידים עובדים בלומדה אחרת</b><span>${esc(titleOf(id))}</span><button class="btn small" data-switch="${esc(id)}">עוברים לצפות בלומדה הזו</button></div>`);
 	for (const j of jams) A.push(`<div class="alert hot"><b>פקק ב"${esc(steps[j.i])}"</b><span>${j.n} תלמידים תקועים כאן. אולי שווה הסבר קצר לכולם.</span><button class="btn small" data-all="${j.i}">שולחים הסבר לכל התקועים</button></div>`);
 	const help = list.filter((x) => x.st === 'help');
 	if (help.length) A.push(`<div class="alert"><b>✋ ביקשו עזרה</b><span>${help.map((x) => `<span class="name">${esc(x.s.name)}</span>`).join(', ')}</span></div>`);
@@ -176,6 +203,8 @@ function render() {
 
 document.addEventListener('click', async (e) => {
 	const t = e.target.closest('.tile'); if (t) return openStudent(t.dataset.id);
+	const sw = e.target.closest('[data-switch]');
+	if (sw) { sw.disabled = true; await L.switchLesson?.(sw.dataset.switch); lessonId = sw.dataset.switch; for (const [id, st] of S) S.set(id, Object.assign(fresh(st.s), {talked: st.talked})); L.replay?.(); setTitle(); render(); return; }
 	const all = e.target.closest('[data-all]');
 	if (all) { const ids = [...S.values()].filter((x) => x.step === +all.dataset.all && status(x, Date.now()) === 'stuck').map((x) => x.s.id); for (const id of ids) await intervene(L.session.id, id, 'video', steps[+all.dataset.all]); all.textContent = `נשלח ל־${ids.length} ✓`; all.disabled = true; }
 });
@@ -194,10 +223,25 @@ function openStudent(id) {
 	};
 	$('#dlg').showModal();
 }
+// "Eyes on me": one state, the same on the button and on the overlay, and always a way to let go.
 let paused = false;
-$('#pause').onclick = async () => { paused = !paused; await intervene(L.session.id, null, paused ? 'pause' : 'resume'); $('#pause').textContent = paused ? '▶ ממשיכים' : '✋ עיניים אליי'; $('#pausedov').hidden = !paused; };
+function setPaused(on) {
+	paused = on;
+	$('#pause').textContent = on ? '▶ משחררים את התלמידים' : '✋ עיניים אליי';
+	$('#pause').classList.toggle('on', on);
+	$('#pausedov').hidden = !on;
+}
+async function sendPause(on) {
+	const b = on ? $('#pause') : $('#release'); b.disabled = true;
+	try { await intervene(L.session.id, null, on ? 'pause' : 'resume'); setPaused(on); }
+	catch { alert('לא הצלחנו לשלוח. בודקים את החיבור ומנסים שוב.'); }
+	finally { b.disabled = false; $('#pause').disabled = false; }
+}
+$('#pause').onclick = () => sendPause(!paused);
+$('#release').onclick = () => sendPause(false);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && paused) sendPause(false); });
 $('#proj').onclick = () => { const on = document.body.classList.toggle('proj'); $('#proj').setAttribute('aria-pressed', on); };
-$('#end').onclick = async () => { if (!confirm('לסיים את השידור החי?')) return; await L.stop(); location.href = '../'; };
+$('#end').onclick = async () => { if (!confirm('לסיים את השידור החי? התלמידים ממשיכים ללמוד לבד, והעבודה שלהם נשמרת.')) return; await L.stop(); location.href = '../'; };
 </script>
 </body>
 </html>
