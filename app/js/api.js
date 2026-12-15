@@ -496,6 +496,14 @@ export async function startLive(classId, lessonId, onEvent) {
 		switchLesson: async (id) => { await rpc('assign_lesson', {p_class_id: row.uuid, p_lesson_id: id, p_due_at: null}).catch(() => {}); await rpc('set_session_lesson', {p_class_session_id: sid, p_lesson_id: id}); },
 		stop: async () => { await c.removeChannel(ch); await rpc('end_class_session', {p_class_session_id: sid}).catch(() => {}); }};
 }
+// The class game (lessons with a quest): the session's crystals, players and recent moves, and every
+// move as it happens (the league channel, which staff may listen on).
+export async function questWatch(sessionId, onMove) {
+	if (DEMO || !sessionId) return null;
+	const c = await client();
+	const ch = c.channel(`session:${sessionId}:league`, {config: {private: true}}).on('broadcast', {event: 'quest'}, ({payload}) => onMove(payload)).subscribe();
+	return {load: () => rpc('quest_session', {p_class_session_id: sessionId}).catch(() => null), stop: () => c.removeChannel(ch)};
+}
 export async function intervene(sessionId, studentId, kind, body) {
 	if (DEMO) return {ok: true};
 	await rpc('teacher_action', {p_class_session_id: sessionId, p_kind: kind, p_message: body ? String(body).slice(0, 200) : null, p_student_id: studentId ?? null});

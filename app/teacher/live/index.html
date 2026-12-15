@@ -70,6 +70,7 @@
 			<aside class="grid" style="gap:10px">
 				<h3>התראות</h3>
 				<div id="alerts" class="grid" style="gap:10px"></div>
+				<section class="card grid" id="quest" style="gap:8px" hidden><div class="row"><h3>💎 משחק הקפסולות</h3><span class="sp"></span><span class="chip ok num" id="qcol"></span></div><div id="qtop" class="grid" style="gap:4px"></div><h4 style="margin:6px 0 0;font-size:14px" class="dim">מהלכים אחרונים</h4><div id="qmoves" class="grid dim" style="gap:3px;font-size:14px"></div></section>
 				<section class="card grid" style="gap:8px"><h3>מצב הכיתה</h3><div id="sum" class="grid" style="gap:6px"></div></section>
 			</aside>
 		</div>
@@ -80,7 +81,7 @@
 
 <script type="module">
 import {header, $, $$, esc, pct} from '../../js/ui.js';
-import {teacherSession, teacherClasses, startLive, lessonChoices, intervene, logContact, LIVE, DEMO} from '../../js/api.js';
+import {teacherSession, teacherClasses, startLive, lessonChoices, intervene, logContact, questWatch, LIVE, DEMO} from '../../js/api.js';
 import {PHASES} from '../../js/model.js';
 import {STATUS, avatarImg, HEROES} from '../../js/model.js';
 import {LESSONS} from '../../js/lessons-data.js';
@@ -116,7 +117,23 @@ $('#start').onclick = async () => {
 	$('#setup').hidden = true; $('#live').hidden = false;
 	setTitle();
 	setInterval(render, 1000); render();
+	startQuest();
 };
+// The class game panel: shown once the session has players (lessons with a quest only).
+const QK = {gain: '💎', gain_pct: '💎', double: '🔥 כפול', triple: '🚀 פי 3', lose25: '🌪️ סופה', lose50: '🌪️ סופה גדולה', steal10: '🧲 שאב/ה', steal25: '🧲 שאב/ה', swap: '🔄 החליף/ה', nothing: '📦'};
+async function startQuest() {
+	const W = await questWatch(L.session?.id, () => { clearTimeout(startQuest.t); startQuest.t = setTimeout(draw, 400); }).catch(() => null);
+	if (!W) return;
+	async function draw() {
+		const q = await W.load(); if (!q) return;
+		if (!q.players?.length) { $('#quest').hidden = true; return; }
+		$('#quest').hidden = false;
+		$('#qcol').textContent = `🏠 המושבה: ${Number(q.colony).toLocaleString('he-IL')}`;
+		$('#qtop').innerHTML = q.players.slice(0, 10).map((p, i) => `<div class="row"><span>${i + 1}. <span class="name">${esc(p.label)}</span></span><span class="sp"></span><span class="num">💎 ${p.crystals} · ${p.capsules} קפסולות</span></div>`).join('');
+		$('#qmoves').innerHTML = (q.moves ?? []).slice(0, 8).map((m) => `<div><span class="name">${esc(m.by)}</span> ${QK[m.kind] ?? ''}${m.amount ? ` ${m.amount}` : ''}${m.to ? ` ← <span class="name">${esc(m.to)}</span>` : ''}</div>`).join('');
+	}
+	draw(); setInterval(draw, 10000);
+}
 
 const fresh = (s) => ({s, step: -1, stepName: 'עוד לא נכנס/ה', since: Date.now(), last: 0, answers: [], rapid: [], help: 0, wrongRun: 0, plus: 0, talked: false, other: null});
 const titleOf = (id) => choices.find((l) => l.id === id)?.title ?? LESSONS.find((l) => l.id === id)?.title ?? id;

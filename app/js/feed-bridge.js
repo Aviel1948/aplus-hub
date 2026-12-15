@@ -122,6 +122,16 @@ async function start() {
 	addEventListener('pagehide', flush);
 	addEventListener('online', flush);
 	flush();
+	// ── The class game (lessons with a quest, e.g. the colony): the server checks the answers
+	// already sent, rolls the capsule and keeps every crystal. Events are sent first, since a capsule
+	// is earned by a right answer the server has seen.
+	const drain = async () => { for (let i = 0; i < 40 && queue.length; i++) { await flush(); if (queue.length) await new Promise((r) => setTimeout(r, 150)); } };
+	window.AHUB_QUEST = {
+		async open(pick) { await drain(); return rpc('quest_open', {p_attempt_id: attempt, p_pick: pick}); },
+		async target(logId, label) { return rpc('quest_target', {p_attempt_id: attempt, p_log_id: logId, p_label: label}); },
+		async board() { return rpc('quest_board'); },
+	};
+	window.dispatchEvent(new CustomEvent('ahub:quest-ready'));
 
 	// ── Live class: the teacher's actions, for the class and for this student ──
 	// The channels follow the session the student is in (it can change when they sign in again).
@@ -140,7 +150,7 @@ async function start() {
 			chans = [
 				c.channel(`session:${w.class_session_id}:control`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).subscribe(),
 				c.channel(`session:${w.class_session_id}:student:${w.student_id}`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).subscribe(),
-				c.channel(`session:${w.class_session_id}:league`, {config: {private: true}}).on('broadcast', {event: 'state'}, ({payload}) => League.update(payload)).subscribe(),
+				c.channel(`session:${w.class_session_id}:league`, {config: {private: true}}).on('broadcast', {event: 'state'}, ({payload}) => League.update(payload)).on('broadcast', {event: 'quest'}, ({payload}) => window.dispatchEvent(new CustomEvent('ahub:quest', {detail: payload}))).subscribe(),
 			];
 			League.load(await rpc('session_board').catch(() => null));
 		} catch {}

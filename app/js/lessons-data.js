@@ -192,6 +192,21 @@ export const LESSONS = [
 		"codes": [
 			"G7-PHY-MOT-01"
 		]
+	},
+	{
+		"num": 15,
+		"id": "colony-landing",
+		"title": "המושבה · פרק 1: הנחיתה",
+		"subject": "פיזיקה",
+		"grade": "ז׳",
+		"minutes": 45,
+		"path": "l/colony-landing/",
+		"classes": [
+			"z-mashulav"
+		],
+		"codes": [
+			"G7-PHY-MAT-01"
+		]
 	}
 ];
 export const CLASSES = [
