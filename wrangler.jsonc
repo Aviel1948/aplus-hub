@@ -1,7 +1,7 @@
 // Cloudflare Workers static site: the repository root is the site, no build step.
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
-	"name": "aplus-hub",
+	"name": "a-hub-version1",
 	"compatibility_date": "2026-12-01",
 	// Serve on <name>.<account>.workers.dev (the production address until a custom domain is added).
 	"workers_dev": true,
