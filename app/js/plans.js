@@ -14,5 +14,6 @@ export const PLANS = {
 	'coulomb-world': [part('coulomb-world', 'open', 'לוח הפתיחה', 4), part('coulomb-world', 'close', 'לוח הסגירה', 4)],
 	'motion-world': [part('motion-world', 'open', 'לוח הפתיחה', 4), part('motion-world', 'close', 'לוח הסגירה', 4)],
 	'colony-landing': [part('colony-landing', 'open', 'לוח הפתיחה', 4), part('colony-landing', 'close', 'לוח הסגירה', 4)],
+	'race-world': [part('race-world', 'open', 'לוח הפתיחה', 4), part('race-world', 'close', 'לוח הסגירה', 4)],
 };
 export const planUrl = (id, i = 0) => `plan/?l=${encodeURIComponent(id)}&p=${i}`;

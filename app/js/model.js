@@ -79,7 +79,7 @@ export function placeName(p) {
 	const m = part.match(/^([a-z]+)(\d*)$/);
 	if (!m) return null;
 	const [, k, n] = m;
-	const base = {open: 'פתיחה', entry: 'שאלות כניסה', c: `מושג ${n}`, ex: `דוגמה ${n}`, guided: 'תרגול מודרך', practice: 'תרגול', final: 'משימת מחברת', end: 'סיום', s: `תחנה ${n}`, game: 'משחק הקפסולות', storm: 'הלילה הראשון'}[k];
+	const base = {open: 'פתיחה', entry: 'שאלות כניסה', c: `מושג ${n}`, ex: `דוגמה ${n}`, guided: 'תרגול מודרך', practice: 'תרגול', final: 'משימת מחברת', end: 'סיום', s: `תחנה ${n}`, game: 'משחק הקפסולות', storm: 'הלילה הראשון', race: 'המרוץ הגדול'}[k];
 	if (!base) return null;
 	return k === 'c' && sub ? `${base} · ${sub === '1' ? 'לוח וכתיבה' : 'שאלה'}` : k === 'c' ? `${base} · הדגמה` : base;
 }

@@ -207,6 +207,21 @@ export const LESSONS = [
 		"codes": [
 			"G7-PHY-MAT-01"
 		]
+	},
+	{
+		"num": 16,
+		"id": "race-world",
+		"title": "המרוץ הגדול · תנועה ומהירות 2",
+		"subject": "פיזיקה",
+		"grade": "ז׳",
+		"minutes": 35,
+		"path": "l/race-world/",
+		"classes": [
+			"z-mada"
+		],
+		"codes": [
+			"G7-PHY-MOT-01"
+		]
 	}
 ];
 export const CLASSES = [
