@@ -12,6 +12,7 @@ import {BASE as WBASE, nextState, blendState} from './wire.js?v=1617-0900';
 import {FIG} from './figs.js?v=1617-0900';
 import {Label} from './actors.js?v=1617-0900';
 import {sfx} from './audio.js?v=1617-0900';
+import {runQuest} from './quest.js?v=1617-0900';
 import * as C from './content.js?v=1617-0900';
 import * as L from './logic.js?v=1617-0900';
 import {RARITY, plusonSvg} from './plusons.js?v=1617-0900';
@@ -165,7 +166,7 @@ function setPlus(gain = 0) {
 }
 const TRACKS = {1: 'צעד אחר צעד', 2: 'רגיל', 3: 'מתקדם'};
 function setTrack() { $('#track').textContent = `מסלול: ${TRACKS[Math.min(3, st.level)]}`; }
-const CHAPTERS = ['פתיחה', 'כניסה', 'מוליך', 'כיוון', 'עוצמה', 'דוגמה', 'סחיפה', 'חילופין', 'משימה', 'סיום'];
+const CHAPTERS = ['פתיחה', 'כניסה', 'מוליך', 'כיוון', 'עוצמה', 'דוגמה', 'סחיפה', 'חילופין', 'משחק', 'משימה', 'סיום'];
 function dots(i) {
 	const d = $('#dots');
 	if (!d.children.length) CHAPTERS.forEach(() => d.append(document.createElement('i')));
@@ -861,8 +862,30 @@ async function partBonus() {
 }
 // The final exercise in the notebook (by level), a photo for the teacher, then the full solution
 // on the board and a self-check.
-async function partFinal() {
+// The class game (quest.js, modelled on Blooket's "Gold Quest"): answer → capsule → energy, with steals
+// and swaps between classmates. Every unit earned also goes to the class power station (all year).
+const STATION_KEY = `ahub:station:${C.LESSON.id}`;
+let stationLocal = (() => { try { return Number(localStorage.getItem(STATION_KEY)) || 0; } catch { return 0; } })();
+const seenQ = new Set();
+async function playGame(minutes) {
+	const r = await runQuest({C, L, sfx, minutes, FAST, BOT, seen: seenQ, onColony: () => {}});
+	if (!r.online) { stationLocal = r.colony; try { localStorage.setItem(STATION_KEY, String(stationLocal)); } catch {} }
+	st.game = {crystals: (st.game?.crystals ?? 0) + r.crystals, earned: (st.game?.earned ?? 0) + r.earned, right: (st.game?.right ?? 0) + r.right, asked: (st.game?.asked ?? 0) + r.asked, rounds: (st.game?.rounds ?? 0) + 1};
+	st.plus += r.right * 5; setPlus(r.right * 5);
+	return r;
+}
+async function partGame() {
 	dots(8);
+	await chapter('משחק הקפסולות', 'תחנת הכוח של הכיתה', 'עונים נכון, פותחים קפסולות, אוספים אנרגיה');
+	scn.b = await playSeq(C.GAME.intro, scn.b);
+	let r = await playGame(C.GAME.minutes);
+	while (r.more) r = await playGame(3);
+	await playSeq([C.GAME.end], scn.b);
+	const nxt = C.STATION.find((c) => c.at > r.colony), got = [...C.STATION].reverse().find((c) => c.at <= r.colony);
+	toast(nxt ? `🏭 בתחנה: ${got.name}. הבא בתור: ${nxt.name} (עוד ${nxt.at - r.colony} ⚡)` : '🏭 תחנת הכוח של הכיתה הושלמה!');
+}
+async function partFinal() {
+	dots(10);
 	const lv = effLevel(), F = C.FINAL, V = F.versions[lv];
 	await chapter('המשימה המסכמת', 'פותרים במחברת', 'ובסוף מצלמים ומראים למורה');
 	await boardSeq([{...F.intro, w: [{h: V.title}, {q: V.q}, {sec: 'כותבים במחברת'}, 'נתונים ← מבוקש ← נוסחה ← הצבה ← תשובה עם יחידה']}]);
@@ -889,7 +912,7 @@ async function partFinal() {
 	await cardPick(self === 3 ? 'משימה מסכמת מושלמת! קלף' : 'המשימה המסכמת הושלמה! קלף', self === 3 ? 1 : 0);
 }
 async function partSummary() {
-	dots(9);
+	dots(10);
 	await boardSeq(C.SUMMARY);
 	await boardClose();
 }
@@ -920,7 +943,7 @@ async function partEnd() {
 }
 
 // ---- The run -----------------------------------------------------------------------------------
-const ORDER = ['open', 'entry', 'c1', 'c2', 'c3', 'ex1', 'c4', 'c5', 'final', 'end'];
+const ORDER = ['open', 'entry', 'c1', 'c2', 'c3', 'ex1', 'c4', 'c5', 'game', 'final', 'end'];
 // ---- Resume: a student who leaves the lesson comes back to the part they were in ----------------
 // Kept on this device per lesson and per signed-in student, with the points and the track so far.
 const POS_KEY = (() => { let who = 'guest'; try { who = JSON.parse(localStorage.getItem('ahub:student'))?.id ?? 'guest'; } catch {}
@@ -941,7 +964,7 @@ function loadPos() {
 }
 const clearPos = () => { try { localStorage.removeItem(POS_KEY); } catch {} };
 const takeSub = () => { const k = RESUME_SUB; RESUME_SUB = 0; return k; };
-const SCENE_AT = [0, 0, 1, 2, 3, 4, 4, 5, 6, 6];
+const SCENE_AT = [0, 0, 1, 2, 3, 4, 4, 5, 6, 6, 6];
 async function run() {
 	const SAVED = START || FAST || BOT ? null : loadPos();
 	const jump = START ?? (SAVED ? ORDER[SAVED.part] : 'open');
@@ -959,7 +982,8 @@ async function run() {
 	if (from <= 5) { savePos(5); await partExample('ex1', 5); }
 	if (from <= 6) { savePos(6); await partConcept(C.CONCEPTS[3], 3, 6); }
 	if (from <= 7) { savePos(7); await partConcept(C.CONCEPTS[4], 4, 7); }
-	if (from <= 8) { savePos(8); await partFinal(); }
+	if (from <= 8) { savePos(8); await partGame(); }
+	if (from <= 9) { savePos(9); await partFinal(); }
 	clearPos();
 	await partSummary();
 	await partEnd();

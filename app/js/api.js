@@ -510,3 +510,13 @@ export async function intervene(sessionId, studentId, kind, body) {
 	return {ok: true};
 }
 export {LIVE};
+// Whole-class quiz (live session): the teacher starts it, reveals each answer, moves on, and ends it.
+// The server keeps the key, the timer and the score; quizStatus is polled by the teacher's screen.
+export const quiz = {
+	start: (sessionId, lessonId, seconds = 20) => rpc('quiz_start', {p_class_session_id: sessionId, p_lesson_id: lessonId ?? null, p_seconds: seconds}),
+	status: (quizId) => rpc('quiz_status', {p_quiz_id: quizId}),
+	reveal: (quizId) => rpc('quiz_reveal', {p_quiz_id: quizId}),
+	next: (quizId) => rpc('quiz_next', {p_quiz_id: quizId}),
+	end: (quizId) => rpc('quiz_end', {p_quiz_id: quizId}),
+	openFor: (sessionId) => rpc('quiz_open_for', {p_class_session_id: sessionId}),
+};

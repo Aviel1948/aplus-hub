@@ -17,6 +17,7 @@
 import {SUPABASE_URL} from './config.js';
 import {PMF} from './model.js';
 import {supa, rpc, ensureStudent} from './sb.js';
+import * as Quiz from './class-quiz.js';
 
 // ?preview: a teacher looking at the lesson. Nothing is sent, even if a student once signed in on this device.
 // Open access (code 1111 on the sign-in screen, for 12 hours): the same, for a class that cannot sign in.
@@ -148,7 +149,7 @@ async function start() {
 			for (const ch of chans) c.removeChannel(ch);
 			await c.realtime.setAuth();
 			chans = [
-				c.channel(`session:${w.class_session_id}:control`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).subscribe(),
+				c.channel(`session:${w.class_session_id}:control`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).on('broadcast', {event: 'quiz'}, ({payload}) => Quiz.handle(payload)).subscribe(),
 				c.channel(`session:${w.class_session_id}:student:${w.student_id}`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).subscribe(),
 				c.channel(`session:${w.class_session_id}:league`, {config: {private: true}}).on('broadcast', {event: 'state'}, ({payload}) => League.update(payload)).on('broadcast', {event: 'quest'}, ({payload}) => window.dispatchEvent(new CustomEvent('ahub:quest', {detail: payload}))).subscribe(),
 			];
@@ -157,7 +158,7 @@ async function start() {
 	}
 	// The server is the truth for "eyes on me": checked on load, when the tab comes back, and every
 	// few seconds while paused, so a missed "resume" never leaves a student stuck.
-	const check = async () => { try { const st = await rpc('session_state'); pause(!!st?.paused, true); } catch {} };
+	const check = async () => { try { const st = await rpc('session_state'); pause(!!st?.paused, true); } catch {} Quiz.sync(); };
 	pauseCheck = check;
 	await check();
 	listen(who);

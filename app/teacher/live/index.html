@@ -43,6 +43,14 @@
 .tile.other { opacity: .75; border-style: dashed; }
 #pause.on { background: var(--plus); color: #062018; }
 [hidden] { display: none !important; }
+.qz-q { font-size: 26px; font-weight: 900; line-height: 1.35; unicode-bidi: plaintext; }
+.qz-o { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.qz-o div { display: flex; justify-content: space-between; gap: 8px; padding: 14px 16px; border-radius: 14px; color: #0b1030; font-weight: 800; font-size: 18px; unicode-bidi: plaintext; }
+.qz-o div.ok { outline: 4px solid var(--ok); } .qz-o.hide div b { visibility: hidden; }
+.qz-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.qz-l div { display: flex; justify-content: space-between; padding: 8px 12px; border-radius: 12px; background: var(--surface); }
+.proj .qz-l span { visibility: hidden; }
+@media (max-width: 640px) { .qz-o { grid-template-columns: 1fr; } .qz-q { font-size: 20px; } }
 </style>
 </head>
 <body>
@@ -59,9 +67,18 @@
 			<span class="onair">LIVE</span><h2 id="title"></h2><span class="chip num" id="clock">00:00</span><span class="chip ok num" id="count"></span>
 			<span class="sp"></span>
 			<button class="btn ghost small" id="proj" aria-pressed="false">מצב הקרנה (בלי שמות)</button>
+			<button class="btn ghost small" id="quizgo">🏆 חידון כיתתי</button>
 			<button class="btn ghost small" id="pause">✋ עיניים אליי</button>
 			<button class="btn ghost small" id="end">סיום השיעור</button>
 		</div>
+		<section class="card grid" id="quizbox" hidden style="gap:12px;margin-bottom:14px">
+			<div class="row"><h2>🏆 חידון כיתתי</h2><span class="chip num" id="qzn"></span><span class="chip num" id="qzt"></span><span class="sp"></span><span class="chip ok num" id="qza"></span></div>
+			<div class="qz-q" id="qzq"></div>
+			<div class="qz-o" id="qzo"></div>
+			<p class="dim" id="qzwhy" style="margin:0"></p>
+			<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" id="qzrev">חושפים תשובה</button><button class="btn" id="qznext" hidden>שאלה הבאה ←</button><span class="sp"></span><button class="btn ghost small" id="qzend">סיום החידון</button></div>
+			<div class="qz-l" id="qzl"></div>
+		</section>
 		<div class="layout">
 			<div class="grid" style="gap:14px">
 				<section class="card"><div class="row" style="margin-bottom:8px"><h3>איפה הכיתה עכשיו</h3><span class="sp"></span><span class="dim">כמה תלמידים בכל שלב</span></div><div class="funnel" id="funnel"></div></section>
@@ -81,7 +98,7 @@
 
 <script type="module">
 import {header, $, $$, esc, pct} from '../../js/ui.js';
-import {teacherSession, teacherClasses, startLive, lessonChoices, intervene, logContact, questWatch, LIVE, DEMO} from '../../js/api.js';
+import {teacherSession, teacherClasses, startLive, lessonChoices, intervene, logContact, questWatch, quiz, LIVE, DEMO} from '../../js/api.js';
 import {PHASES} from '../../js/model.js';
 import {STATUS, avatarImg, HEROES} from '../../js/model.js';
 import {LESSONS} from '../../js/lessons-data.js';
@@ -100,6 +117,7 @@ const opt = (l) => `<option value="${l.id}">${l.num}. ${esc(l.title)}</option>`;
 $('#lesson').innerHTML = (mine.length ? `<optgroup label="הלומדות של הכיתה">${mine.map(opt).join('')}</optgroup>` : '')
 	+ (rest.length ? `<optgroup label="עוד לומדות (ישויכו לכיתה)">${rest.map(opt).join('')}</optgroup>` : '');
 if (mine.length) $('#lesson').value = mine.at(-1).id;
+{ const want = new URLSearchParams(location.search).get('lesson'); if (want && [...$('#lesson').options].some((o) => o.value === want)) $('#lesson').value = want; }
 
 const S = new Map(); // student id → live state
 let L = null, t0 = 0, steps = [], lessonId = null;
@@ -118,6 +136,7 @@ $('#start').onclick = async () => {
 	setTitle();
 	setInterval(render, 1000); render();
 	startQuest();
+	qzResume();
 };
 // The class game panel: shown once the session has players (lessons with a quest only).
 const QK = {gain: '💎', gain_pct: '💎', double: '🔥 כפול', triple: '🚀 פי 3', lose25: '🌪️ סופה', lose50: '🌪️ סופה גדולה', steal10: '🧲 שאב/ה', steal25: '🧲 שאב/ה', swap: '🔄 החליף/ה', nothing: '📦'};
@@ -259,6 +278,61 @@ $('#release').onclick = () => sendPause(false);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && paused) sendPause(false); });
 $('#proj').onclick = () => { const on = document.body.classList.toggle('proj'); $('#proj').setAttribute('aria-pressed', on); };
 $('#end').onclick = async () => { if (!confirm('לסיים את השידור החי? התלמידים ממשיכים ללמוד לבד, והעבודה שלהם נשמרת.')) return; await L.stop(); location.href = '../'; };
+
+// ── Whole-class quiz: the lessons stop, everyone answers on their phone, the projector shows the
+// question, how many answered, then the answer and the top ten. The server keeps the key and the score. ──
+const qrich = (t) => esc(t).replace(/([A-Za-z0-9ρ·⁻¹²³⁴⁵⁶⁷⁸⁹⁰][A-Za-z0-9ρ .,=+\-×·/()⁻¹²³⁴⁵⁶⁷⁸⁹⁰%]*[A-Za-z0-9ρ⁻¹²³⁴⁵⁶⁷⁸⁹⁰%)]|[0-9A-Za-z])/g, (m) => `<bdi dir="ltr">${m}</bdi>`);
+const QC = ['#ff6b8b', '#4aa8ff', '#ffc94a', '#5ee0c0'], QS = ['▲', '◆', '●', '■'];
+let QZ = null, qzT = 0, qzRev = false;
+async function qzLoad() {
+	if (!QZ) return;
+	let st; try { st = await quiz.status(QZ); } catch { return; }
+	if (!st || !QZ) return;
+	$('#quizbox').hidden = false;
+	$('#qzn').textContent = `שאלה ${st.n + 1} מתוך ${st.total}`;
+	const left = Math.max(0, Math.round((Date.parse(st.closes_at) - Date.parse(st.now)) / 1000));
+	$('#qzt').textContent = qzRev ? 'נחשף' : left ? `⏱ ${left}` : 'הזמן נגמר';
+	$('#qza').textContent = `ענו ${st.answered} מתוך ${st.present}`;
+	$('#qzq').innerHTML = qrich(st.q);
+	$('#qzo').className = `qz-o ${qzRev ? '' : 'hide'}`;
+	$('#qzo').innerHTML = st.options.map((t, i) => `<div class="${qzRev && i === st.answer ? 'ok' : ''}" style="background:${QC[i]}"><span>${QS[i]} ${qrich(t)}</span><b class="num">${st.counts?.[i] ?? 0}</b></div>`).join('');
+	$('#qzwhy').innerHTML = qzRev ? qrich(st.why || '') : 'התשובות נספרות בזמן אמת. חושפים כשכולם ענו או כשנגמר הזמן.';
+	$('#qzl').innerHTML = (st.standings || []).map((r, i) => `<div><span>${i + 1}. ${esc(r.label)}</span><b class="num">${r.points}</b></div>`).join('');
+	$('#qzrev').hidden = qzRev; $('#qznext').hidden = !qzRev;
+	$('#qznext').textContent = st.n + 1 >= st.total ? 'לפודיום 🏆' : 'שאלה הבאה ←';
+}
+function qzShow(id) { QZ = id; clearInterval(qzT); qzT = setInterval(qzLoad, 1000); qzLoad(); }
+function qzHide() { QZ = null; clearInterval(qzT); $('#quizbox').hidden = true; $('#quizgo').disabled = false; $('#qzend').textContent = 'סיום החידון'; }
+$('#quizgo').onclick = async () => {
+	if (DEMO || !L?.session?.id) return alert('החידון הכיתתי עובד רק בשיעור חי מחובר.');
+	if (!confirm('לעצור את הלומדות ולהתחיל חידון לכל הכיתה? אחרי החידון כל תלמיד חוזר בדיוק למקום שבו עצר.')) return;
+	$('#quizgo').disabled = true;
+	try { const r = await quiz.start(L.session.id, lessonId); qzRev = false; qzShow(r.quiz); }
+	catch (e) { $('#quizgo').disabled = false; alert(/no class quiz/.test(e?.message || '') ? 'ללומדה הזו עוד אין שאלות לחידון כיתתי.' : 'לא הצלחנו להתחיל את החידון. נסו שוב.'); }
+};
+$('#qzrev').onclick = async () => { $('#qzrev').disabled = true; try { await quiz.reveal(QZ); qzRev = true; await qzLoad(); } catch {} finally { $('#qzrev').disabled = false; } };
+$('#qznext').onclick = async () => {
+	$('#qznext').disabled = true;
+	try { const r = await quiz.next(QZ); if (r?.kind === 'end') qzPodium(r); else { qzRev = false; await qzLoad(); } }
+	catch {} finally { $('#qznext').disabled = false; }
+};
+$('#qzend').onclick = async () => {
+	if (!QZ) return qzHide();
+	if (!confirm('לסיים את החידון עכשיו? שלושת הראשונים מקבלים פרסים.')) return;
+	try { qzPodium(await quiz.end(QZ)); } catch { qzHide(); }
+};
+function qzPodium(r) {
+	clearInterval(qzT); QZ = null;
+	const pod = r?.podium || [];
+	$('#qzn').textContent = 'סיום'; $('#qzt').textContent = ''; $('#qza').textContent = '';
+	$('#qzq').textContent = '🏆 הפודיום';
+	$('#qzo').className = 'qz-o';
+	$('#qzo').innerHTML = pod.slice(0, 3).map((x, i) => `<div style="background:${['#ffd166', '#d9e2f2', '#e8a87c'][i]}"><span>${['🥇', '🥈', '🥉'][i]} ${esc(x.label)}</span><b class="num">${x.points} · +${[150, 100, 50][i]}💎</b></div>`).join('') || '<div style="background:var(--surface);color:var(--ink)">אף אחד לא ענה</div>';
+	$('#qzwhy').textContent = 'הפרסים נכנסו לקופה של הזוכים ולסך של הכיתה. התלמידים חוזרים ללומדה.';
+	$('#qzl').innerHTML = ''; $('#qzrev').hidden = true; $('#qznext').hidden = true;
+	$('#qzend').textContent = 'סגירה';
+}
+async function qzResume() { if (DEMO || !L?.session?.id) return; try { const id = await quiz.openFor(L.session.id); if (id) { $('#quizgo').disabled = true; qzShow(id); } } catch {} }
 </script>
 </body>
 </html>
