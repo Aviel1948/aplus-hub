@@ -10,7 +10,7 @@ export const PLANS = {
 	'coulomb': [part('coulomb', 'plan', 'מערך שיעור', 8)],
 	'circuit': [part('circuit', 'plan', 'מערך שיעור', 7)],
 	'newton-3b': [part('newton-3b', 'plan', 'מערך שיעור', 4)],
-	'current-world': [part('current-world', 'open', 'לוח הפתיחה', 8), part('current-world', 'close', 'לוח הסגירה', 7)],
+	'current-world': [part('current-world', 'open', 'מערך שיעור · לפני הלומדה', 9), part('current-world', 'close', 'מערך שיעור · אחרי הלומדה', 8), part('current-world', 'worksheet', 'דף עבודה לתלמידים', 4), part('current-world', 'answers', 'פתרונות לדף העבודה', 3)],
 	'coulomb-world': [part('coulomb-world', 'open', 'לוח הפתיחה', 4), part('coulomb-world', 'close', 'לוח הסגירה', 4)],
 	'motion-world': [part('motion-world', 'open', 'לוח הפתיחה', 4), part('motion-world', 'close', 'לוח הסגירה', 4)],
 	'colony-landing': [part('colony-landing', 'open', 'לוח הפתיחה', 4), part('colony-landing', 'close', 'לוח הסגירה', 4)],
