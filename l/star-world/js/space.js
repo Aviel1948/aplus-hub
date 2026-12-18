@@ -12,7 +12,7 @@
 //   heavy    the heavy blue star · sn: its supernova (0..1) · bh: the black hole left (0..1)
 //   gal      the galaxies · expand: they move apart, the farther the faster (0..1)
 import * as THREE from 'three';
-import {BASE as CBASE} from './colony.js?v=1717-0900';
+import {BASE as CBASE} from './colony.js?v=1718-1000';
 
 export const BASE = {...CBASE, space: 0, neb: 0, shrink: 0, born: 0, pillars: 0, star: 0, bal: 0, core: 0, fuse: 0, giant: 0, pn: 0, heavy: 0, sn: 0, bh: 0, gal: 0, expand: 0};
 export const nextState = (prev, set = {}) => ({...prev, ...set});

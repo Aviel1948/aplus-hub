@@ -6,15 +6,15 @@
 // grows the shared colony, and one notebook task is handed in to the teacher.
 // Test flags: ?s=entry|c1|c2|c3|ex1|game|storm|final|end  ?fast  ?bot=right|mixed|idk  ?pace=slow|fast  ?noonb
 import * as THREE from 'three';
-import {createStage} from './stage.js?v=1717-0900';
-import {BASE as WBASE, nextState, blendState, O as SPACE_O} from './space.js?v=1717-0900';
-import {runQuest} from './quest.js?v=1717-0900';
-import {FIG} from './figs.js?v=1717-0900';
-import {Label} from './actors.js?v=1717-0900';
-import {sfx} from './audio.js?v=1717-0900';
-import * as C from './content.js?v=1717-0900';
-import * as L from './logic.js?v=1717-0900';
-import {RARITY, plusonSvg} from './plusons.js?v=1717-0900';
+import {createStage} from './stage.js?v=1718-1000';
+import {BASE as WBASE, nextState, blendState, O as SPACE_O} from './space.js?v=1718-1000';
+import {runQuest} from './quest.js?v=1718-1000';
+import {FIG} from './figs.js?v=1718-1000';
+import {Label} from './actors.js?v=1718-1000';
+import {sfx} from './audio.js?v=1718-1000';
+import * as C from './content.js?v=1718-1000';
+import * as L from './logic.js?v=1718-1000';
+import {RARITY, plusonSvg} from './plusons.js?v=1718-1000';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -27,7 +27,11 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const wait = (s) => new Promise((r) => setTimeout(r, (FAST ? Math.min(s, 0.05) : s) * 1000));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 // [[math]] → an LTR island; plain Latin/number runs in options are isolated too.
-const rich = (s) => String(s ?? '').split(/\[\[(.+?)\]\]/).map((x, i) => i % 2 ? `<span class="m">${esc(x)}</span>` : mathRuns(x)).join('');
+// Superscripts (10⁻¹⁹, m²) as real <sup> with ordinary digits: the Unicode superscript glyphs come from
+// different fallback fonts on phones and look mismatched.
+const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺', SUPD = '0123456789−+';
+const sup = (h) => String(h).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, (m) => `<sup>${[...m].map((c) => SUPD[SUPS.indexOf(c)]).join('')}</sup>`);
+const rich = (s) => sup(String(s ?? '').split(/\[\[(.+?)\]\]/).map((x, i) => i % 2 ? `<span class="m">${esc(x)}</span>` : mathRuns(x).replace(/ · /g, ' ·&nbsp;')).join(''));
 const HEB = /[֐-׿]/;
 // Latin, numbers and math inside Hebrew: each run becomes an LTR island, so "2r → F/4" or "v = d/t" read the right way.
 const MC = "A-Za-z0-9εᵣ₀-₉⁰-⁹⁺⁻μΩΔπθλ±−+·×÷=≈≠≤≥∝→/^.,'()°%²³¹ \\t";
@@ -35,9 +39,9 @@ const MATH_RUN = new RegExp(`([${MC}]*[A-Za-z0-9][${MC}]*)`, 'u');
 const mathRuns = (s) => String(s ?? '').split(MATH_RUN).map((x, i) => {
 	if (!(i % 2)) return esc(x);
 	const [, a, b, c] = x.match(/^([\s).,:]*)(.*?)([\s(.,:]*)$/s);
-	return b ? `${esc(a)}<span class="m">${esc(b)}</span>${esc(c)}` : esc(x);
+	return b ? `${esc(a)}<span class="m">${sup(esc(b))}</span>${esc(c)}` : esc(x);
 }).join('');
-const autoMath = (s) => HEB.test(String(s ?? '')) ? mathRuns(s) : `<span class="m">${esc(s)}</span>`;
+const autoMath = (s) => HEB.test(String(s ?? '')) ? mathRuns(s) : `<span class="m">${sup(esc(s))}</span>`;
 const words = (s) => s.split(/\s+/).length;
 
 // ---- Quality, stage ----------------------------------------------------------------------------
@@ -199,7 +203,8 @@ const WB = {open: false, title: '', lines: [], els: []};
 const wbEl = $('#wb'), wbPaper = $('#wb .paper'), wbLines = $('#wb .lines');
 const strip = (t) => String(t).replace(/\[\[(.+?)\]\]/g, '$1');
 const CAP_SVG = '<svg viewBox="0 0 260 120" aria-label="ציור של קבל"><line x1="10" y1="60" x2="104" y2="60" stroke="#141414" stroke-width="4"/><line x1="156" y1="60" x2="250" y2="60" stroke="#141414" stroke-width="4"/><line x1="108" y1="14" x2="108" y2="106" stroke="#1d4ed8" stroke-width="7"/><line x1="152" y1="14" x2="152" y2="106" stroke="#b91c1c" stroke-width="7"/><text x="86" y="32" font-size="26" font-weight="700" fill="#1d4ed8">+q</text><text x="160" y="32" font-size="26" font-weight="700" fill="#b91c1c">−q</text><text x="112" y="116" font-size="15" fill="#555">מבודד</text></svg>';
-function lineHtml(l) {
+function lineHtml(l) { return lineHtml0(l).split(/(<svg[\s\S]*?<\/svg>)/).map((x, i) => i % 2 ? x : sup(x)).join(''); } // figures keep their own text
+function lineHtml0(l) {
 	if (typeof l === 'string') return HEB.test(l) ? `<div class="ln">${rich(l)}</div>` : `<div class="ln eq">${esc(strip(l))}</div>`;
 	if (l.h) return `<div class="ln h">${rich(l.h)}</div>`;
 	if (l.sub) return `<div class="ln sub">${rich(l.sub)}</div>`;
@@ -683,6 +688,47 @@ async function copyGate(id, line = C.COPY, label = 'העתקתי ✓') {
 	L.FEED.emit('copy', {id, sec, pace});
 	st.plus += 15; setPlus(15);
 }
+// ---- Opening film: a short cinematic tour of the lesson's world, before anything else ---------
+const film = {on: false};
+async function playFilm(beats, s0) {
+	if (!beats?.length) return s0;
+	const el = document.createElement('div'); el.id = 'film';
+	el.innerHTML = '<div class="bar t"></div><div class="bar b"></div><div class="tag">סרט פתיחה</div><div class="ttl"></div><div class="cc"></div><div class="prog"><i></i></div><button class="skip" type="button">דלגו ⏭</button>';
+	document.body.appendChild(el); document.body.classList.add('film'); film.on = true;
+	let skipped = false;
+	el.querySelector('.skip').addEventListener('click', () => { skipped = true; ctl.wake?.('skip'); film.wake?.(); });
+	const mus = new Audio('media/film-music.m4a' + VQ); mus.loop = false; mus.volume = 0;
+	if (!FAST && !sfx.muted) { sfx.bed(false); mus.play().catch(() => {}); }
+	const fade = (to, ms) => { const v0 = mus.volume, t0 = performance.now(); const f = () => { const k = Math.min(1, (performance.now() - t0) / ms); mus.volume = v0 + (to - v0) * k; if (k < 1) requestAnimationFrame(f); }; f(); };
+	fade(0.32, 1500);
+	const ttl = el.querySelector('.ttl'), cc = el.querySelector('.cc'), bar = el.querySelector('.prog i');
+	const hold = (sec) => new Promise((r) => { film.wake = r; setTimeout(r, (FAST ? 0.02 : sec) * 1000); });
+	requestAnimationFrame(() => el.classList.add('in'));
+	let s = s0;
+	for (let i = 0; i < beats.length && !skipped; i++) {
+		const b = beats[i];
+		bar.style.width = `${Math.round(100 * i / beats.length)}%`;
+		if (b.title) { ttl.textContent = b.title; ttl.classList.remove('on'); void ttl.offsetWidth; ttl.classList.add('on'); }
+		if (b.shot) flyTo(b.shot, b.fly ?? 3.2);
+		if (b.set) { s = nextState(s, b.set); sceneTo(s, b.tr ?? 2.4); }
+		if (b.s) {
+			cc.innerHTML = rich(b.c ?? b.s); cc.classList.add('on');
+			await speak(b, {caption: false});
+			cc.classList.remove('on');
+		}
+		if (b.hold && !skipped) await hold(b.hold);
+		if (!skipped) await hold(0.35);
+	}
+	bar.style.width = '100%';
+	if (skipped) { stopVoice(); sceneSet(s); }
+	fade(0, 900);
+	el.classList.remove('in'); el.classList.add('out');
+	await wait(0.9);
+	mus.pause(); sfx.bed(true);
+	el.remove(); document.body.classList.remove('film'); film.on = false;
+	try { localStorage.setItem('ahub-film-' + C.LESSON.id, '1'); } catch {}
+	return s;
+}
 // The scene at the start of encounter n (all earlier scene changes applied), for the world demos.
 function stateBefore(n) {
 	let s = {...BASE};
@@ -693,6 +739,7 @@ function stateBefore(n) {
 // and the refresh of what the entry questions ask.
 async function partOpening() {
 	dots(0);
+	scn.b = await playFilm(C.FILM, scn.b);
 	await chapter('פתיחה', C.LESSON.title, 'מה רואים היום, ומה נעשה בשיעור');
 	scn.b = await playSeq(C.OPEN_WORLD, scn.b);
 	await boardSeq(C.TODAY);
@@ -1096,6 +1143,7 @@ function frame(now) {
 	cam.drive?.(dt);
 	cam.yaw += (cam.yawT - cam.yaw) * Math.min(1, dt * 6); cam.pitch += (cam.pitchT - cam.pitch) * Math.min(1, dt * 6);
 	if (!drag) { cam.yawT *= 0.985; cam.pitchT *= 0.985; }
+	if (film.on && !drag) cam.yawT = 0.35 * Math.sin(t * 0.09); // the film camera drifts slowly
 	camera.position.copy(cam.pos);
 	// Portrait phones see a narrow slice: wide hangar shots move closer so the capacitor stays big.
 	if (innerWidth < innerHeight) {
@@ -1146,4 +1194,4 @@ function frame(now) {
 	}
 }
 requestAnimationFrame(frame);
-window.__lesson = {st, scn, S, cam, C, flyTo, sceneSet, WB, boardSeq, boardClose, voice: VOICE_EL, get pace() { return pace; }};
+window.__lesson = {st, scn, S, cam, C, flyTo, sceneSet, WB, boardSeq, boardClose, voice: VOICE_EL, get pace() { return pace; }, wbAdd, wbPage, boardOpen, wbReader};

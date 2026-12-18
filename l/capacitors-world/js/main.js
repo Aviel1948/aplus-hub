@@ -7,12 +7,12 @@
 // Test flags: ?s=entry|c1|c2|ex1|c3|ex2|guided|ex3|practice|bonus|final|end  ?fast  ?bot=right|mixed|idk
 //   ?pace=slow|fast  ?noonb (no onboarding)
 import * as THREE from 'three';
-import {createStage, nextState, blendState, capOf} from './stage.js?v=1614-1500';
-import {Label} from './actors.js?v=1614-1500';
-import {sfx} from './audio.js?v=1614-1500';
-import * as C from './content.js?v=1614-1500';
-import * as L from './logic.js?v=1614-1500';
-import {RARITY, plusonSvg} from './plusons.js?v=1614-1500';
+import {createStage, nextState, blendState, capOf} from './stage.js?v=1718-1000';
+import {Label} from './actors.js?v=1718-1000';
+import {sfx} from './audio.js?v=1718-1000';
+import * as C from './content.js?v=1718-1000';
+import * as L from './logic.js?v=1718-1000';
+import {RARITY, plusonSvg} from './plusons.js?v=1718-1000';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -25,7 +25,11 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const wait = (s) => new Promise((r) => setTimeout(r, (FAST ? Math.min(s, 0.05) : s) * 1000));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 // [[math]] → an LTR island; plain Latin/number runs in options are isolated too.
-const rich = (s) => String(s ?? '').split(/\[\[(.+?)\]\]/).map((x, i) => i % 2 ? `<span class="m">${esc(x)}</span>` : mathRuns(x)).join('');
+// Superscripts (10⁻¹⁹, m²) as real <sup> with ordinary digits: the Unicode superscript glyphs come from
+// different fallback fonts on phones and look mismatched.
+const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺', SUPD = '0123456789−+';
+const sup = (h) => String(h).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/g, (m) => `<sup>${[...m].map((c) => SUPD[SUPS.indexOf(c)]).join('')}</sup>`);
+const rich = (s) => sup(String(s ?? '').split(/\[\[(.+?)\]\]/).map((x, i) => i % 2 ? `<span class="m">${esc(x)}</span>` : mathRuns(x).replace(/ · /g, ' ·&nbsp;')).join(''));
 const HEB = /[֐-׿]/;
 // Latin, numbers and math inside Hebrew: each run becomes an LTR island, so "2r → F/4" or "v = d/t" read the right way.
 const MC = "A-Za-z0-9εᵣ₀-₉⁰-⁹⁺⁻μΩΔπθλ±−+·×÷=≈≠≤≥∝→/^.,'()°%²³¹ \\t";
@@ -33,9 +37,9 @@ const MATH_RUN = new RegExp(`([${MC}]*[A-Za-z0-9][${MC}]*)`, 'u');
 const mathRuns = (s) => String(s ?? '').split(MATH_RUN).map((x, i) => {
 	if (!(i % 2)) return esc(x);
 	const [, a, b, c] = x.match(/^([\s).,:]*)(.*?)([\s(.,:]*)$/s);
-	return b ? `${esc(a)}<span class="m">${esc(b)}</span>${esc(c)}` : esc(x);
+	return b ? `${esc(a)}<span class="m">${sup(esc(b))}</span>${esc(c)}` : esc(x);
 }).join('');
-const autoMath = (s) => HEB.test(String(s ?? '')) ? mathRuns(s) : `<span class="m">${esc(s)}</span>`;
+const autoMath = (s) => HEB.test(String(s ?? '')) ? mathRuns(s) : `<span class="m">${sup(esc(s))}</span>`;
 const words = (s) => s.split(/\s+/).length;
 
 // ---- Quality, stage ----------------------------------------------------------------------------
@@ -194,7 +198,8 @@ const WB = {open: false, title: '', lines: [], els: []};
 const wbEl = $('#wb'), wbPaper = $('#wb .paper'), wbLines = $('#wb .lines');
 const strip = (t) => String(t).replace(/\[\[(.+?)\]\]/g, '$1');
 const CAP_SVG = '<svg viewBox="0 0 260 120" aria-label="ציור של קבל"><line x1="10" y1="60" x2="104" y2="60" stroke="#141414" stroke-width="4"/><line x1="156" y1="60" x2="250" y2="60" stroke="#141414" stroke-width="4"/><line x1="108" y1="14" x2="108" y2="106" stroke="#1d4ed8" stroke-width="7"/><line x1="152" y1="14" x2="152" y2="106" stroke="#b91c1c" stroke-width="7"/><text x="86" y="32" font-size="26" font-weight="700" fill="#1d4ed8">+q</text><text x="160" y="32" font-size="26" font-weight="700" fill="#b91c1c">−q</text><text x="112" y="116" font-size="15" fill="#555">מבודד</text></svg>';
-function lineHtml(l) {
+function lineHtml(l) { return lineHtml0(l).split(/(<svg[\s\S]*?<\/svg>)/).map((x, i) => i % 2 ? x : sup(x)).join(''); } // figures keep their own text
+function lineHtml0(l) {
 	if (typeof l === 'string') return HEB.test(l) ? `<div class="ln">${rich(l)}</div>` : `<div class="ln eq">${esc(strip(l))}</div>`;
 	if (l.h) return `<div class="ln h">${rich(l.h)}</div>`;
 	if (l.sub) return `<div class="ln sub">${rich(l.sub)}</div>`;
@@ -1084,4 +1089,4 @@ function frame(now) {
 	}
 }
 requestAnimationFrame(frame);
-window.__lesson = {st, scn, S, cam, C, flyTo, sceneSet, WB, voice: VOICE_EL, get pace() { return pace; }};
+window.__lesson = {st, scn, S, cam, C, flyTo, sceneSet, WB, voice: VOICE_EL, get pace() { return pace; }, wbAdd, wbPage, boardOpen, wbReader};

@@ -1,6 +1,6 @@
 // Sound, synthesised with WebAudio (no files): evening ambience, a soft music bed, and effects.
 let ctx = null, master = null, musicGain = null, ambGain = null;
-let muted = false;
+let muted = false, bedOff = false;
 
 function noiseBuffer(sec = 2) {
 	const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate);
@@ -61,7 +61,8 @@ export const sfx = {
 	},
 	mute(on) { muted = on; if (master) master.gain.linearRampToValueAtTime(on ? 0 : 0.9, ctx.currentTime + 0.2); },
 	get muted() { return muted; },
-	duck(on) { if (musicGain) musicGain.gain.linearRampToValueAtTime(on ? 0.35 : 0.8, ctx.currentTime + 0.6); },
+	bed(on) { bedOff = !on; if (musicGain) musicGain.gain.linearRampToValueAtTime(on ? 0.8 : 0, ctx.currentTime + 1.2); },
+	duck(on) { if (musicGain && !bedOff) musicGain.gain.linearRampToValueAtTime(on ? 0.35 : 0.8, ctx.currentTime + 0.6); },
 	_env(node, a, d, peak, when = 0) {
 		const g = ctx.createGain(), t = ctx.currentTime + when;
 		g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);

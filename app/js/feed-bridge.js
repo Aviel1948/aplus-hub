@@ -268,13 +268,15 @@ export function survey(FEED, lesson) {
 
 // ── Floating help button ──────────────────────────────────────────────────
 const CSS2 = `
-.ahb-dock{position:fixed;top:58px;right:10px;z-index:2147482000;display:grid;gap:8px;justify-items:end;font-family:system-ui,'Heebo',sans-serif;direction:rtl}
-.ahb-help{font:inherit;font-weight:800;font-size:15px;border:2px solid #ffd166;background:#14244d;color:#fff;border-radius:999px;padding:8px 14px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);display:flex;align-items:center;gap:6px}
-.ahb-help.sent{background:#ffd166;color:#14244d}
+.ahb-dock{position:fixed;bottom:calc(var(--ahb-b,12px) + env(safe-area-inset-bottom,0px));right:calc(8px + env(safe-area-inset-right,0px));z-index:6;display:flex;gap:6px;align-items:center;font-family:system-ui,'Heebo',sans-serif;direction:rtl}
+.ahb-help,.ahb-lg{font:inherit;font-weight:800;width:44px;height:44px;padding:0;border-radius:50%;background:rgba(20,36,77,.88);color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:grid;place-items:center;line-height:1;position:relative;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.ahb-help{border:2px solid #ffd166;font-size:20px}
+.ahb-help.sent{background:#ffd166;color:#14244d;font-size:18px}
 .ahb-help:disabled{cursor:default}
-.ahb-lg{font:inherit;font-weight:800;font-size:15px;border:2px solid #5ee0c0;background:#14244d;color:#fff;border-radius:999px;padding:7px 12px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.ahb-lg{border:2px solid #5ee0c0;font-size:15px}
+.ahb-lg b{position:absolute;top:-6px;left:-6px;min-width:20px;height:20px;border-radius:10px;background:#5ee0c0;color:#062018;font-size:12px;display:grid;place-items:center;padding:0 4px}
 .ahb-lg[hidden]{display:none}
-.ahb-lgp{position:fixed;top:58px;right:10px;width:min(300px,86vw);z-index:2147482001;background:#0f1d3d;color:#eef3ff;border:2px solid #5ee0c0;border-radius:18px;padding:14px;font-family:system-ui,'Heebo',sans-serif;direction:rtl;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.ahb-lgp{position:fixed;bottom:calc(var(--ahb-b,12px) + 54px + env(safe-area-inset-bottom,0px));right:10px;width:min(300px,86vw);z-index:2147482001;background:#0f1d3d;color:#eef3ff;border:2px solid #5ee0c0;border-radius:18px;padding:14px;font-family:system-ui,'Heebo',sans-serif;direction:rtl;box-shadow:0 18px 50px rgba(0,0,0,.45)}
 .ahb-lgp h4{margin:0 0 8px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
 .ahb-lgp h4 button{font:inherit;background:none;border:0;color:#eef3ff;font-size:20px;cursor:pointer}
 .ahb-lgp ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
@@ -292,16 +294,19 @@ function getDock() {
 	dock = document.createElement('div');
 	dock.className = 'ahb-dock';
 	document.body.append(dock);
+	const lift = () => { const bar = document.querySelector('#bar'); const h = bar && getComputedStyle(bar).position === 'fixed' ? bar.offsetHeight : 0; dock.style.setProperty('--ahb-b', `${12 + h}px`); };
+	lift(); setInterval(lift, 1500);
 	return dock;
 }
 export function helpButton(send) {
 	const b = Object.assign(document.createElement('button'), {type: 'button', className: 'ahb-help'});
 	b.setAttribute('aria-label', 'מבקשים עזרה מהמורה');
-	const idle = () => { b.classList.remove('sent'); b.disabled = false; b.innerHTML = '✋ צריך/ה עזרה'; };
+	const idle = () => { b.classList.remove('sent'); b.disabled = false; b.innerHTML = '✋'; b.title = 'צריך/ה עזרה'; };
 	idle();
 	b.onclick = () => {
 		send();
-		b.classList.add('sent'); b.disabled = true; b.innerHTML = '✓ המורה יודע/ת';
+		b.classList.add('sent'); b.disabled = true; b.innerHTML = '✓'; b.title = 'המורה יודע/ת';
+		toast('✋ המורה יודע/ת שצריך עזרה');
 		try { navigator.vibrate?.(40); } catch {}
 		setTimeout(idle, 60000); // once a minute at most
 	};
@@ -331,7 +336,9 @@ const League = (() => {
 			getDock().prepend(pill);
 		}
 		pill.hidden = false;
-		pill.textContent = rank ? `🏆 מקום ${rank} מתוך ${list.length}` : `🏆 ליגת הכיתה`;
+		pill.innerHTML = rank ? `🏆<b>${rank}</b>` : '🏆';
+		pill.title = rank ? `ליגת הכיתה: מקום ${rank} מתוך ${list.length}` : 'ליגת הכיתה';
+		pill.setAttribute('aria-label', pill.title);
 		if (panel) fill();
 	}
 	const total = () => [...rows.values()].reduce((n, r) => n + (r.plus || 0), 0);
