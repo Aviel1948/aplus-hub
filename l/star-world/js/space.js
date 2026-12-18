@@ -12,7 +12,7 @@
 //   heavy    the heavy blue star · sn: its supernova (0..1) · bh: the black hole left (0..1)
 //   gal      the galaxies · expand: they move apart, the farther the faster (0..1)
 import * as THREE from 'three';
-import {BASE as CBASE} from './colony.js?v=1718-1000';
+import {BASE as CBASE} from './colony.js?v=1718-1100';
 
 export const BASE = {...CBASE, space: 0, neb: 0, shrink: 0, born: 0, pillars: 0, star: 0, bal: 0, core: 0, fuse: 0, giant: 0, pn: 0, heavy: 0, sn: 0, bh: 0, gal: 0, expand: 0};
 export const nextState = (prev, set = {}) => ({...prev, ...set});
@@ -105,10 +105,11 @@ export class SpaceWorld {
 		this.v = Object.fromEntries(Object.keys(RATE).map((k) => [k, 0]));
 		this.labels = {};
 		// the sky: thousands of far stars around the whole area
-		this.sky = points(4200, () => { const [x, y, z] = onShell(rnd(500, 700)); const t = Math.random(); return [O.x + x, O.y + y, O.z - 150 + z, t < 0.15 ? 0xffd2a0 : t < 0.3 ? 0xa8c8ff : 0xffffff]; }, {size: 2.2, atten: false, opacity: 0.95});
+		this.sky = points(4200, () => { const [x, y, z] = onShell(rnd(500, 700)); const t = Math.random(); return [O.x + x, O.y + y, O.z - 150 + z, t < 0.15 ? 0xffd2a0 : t < 0.3 ? 0xa8c8ff : 0xffffff]; }, {size: 3.2, atten: false, opacity: 1});
+		this.sky.add(points(260, () => { const [x, y, z] = onShell(rnd(480, 520)); const t = Math.random(); return [O.x + x, O.y + y, O.z - 150 + z, t < 0.25 ? 0xffd2a0 : t < 0.5 ? 0xa8c8ff : 0xffffff]; }, {size: 6, atten: false, opacity: 1}));
 		root.add(this.sky);
 		// a faint milky band
-		this.band = points(2600, () => { const a = rnd(0, Math.PI * 2), r = rnd(560, 640); return [O.x + Math.cos(a) * r, O.y + Math.sin(a) * r * 0.35 + rnd(-30, 30), O.z - 150 + Math.sin(a) * 60 + rnd(-40, 40), Math.random() < 0.5 ? 0x8fa8ff : 0xffc8e8]; }, {size: 3, atten: false, opacity: 0.35});
+		this.band = points(2600, () => { const a = rnd(0, Math.PI * 2), r = rnd(560, 640); return [O.x + Math.cos(a) * r, O.y + Math.sin(a) * r * 0.35 + rnd(-30, 30), O.z - 150 + Math.sin(a) * 60 + rnd(-40, 40), Math.random() < 0.5 ? 0x8fa8ff : 0xffc8e8]; }, {size: 4, atten: false, opacity: 0.55});
 		root.add(this.band);
 
 		// ── the nebula: gas (mostly hydrogen) and dust ──
@@ -253,9 +254,9 @@ export class SpaceWorld {
 					p.setXYZ(i, Math.cos(a) * d * f, y * f * (1 - shr * 0.4), Math.sin(a) * d * f);
 				}
 				p.needsUpdate = true;
-				pts.material.opacity = (keep > 0.1 ? 0.75 : 0.55) * nebK * (1 - ease(v.born) * 0.85);
+				pts.material.opacity = (keep > 0.1 ? 0.75 : 0.55) * nebK * (1 - ease(v.born) * 0.85) * (keep > 0.1 ? 1 - shr * 0.7 : 1); // packed gas stays readable, not a white blob
 			}
-			this.puffs.children.forEach((p, i) => { p.position.copy(p.userData.home).multiplyScalar(1 - shr * 0.85); p.material.opacity = 0.22 * nebK * (1 - v.born * 0.9) * (1 + shr * 0.6); p.material.rotation = t * 0.02 * (i % 2 ? 1 : -1); });
+			this.puffs.children.forEach((p, i) => { p.position.copy(p.userData.home).multiplyScalar(1 - shr * 0.85); p.material.opacity = 0.22 * nebK * (1 - v.born * 0.9) * (1 - shr * 0.4); p.material.rotation = t * 0.02 * (i % 2 ? 1 : -1); });
 			this.N.rotation.y = t * 0.03;
 			// the centre heats up while the cloud shrinks, then the star lights
 			const b = ease(v.born);

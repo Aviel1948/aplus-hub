@@ -6,15 +6,15 @@
 // grows the shared colony, and one notebook task is handed in to the teacher.
 // Test flags: ?s=entry|c1|c2|c3|ex1|game|storm|final|end  ?fast  ?bot=right|mixed|idk  ?pace=slow|fast  ?noonb
 import * as THREE from 'three';
-import {createStage} from './stage.js?v=1718-1000';
-import {BASE as WBASE, nextState, blendState, O as SPACE_O} from './space.js?v=1718-1000';
-import {runQuest} from './quest.js?v=1718-1000';
-import {FIG} from './figs.js?v=1718-1000';
-import {Label} from './actors.js?v=1718-1000';
-import {sfx} from './audio.js?v=1718-1000';
-import * as C from './content.js?v=1718-1000';
-import * as L from './logic.js?v=1718-1000';
-import {RARITY, plusonSvg} from './plusons.js?v=1718-1000';
+import {createStage} from './stage.js?v=1718-1100';
+import {BASE as WBASE, nextState, blendState, O as SPACE_O} from './space.js?v=1718-1100';
+import {runQuest} from './quest.js?v=1718-1100';
+import {FIG} from './figs.js?v=1718-1100';
+import {Label} from './actors.js?v=1718-1100';
+import {sfx} from './audio.js?v=1718-1100';
+import * as C from './content.js?v=1718-1100';
+import * as L from './logic.js?v=1718-1100';
+import {RARITY, plusonSvg} from './plusons.js?v=1718-1100';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -692,32 +692,35 @@ async function copyGate(id, line = C.COPY, label = 'העתקתי ✓') {
 const film = {on: false};
 async function playFilm(beats, s0) {
 	if (!beats?.length) return s0;
+	const REEL = params.has('reel'); if (REEL) beats = beats.filter((b) => !/תורכם/.test(b.s || ''));
 	const el = document.createElement('div'); el.id = 'film';
 	el.innerHTML = '<div class="bar t"></div><div class="bar b"></div><div class="tag">סרט פתיחה</div><div class="ttl"></div><div class="cc"></div><div class="prog"><i></i></div><button class="skip" type="button">דלגו ⏭</button>';
 	document.body.appendChild(el); document.body.classList.add('film'); film.on = true;
 	let skipped = false;
 	el.querySelector('.skip').addEventListener('click', () => { skipped = true; ctl.wake?.('skip'); film.wake?.(); });
 	const mus = new Audio('media/film-music.m4a' + VQ); mus.loop = false; mus.volume = 0;
-	if (!FAST && !sfx.muted) { sfx.bed(false); mus.play().catch(() => {}); }
+	if (!FAST && !sfx.muted && !REEL) { sfx.bed(false); mus.play().catch(() => {}); }
 	const fade = (to, ms) => { const v0 = mus.volume, t0 = performance.now(); const f = () => { const k = Math.min(1, (performance.now() - t0) / ms); mus.volume = v0 + (to - v0) * k; if (k < 1) requestAnimationFrame(f); }; f(); };
 	fade(0.32, 1500);
 	const ttl = el.querySelector('.ttl'), cc = el.querySelector('.cc'), bar = el.querySelector('.prog i');
 	const hold = (sec) => new Promise((r) => { film.wake = r; setTimeout(r, (FAST ? 0.02 : sec) * 1000); });
 	requestAnimationFrame(() => el.classList.add('in'));
 	let s = s0;
+	if (REEL && SHOTS[beats[0].shot]) { cam.drive = null; cam.pos.copy(SHOTS[beats[0].shot][0]); cam.look.copy(SHOTS[beats[0].shot][1]); cam.shot = beats[0].shot; }
 	for (let i = 0; i < beats.length && !skipped; i++) {
 		const b = beats[i];
 		bar.style.width = `${Math.round(100 * i / beats.length)}%`;
 		if (b.title) { ttl.textContent = b.title; ttl.classList.remove('on'); void ttl.offsetWidth; ttl.classList.add('on'); }
-		if (b.shot) flyTo(b.shot, b.fly ?? 3.2);
+		if (b.shot) flyTo(b.shot, REEL && i === 0 ? 0.05 : b.fly ?? 3.2);
 		if (b.set) { s = nextState(s, b.set); sceneTo(s, b.tr ?? 2.4); }
 		if (b.s) {
-			cc.innerHTML = rich(b.c ?? b.s); cc.classList.add('on');
+			cc.innerHTML = rich(REEL ? b.s : (b.c ?? b.s)); cc.classList.add('on');
 			await speak(b, {caption: false});
 			cc.classList.remove('on');
 		}
-		if (b.hold && !skipped) await hold(b.hold);
-		if (!skipped) await hold(0.35);
+		if (b.hold && !skipped) await hold(REEL ? b.hold * 0.5 : b.hold);
+		if (!skipped) await hold(REEL ? 0.2 : 0.35);
+		if (REEL && i === beats.length - 1) { window.__filmEnd = performance.now(); await hold(30); }
 	}
 	bar.style.width = '100%';
 	if (skipped) { stopVoice(); sceneSet(s); }
@@ -1143,7 +1146,7 @@ function frame(now) {
 	cam.drive?.(dt);
 	cam.yaw += (cam.yawT - cam.yaw) * Math.min(1, dt * 6); cam.pitch += (cam.pitchT - cam.pitch) * Math.min(1, dt * 6);
 	if (!drag) { cam.yawT *= 0.985; cam.pitchT *= 0.985; }
-	if (film.on && !drag) cam.yawT = 0.35 * Math.sin(t * 0.09); // the film camera drifts slowly
+	if (film.on && !drag) cam.yawT = 0.1 * Math.sin(t * 0.09); // the film camera drifts slowly
 	camera.position.copy(cam.pos);
 	// Portrait phones see a narrow slice: wide hangar shots move closer so the capacitor stays big.
 	if (innerWidth < innerHeight) {
