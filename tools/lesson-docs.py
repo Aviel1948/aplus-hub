@@ -129,7 +129,7 @@ def sheet(with_answers):
         out.append('<div class="who"><span>שם: ____________________</span><span>כיתה: ________</span><span>תאריך: __________</span></div>')
         out.append(f'<div class="tip">{WS["intro"]}</div>')
     else:
-        out.append('<div class="tip">פתרונות מלאים לדף העבודה. מבנה קבוע: נתונים ← נוסחה ← הצבה ← תשובה עם יחידה.</div>')
+        out.append(f'<div class="tip">{WS.get("answers_tip", "פתרונות מלאים לדף העבודה. מבנה קבוע: נתונים ← נוסחה ← הצבה ← תשובה עם יחידה.")}</div>')
     k = 0
     for sec in WS['sections']:
         out.append(f'<h2>{sec["title"]}</h2>')

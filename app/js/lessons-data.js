@@ -222,6 +222,21 @@ export const LESSONS = [
 		"codes": [
 			"G7-PHY-MOT-01"
 		]
+	},
+	{
+		"num": 17,
+		"id": "star-world",
+		"title": "המושבה · פרק 2: המסע בחיי הכוכבים",
+		"subject": "פיזיקה",
+		"grade": "ז׳",
+		"minutes": 30,
+		"path": "l/star-world/",
+		"classes": [
+			"z-mashulav"
+		],
+		"codes": [
+			"G7-PHY-SPC-01"
+		]
 	}
 ];
 export const CLASSES = [
