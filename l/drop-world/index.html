@@ -266,12 +266,40 @@ body.pan #pace{top:calc(48px + var(--safe-t))}
 #film .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd77a,#7ab8ff);transition:width 1.2s}
 #film .skip{pointer-events:auto;position:absolute;bottom:calc(9vh - 44px);left:14px;height:34px;padding:0 14px;border-radius:17px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.4);color:#fff;font:700 14px system-ui}
 body.film #top,body.film #pace,body.film #ctrl,body.film #cap,body.film .ahb-dock,body.film #labels,body.film #tap{display:none!important}
+
+/* predictions: the bet before a drop, and the result banner after it */
+#panel .pred .ph{font-weight:900;color:var(--gold);letter-spacing:.04em;margin-bottom:6px;font-size:15px}
+#panel .pred .q{font-size:clamp(18px,5vw,22px);font-weight:800;margin-bottom:10px}
+#panel .pred .opt.mine{outline:3px solid var(--gold);background:rgba(250,204,21,.16)}
+#panel .pred .pf{margin-top:8px;font-size:14px;opacity:.9}
+#predres{position:fixed;left:50%;top:calc(58px + var(--safe-t));transform:translate(-50%,-14px);z-index:7;max-width:min(92vw,520px);padding:10px 16px;border-radius:16px;font-size:16px;line-height:1.4;text-align:center;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+#predres.on{opacity:1;transform:translate(-50%,0)}
+#predres.ok{background:linear-gradient(135deg,#16a34a,#0d9488);color:#fff}
+#predres.no{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}
+/* the class podium */
+#card .podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:14px 0 8px}
+#card .pd{flex:1;max-width:150px;text-align:center}
+#card .pd .nm{font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#card .pd .pl{font-size:13px;opacity:.85;margin-bottom:4px}
+#card .pd .blk{border-radius:12px 12px 4px 4px;display:grid;place-items:center;font-size:30px;background:linear-gradient(180deg,#334155,#1e293b);border:1px solid rgba(255,255,255,.15)}
+#card .pd.p0 .blk{height:110px;background:linear-gradient(180deg,#fbbf24,#b45309)}
+#card .pd.p1 .blk{height:82px;background:linear-gradient(180deg,#e2e8f0,#64748b)}
+#card .pd.p2 .blk{height:62px;background:linear-gradient(180deg,#fdba74,#9a3412)}
+#card .pd.me .nm{color:var(--gold)}
+#card ol.near{margin:6px 0;padding:0;list-style:none}
+#card ol.near li{display:flex;gap:10px;align-items:center;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);margin:4px 0}
+#card ol.near li span{flex:1}
+#card ol.near li.me{background:rgba(250,204,21,.18);outline:1px solid var(--gold)}
+#card .mine{font-size:18px;margin-top:8px;text-align:center}
+#card .chase{text-align:center;margin-top:4px;color:var(--gold);font-weight:700}
+#card .note{font-size:13px;opacity:.7;text-align:center;margin:8px 0 0}
 </style>
 <script type="importmap">{"imports":{"three":"./js/vendor/three.module.js"}}</script>
-<script src="js/icons.js?v=1721-0100"></script>
+<script src="js/icons.js?v=1721-0200"></script>
 </head>
 <body>
 <canvas id="stage"></canvas>
+<div id="predres" role="status" aria-live="polite"></div>
 <div id="labels"></div>
 <div id="top"><img src="brand/logo-white.svg" alt="A+ Hub"><span id="track">צעד אחר צעד</span><div id="dots"></div><span id="plus">★ 0</span><button class="ib" id="mute" aria-label="השתקה">🔊</button></div>
 <div id="wbBg"></div>
@@ -300,6 +328,6 @@ body.film #top,body.film #pace,body.film #ctrl,body.film #cap,body.film .ahb-doc
 		<div class="tip">הכינו מחברת ועט · הדליקו סאונד · עובד לאורך ולרוחב</div>
 	</div>
 </div>
-<script type="module" src="js/main.js?v=1721-0100"></script>
-<script type="module" src="../../app/js/feed-bridge.js?v=1718-a"></script></body>
+<script type="module" src="js/main.js?v=1721-0200"></script>
+<script type="module" src="../../app/js/feed-bridge.js?v=1721-b"></script></body>
 </html>

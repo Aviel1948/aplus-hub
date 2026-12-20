@@ -7,15 +7,15 @@
 // plans its egg device and sees three test drops, and one notebook task (the group plan) is handed in.
 // Test flags: ?s=entry|c1|c2|c3|ex1|game|storm|final|end  ?fast  ?bot=right|mixed|idk  ?pace=slow|fast  ?noonb
 import * as THREE from 'three';
-import {createStage} from './stage.js?v=1721-0100';
-import {BASE as WBASE, nextState, blendState, O as SPACE_O} from './drop.js?v=1721-0100';
-import {runQuest} from './quest.js?v=1721-0100';
-import {FIG} from './figs.js?v=1721-0100';
-import {Label} from './actors.js?v=1721-0100';
-import {sfx} from './audio.js?v=1721-0100';
-import * as C from './content.js?v=1721-0100';
-import * as L from './logic.js?v=1721-0100';
-import {RARITY, plusonSvg} from './plusons.js?v=1721-0100';
+import {createStage} from './stage.js?v=1721-0200';
+import {BASE as WBASE, nextState, blendState, O as SPACE_O} from './drop.js?v=1721-0200';
+import {runQuest} from './quest.js?v=1721-0200';
+import {FIG} from './figs.js?v=1721-0200';
+import {Label} from './actors.js?v=1721-0200';
+import {sfx} from './audio.js?v=1721-0200';
+import * as C from './content.js?v=1721-0200';
+import * as L from './logic.js?v=1721-0200';
+import {RARITY, plusonSvg} from './plusons.js?v=1721-0200';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -425,6 +425,8 @@ async function playClip(name, caption = '') {
 }
 async function runBeat(b, s0) {
 	ctl.cmd = null;
+	if (b.reveal) await reveal(b.reveal);
+	if (b.predict) await predict(b.predict);
 	if (b.clip) { await playClip(b.clip, b.cc ?? b.c); if (!b.s) { if (b.set) sceneSet(nextState(s0, b.set)); return 'done'; } }
 	const must = b.must !== false && !b.skippable;
 	setCtrl(true, must);
@@ -581,6 +583,68 @@ async function ask(q, {skill, hint, quiet = false} = {}) {
 	await goButton(r.ok ? 'ממשיכים ←' : 'לראות את ההסבר ←');
 	closePanel();
 	return {ok: !!r.ok, first, helped};
+}
+
+// ---- Predictions: before a drop every student bets on the result; the drop itself gives the answer ----
+// A right guess is worth pluses, and a streak of right guesses is worth more. Each guess is a practice
+// answer for the teacher's screen and the report (an existing event, with its own id).
+function predict(P) {
+	st.pred ??= {};
+	if (st.pred[P.id]) return Promise.resolve();
+	return new Promise((resolve) => {
+		const streak = st.pstreak ?? 0;
+		openPanel(`<div class="pred"><div class="ph">🎯 ניחוש לפני הניסוי</div><div class="q">${autoMath(P.q)}</div>
+			<div class="opts${P.opts.length > 2 ? '' : ' two'}">${P.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${'אבג'[i]}</span><span>${autoMath(o)}</span></button>`).join('')}</div>
+			<div class="pf">ניחוש נכון: <b>+15</b>${streak ? ` · 🔥 רצף ${streak}: עוד <b>+${5 * streak}</b>` : ' · ניחושים נכונים ברצף שווים יותר 🔥'}</div></div>`);
+		pop('נחשו! בחרו תשובה, ואז נבדוק');
+		$('#panel').querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => {
+			const i = +b.dataset.i; st.pred[P.id] = {i, ok: i === P.a, P};
+			$('#panel').querySelectorAll('.opt').forEach((x) => { x.disabled = true; x.classList.toggle('mine', x === b); });
+			sfx.whoosh?.(0.6, true); pop('');
+			setTimeout(() => { closePanel(); resolve(); }, FAST ? 0 : 650);
+		}));
+		if (BOT) setTimeout(() => $('#panel .opt[data-i="' + P.a + '"]')?.click(), 40);
+	});
+}
+async function reveal(id) {
+	const p = st.pred?.[id];
+	if (!p || p.shown) return;
+	p.shown = true;
+	await wait(FAST ? 0 : 1.3);
+	let gain = 0;
+	if (p.ok) { st.pstreak = (st.pstreak ?? 0) + 1; gain = 15 + 5 * (st.pstreak - 1); st.plus += gain; setPlus(gain); sfx.good(); }
+	else { st.pstreak = 0; sfx.soft(); }
+	st.predRight = (st.predRight ?? 0) + (p.ok ? 1 : 0);
+	const el = $('#predres');
+	el.innerHTML = p.ok ? `<b>🎯 צדקת!</b> +${gain}${st.pstreak > 1 ? ` · 🔥 רצף ${st.pstreak}` : ''}` : `<b>😮 הפתעה!</b> ${autoMath(p.P.why)}`;
+	el.className = `on ${p.ok ? 'ok' : 'no'}`; clearTimeout(reveal.t); reveal.t = setTimeout(() => { el.className = ''; }, p.ok ? 3200 : 5200);
+	L.FEED.emit('practice', {id: `pr-${id}`, option: p.i, right: p.ok, first: p.ok, skill: p.P.skill, level: 1, track: st.level, pace});
+}
+// ---- The class podium: the live league between the students of the class, at a few moments --------
+// In a live class it shows the real class (the league from the server). Without one it shows a
+// practice table, so the moment still makes sense, and says so.
+const RIVALS = ['נועם', 'תמר', 'יונתן', 'מאיה', 'עומר', 'הדס', 'אורי', 'שירה', 'איתי', 'רוני', 'ליה', 'גיא'];
+function leagueNow() {
+	const live = window.AHUB_LEAGUE?.();
+	if (live) return {...live, live: true};
+	const me = 'אני', list = RIVALS.map((n, i) => ({label: n, plus: Math.max(0, Math.round(st.plus * (0.55 + ((i * 37) % 70) / 100) + ((i * 13) % 20) - 10))}));
+	list.push({label: me, plus: st.plus});
+	list.sort((a, b) => b.plus - a.plus);
+	return {me, list, live: false};
+}
+async function podium(title) {
+	const {me, list, live} = leagueNow();
+	const rank = list.findIndex((r) => r.label === me) + 1, top = list.slice(0, 3), above = rank > 1 ? list[rank - 2] : null;
+	const step = (r, k) => r ? `<div class="pd p${k}${r.label === me ? ' me' : ''}"><div class="nm">${esc(r.label === me ? 'את/ה' : r.label)}</div><div class="pl">${r.plus}+</div><div class="blk">${['🥇', '🥈', '🥉'][k]}</div></div>` : '';
+	const near = list.slice(3, 7).map((r, i) => `<li class="${r.label === me ? 'me' : ''}"><b>${i + 4}</b><span>${esc(r.label === me ? 'את/ה' : r.label)}</span><i>${r.plus}+</i></li>`).join('');
+	const need = above ? Math.max(1, above.plus - list[rank - 1].plus + 1) : 0;
+	const chase = rank === 1 ? '👑 את/ה במקום הראשון! שמרו על זה' : above ? `🎯 עוד <b>${need}</b> פלוסים כדי לעקוף את ${esc(above.label)}` : '';
+	sfx.good?.();
+	await card(`<div class="kick">${live ? 'ליגת הכיתה · בזמן אמת' : 'ליגת הכיתה · תרגול'}</div><h2>🏆 ${esc(title)}</h2>
+		<div class="podium">${step(top[1], 1)}${step(top[0], 0)}${step(top[2], 2)}</div>
+		${near ? `<ol class="near" start="4">${near}</ol>` : ''}
+		<div class="mine">את/ה במקום <b>${rank}</b> מתוך ${list.length}</div><div class="chase">${chase}</div>
+		${live ? '' : '<p class="note">בשיעור חי רואים כאן את התלמידים של הכיתה.</p>'}`, [{label: 'ממשיכים, לטפס למעלה! ←', v: 1}]);
 }
 
 // ---- Big cards -----------------------------------------------------------------------------------
@@ -958,7 +1022,7 @@ async function partFinal() {
 	const sec = await gate(F.min[pace], '✍️ עכשיו פותרים במחברת', 'סיימתי ✓', 'final');
 	pop('');
 	await playSeq([{...F.photo}], scn.b, {wb: true});
-	const sent = await card(`<div class="kick">מראים למורה</div><h2>📷 צלמו את המחברת</h2><p>הדוגמה שהעתקתם והמשימה המסכמת, בתמונה ברורה. אחר כך שלחו או הראו למורה.</p><input type="file" accept="image/*" capture="environment" multiple id="ph" style="font-size:16px;margin:8px 0">`,
+	const sent = await card(`<div class="kick">מראים למורה</div><h2>📷 צלמו את המחברת</h2><p>מה שכתבתם במחברת והמשימה המסכמת, בתמונה ברורה. אחר כך שלחו או הראו למורה.</p><input type="file" accept="image/*" capture="environment" multiple id="ph" style="font-size:16px;margin:8px 0">`,
 		[{label: 'צילמתי ✓', v: 1}, {label: 'אראה למורה במחברת', v: 0, alt: true}], {onOpen: (box) => box.querySelector('#ph').addEventListener('change', async (e) => {
 			const files = [...e.target.files];
 			st.photos = files.length;
@@ -1029,17 +1093,19 @@ async function playGame(minutes) {
 	st.plus += r.right * 5; setPlus(r.right * 5);
 	return r;
 }
-async function partGame() {
-	dots(6);
+async function partGame(round = 2) {
+	dots(round === 1 ? 3 : 6);
 	sceneSet({...scn.b, space: 1, colony: 0, snow: 0, night: 0, egg: 0, ghost: 0, pair: 0, diver: 0, arrows: 0, chute: 0, ball: 1});
 	showColony(colonyLocal);
-	await chapter('משחק הקפסולות', 'המגדל של הכיתה', 'עונים נכון, פותחים קפסולות, אוספים לבנים');
-	scn.b = await playSeq(C.GAME.intro.map((b, i) => ({...b, shot: i ? undefined : 'ball'})), scn.b);
-	let r = await playGame(C.GAME.minutes);
-	while (r.more) r = await playGame(3);
+	await chapter(round === 1 ? 'משחק הקפסולות · סבב 1' : 'משחק הקפסולות · סבב 2', 'המגדל של הכיתה', round === 1 ? 'עונים נכון, פותחים קפסולות, גונבים לבנים!' : 'סבב אחרון: מי יוביל את הליגה?');
+	if (round === 1) scn.b = await playSeq(C.GAME.intro.map((b, i) => ({...b, shot: i ? undefined : 'ball'})), scn.b);
+	else flyTo('ball');
+	let r = await playGame(round === 1 ? 3 : C.GAME.minutes);
+	while (r.more && round !== 1) r = await playGame(3);
 	const nxt = C.COLONY.find((c) => c.at > r.colony);
 	await playSeq([{...C.GAME.end, shot: 'ball'}], scn.b);
 	toast(nxt ? `🧱 המגדל של הכיתה: ${ballName}. הבא: ${nxt.name} (עוד ${nxt.at - r.colony} 🧱)` : '🧱 המגדל של הכיתה בשיא!');
+	await podium(round === 1 ? 'אחרי סבב 1' : 'אחרי סבב 2');
 }
 // Planning the mission: two design choices at the lab table, then three test drops.
 async function partStorm() {
@@ -1061,7 +1127,7 @@ const ORDER = ['open', 'entry', 'c1', 'c2', 'c3', 'ex1', 'game', 'storm', 'final
 // Kept on this device per lesson and per signed-in student, with the points and the track so far.
 const POS_KEY = (() => { let who = 'guest'; try { who = JSON.parse(localStorage.getItem('ahub:student'))?.id ?? 'guest'; } catch {}
 	return `ahub:pos:${location.pathname.split('/l/')[1]?.split('/')[0] || C.LESSON.id}:${who}`; })();
-const KEEP = ['game', 'level', 'know', 'plus', 'streak', 'bestStreak', 'cards', 'gift', 'firstTry', 'asked', 'badges', 'misHits', 'path', 'rank', 'section', 'sections', 'helped', 'bonus', 'photos', 'copies', 'paceLog'];
+const KEEP = ['pred', 'pstreak', 'predRight', 'game', 'level', 'know', 'plus', 'streak', 'bestStreak', 'cards', 'gift', 'firstTry', 'asked', 'badges', 'misHits', 'path', 'rank', 'section', 'sections', 'helped', 'bonus', 'photos', 'copies', 'paceLog'];
 let CUR = 0, RESUME_SUB = 0; // the part now, and where inside it a returning student continues (once)
 function savePos(part, sub = 0) {
 	CUR = part;
@@ -1090,8 +1156,12 @@ async function run() {
 	if (from <= 0) { savePos(0); await partOpening(); }
 	if (from <= 1) { savePos(1); await partEntry(); }
 	if (from <= 2) { savePos(2); await partConcept(C.CONCEPTS[0], 0, 2); }
-	if (from <= 3) { savePos(3); await partConcept(C.CONCEPTS[1], 1, 3); }
-	if (from <= 4) { savePos(4); await partConcept(C.CONCEPTS[2], 2, 4); }
+	if (from <= 3) {
+		savePos(3);
+		if (from === 3 && RESUME_SUB >= 3) takeSub(); else await partConcept(C.CONCEPTS[1], 1, 3);
+		savePos(3, 3); await partGame(1);
+	}
+	if (from <= 4) { savePos(4); await partConcept(C.CONCEPTS[2], 2, 4); await podium('אחרי שלוש התחנות'); }
 	if (from <= 5) { savePos(5); await partExample('ex1', 5); }
 	if (from <= 6) { savePos(6); await partGame(); }
 	if (from <= 7) { savePos(7); await partStorm(); }
@@ -1238,4 +1308,4 @@ function frame(now) {
 	}
 }
 requestAnimationFrame(frame);
-window.__lesson = {st, scn, S, cam, C, flyTo, sceneSet, WB, boardSeq, boardClose, voice: VOICE_EL, get pace() { return pace; }, wbAdd, wbPage, boardOpen, wbReader};
+window.__lesson = {st, scn, S, cam, C, flyTo, sceneSet, predict, reveal, podium, WB, boardSeq, boardClose, voice: VOICE_EL, get pace() { return pace; }, wbAdd, wbPage, boardOpen, wbReader};

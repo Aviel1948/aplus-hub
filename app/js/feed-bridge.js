@@ -354,6 +354,7 @@ const League = (() => {
 	}
 	function open() { panel = document.createElement('div'); panel.className = 'ahb-lgp'; document.body.append(panel); fill(); }
 	function close() { panel?.remove(); panel = null; }
+	window.AHUB_LEAGUE = () => (ready && me && rows.size >= 2 ? {me, list: sorted().map((r) => ({label: r.label, plus: r.plus || 0})), total: total(), goal: goal()} : null);
 	return {
 		load(b) {
 			if (!b) return;
