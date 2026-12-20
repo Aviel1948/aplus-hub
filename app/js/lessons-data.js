@@ -252,6 +252,21 @@ export const LESSONS = [
 		"codes": [
 			"G9-PHY-ELE-03"
 		]
+	},
+	{
+		"num": 19,
+		"id": "drop-world",
+		"title": "משימת הביצה · נפילה וכוח המשיכה",
+		"subject": "פיזיקה",
+		"grade": "ח׳",
+		"minutes": 30,
+		"path": "l/drop-world/",
+		"classes": [
+			"h-mashulav"
+		],
+		"codes": [
+			"G8-PHY-GRV-01"
+		]
 	}
 ];
 export const CLASSES = [
@@ -278,5 +293,9 @@ export const CLASSES = [
 	{
 		"id": "z-mashulav",
 		"title": "ז׳ משולב מקיף ט׳"
+	},
+	{
+		"id": "h-mashulav",
+		"title": "ח׳ משולב מקיף ט׳"
 	}
 ];
