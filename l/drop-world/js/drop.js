@@ -40,13 +40,13 @@ const SKYP = at(O, 240, 240, -170);
 const LAB = at(O, 34, 0, 26);
 const BALLP = at(O, -46, 0, 30);
 export const SPACE_SHOTS = {
-	field: [at(O, 34, 20, 82), at(O, 0, 19, 0)],
+	field: [at(O, 24, 17, 58), at(O, 0, 19, 0)],
 	top: [at(O, 11, H + 6, 15), at(O, EDGE, H - 1, 0)],
 	fall: [at(O, 30, H * 0.55, 46), at(O, EDGE, H * 0.45, 0)],
 	ground: [at(O, 13, 5, 15), at(O, EDGE, 1, 0)],
 	moon: [at(MOON, 1.5, 2.8, 8.5), at(MOON, 0, 1.4, 0)],
-	sky: [at(SKYP, 8, 4, 13), at(SKYP, 0, 1, 0)],
-	lab: [at(LAB, -2, 9, 19), at(LAB, 1, 3.5, 0)],
+	sky: [at(SKYP, 5, 3, 9), at(SKYP, 0, 1.2, 0)],
+	lab: [at(LAB, 2.5, 10, 21), at(LAB, 2.5, 4.5, 0)],
 	ball: [at(BALLP, 8, 14, 36), at(BALLP, 0, 10, 0)],
 };
 
@@ -201,7 +201,7 @@ export class SpaceWorld {
 		// the hero egg on the top, and the falling things
 		this.hero = egg(true); this.hero.position.set(EDGE - 0.6, H + 0.5, 0); this.hero.scale.setScalar(1.5); T.add(this.hero);
 		this.fEgg = egg(true); this.fEgg.scale.setScalar(1.5); this.fEgg.visible = false; T.add(this.fEgg);
-		this.splat = splat(); this.splat.position.set(EDGE, 0, 0); this.splat.visible = false; T.add(this.splat);
+		this.splat = splat(); this.splat.position.set(EDGE, 0, 0); this.splat.userData.k = 1.6; this.splat.visible = false; T.add(this.splat);
 		this.ball = new THREE.Mesh(new THREE.SphereGeometry(0.7, 24, 16), std(0x2563eb, {roughness: 0.35})); this.ball.visible = false; T.add(this.ball);
 		this.bowl = new THREE.Mesh(new THREE.SphereGeometry(1.1, 28, 18), std(0x1e1b4b, {roughness: 0.15, metalness: 0.2})); this.bowl.visible = false; T.add(this.bowl);
 		this.tennis = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 14), std(0xd9f99d, {roughness: 0.9})); this.tennis.visible = false; T.add(this.tennis);
@@ -252,15 +252,15 @@ export class SpaceWorld {
 		// ── the lab table, the kit and the test balcony ──
 		const LB = this.LB = new THREE.Group(); LB.position.copy(LAB); root.add(LB);
 		const tableM = std(0xe7d3b1, {roughness: 0.7});
-		const top = new THREE.Mesh(new THREE.BoxGeometry(12, 0.4, 5), tableM); top.position.y = 3; LB.add(top);
-		for (const [x, z] of [[-5.6, -2.2], [5.6, -2.2], [-5.6, 2.2], [5.6, 2.2]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 0.3), std(0x9a7a4a)); l.position.set(x, 1.5, z); LB.add(l); }
+		const top = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, 5), tableM); top.position.set(-1, 3, 0); LB.add(top);
+		for (const [x, z] of [[-5.6, -2.2], [3.6, -2.2], [-5.6, 2.2], [3.6, 2.2]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 0.3), std(0x9a7a4a)); l.position.set(x, 1.5, z); LB.add(l); }
 		// the loose parts
 		const P = this.parts = new THREE.Group(); P.position.y = 3.2; LB.add(P);
-		const sheet = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.05, 1.8), std(0xc8a06a, {roughness: 0.95})); sheet.position.set(-4, 0.03, 0.3); sheet.rotation.y = 0.2; P.add(sheet);
+		const sheet = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.05, 1.8), std(0xc8a06a, {roughness: 0.95})); sheet.position.set(-4.4, 0.03, 0.3); sheet.rotation.y = 0.2; P.add(sheet);
 		const ct = cotton(9, 0.7); ct.position.set(-1.6, 0, 0.8); ct.scale.setScalar(0.8); P.add(ct);
 		const spool = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.5, 16), std(0xef4444)); spool.position.set(0.3, 0.25, 1.2); P.add(spool);
-		const bag = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2), std(0xbae6fd, {transparent: true, opacity: 0.7, side: THREE.DoubleSide, roughness: 0.2})); bag.rotation.x = -Math.PI / 2; bag.position.set(2.2, 0.04, -0.2); bag.rotation.z = 0.4; P.add(bag);
-		const scis = new THREE.Group(); for (const r of [0.35, -0.35]) { const b2 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.04, 0.12), std(0xcbd5e1, {metalness: 0.9})); b2.rotation.y = r; b2.position.x = 0.4; scis.add(b2); } scis.position.set(4.3, 0.05, 1.1); P.add(scis);
+		const bag = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2), std(0xbae6fd, {transparent: true, opacity: 0.7, side: THREE.DoubleSide, roughness: 0.2})); bag.rotation.x = -Math.PI / 2; bag.position.set(1.4, 0.04, -0.6); bag.rotation.z = 0.4; P.add(bag);
+		const scis = new THREE.Group(); for (const r of [0.35, -0.35]) { const b2 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.04, 0.12), std(0xcbd5e1, {metalness: 0.9})); b2.rotation.y = r; b2.position.x = 0.4; scis.add(b2); } scis.position.set(2.8, 0.05, 1.3); P.add(scis);
 		const pEgg = egg(); pEgg.position.set(0.4, 0, -1.1); pEgg.scale.setScalar(0.9); P.add(pEgg);
 		// the device: box + cotton + egg, with the bag canopy above
 		const D = this.dev = new THREE.Group(); LB.add(D);
@@ -268,13 +268,13 @@ export class SpaceWorld {
 		this.dEgg = egg(true); this.dEgg.scale.setScalar(0.75); this.dEgg.position.y = 0.25; D.add(this.dEgg);
 		this.dCot = cotton(16, 0.65); D.add(this.dCot);
 		this.dChute = canopy(1.9, 1.1); this.dChute.position.y = 4.3; D.add(this.dChute);
-		this.devHome = V3(0, 3.2, -0.4);
+		this.devHome = V3(-1, 3.2, -0.4);
 		// the test balcony beside the table
-		const bal = new THREE.Group(); bal.position.set(10, 0, -3); LB.add(bal);
+		const bal = new THREE.Group(); bal.position.set(7.6, 0, -3); LB.add(bal);
 		for (const [x, z] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 12, 6), steel); l.position.set(x, 6, z); bal.add(l); }
-		const bd = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.3, 3.6), std(0x6b7280)); bd.position.y = 12; bal.add(bd);
-		const tpad = new THREE.Mesh(new THREE.CircleGeometry(2.2, 24), std(0xf5f5f4)); tpad.rotation.x = -Math.PI / 2; tpad.position.set(10, 0.05, 1.6); LB.add(tpad);
-		this.dropAt = V3(10, 12.3, 1.6); this.landAt = V3(10, 0.06, 1.6);
+		const bd = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.3, 5), std(0x6b7280)); bd.position.y = 12; bal.add(bd);
+		const tpad = new THREE.Mesh(new THREE.CircleGeometry(2.2, 24), std(0xf5f5f4)); tpad.rotation.x = -Math.PI / 2; tpad.position.set(7.6, 0.05, 1.2); LB.add(tpad);
+		this.dropAt = V3(7.6, 12.3, 1.2); this.landAt = V3(7.6, 0.06, 1.2);
 		this.badge = sprite(BADGE(true), 3.2); this.badgeBad = sprite(BADGE(false), 3.2); this.badge.visible = this.badgeBad.visible = false; LB.add(this.badge, this.badgeBad);
 		this.testT = 99; this.testKit = 0;
 
@@ -302,12 +302,12 @@ export class SpaceWorld {
 	// Start a fall: {obj, x, z, y0, y1, g (units/s² in display), drag (terminal speed in units/s or 0), spin, ghost, onLand, label}
 	fall(o) { o.t = 0; o.y = o.y0; o.vy = 0; o.done = false; o.obj.visible = true; o.obj.position.set(o.x, o.y0, o.z); o.gi = 0; o.gt = 0; this.drops.push(o); }
 	clearGhosts() { this.ghosts.forEach((g) => { g.visible = false; }); this.gHead = 0; }
-	ghostAt(p, r, color) { const g = this.ghosts[(this.gHead = ((this.gHead ?? 0) + 1) % this.ghosts.length)]; g.visible = true; g.position.copy(p); g.scale.setScalar(r); g.material.color.set(color); g.material.opacity = 0.38; }
+	ghostAt(p, r, color) { const g = this.ghosts[(this.gHead = ((this.gHead ?? 0) + 1) % this.ghosts.length)]; g.visible = true; g.position.copy(p); g.scale.setScalar(r); g.material.color.set(color); g.material.opacity = 0.6; }
 
 	startEggFall() {
 		this.clearGhosts(); this.splat.visible = false;
 		this.hero.visible = false;
-		this.fall({obj: this.fEgg, x: EDGE, z: 0, y0: H + 0.5, y1: 0, g: 10 * M, ghost: {r: 0.95, color: 0xfbf3e2, dy: 1.1}, label: true,
+		this.fall({obj: this.fEgg, x: EDGE, z: 0, y0: H + 0.5, y1: 0, g: 10 * M, ghost: {r: 0.95, color: 0xffa94d, dy: 1.1}, label: true,
 			onLand: () => { this.fEgg.visible = false; this.splat.visible = true; this.splatT = 0; this.sfx?.('splat'); }});
 	}
 	startBalls(n) {
@@ -321,7 +321,7 @@ export class SpaceWorld {
 	}
 	startPaper() {
 		this.clearGhosts();
-		this.fall({obj: this.crump, x: EDGE, z: 1.6, y0: H + 1.4, y1: 0.55, g: 10 * M, drag: 34, spin: 3, ghost: {r: 0.55, color: 0xffffff}});
+		this.fall({obj: this.crump, x: EDGE, z: 1.6, y0: H + 1.4, y1: 0.55, g: 10 * M, drag: 34, spin: 3, ghost: {r: 0.55, color: 0xf59e0b}});
 		this.fall({obj: this.flat, x: EDGE, z: -1.8, y0: H + 1.4, y1: 0.1, g: 10 * M, drag: 4.2, flutter: true});
 	}
 
@@ -361,7 +361,7 @@ export class SpaceWorld {
 		const db = step('dball'); if (db) this.startBalls(db);
 		if (step('paper')) this.startPaper();
 		if (step('moon')) { this.moonT = 0; this.sfx?.('whoosh'); }
-		const kitN = +s.kit || 0; const tn = step('test'); if (tn) { this.testT = 0; this.testKit = kitN; this.badge.visible = this.badgeBad.visible = false; this.sfx?.('whoosh'); }
+		const kitN = +s.kit || 0; const tn = step('test'); if (tn) { this.testT = 0; this.landed = false; this.testKit = kitN; this.badge.visible = this.badgeBad.visible = false; this.sfx?.('whoosh'); }
 		step('kit');
 		if (!on) return;
 		const moonView = (this.camPos ?? O).distanceTo(MOON) < 75;
@@ -398,7 +398,7 @@ export class SpaceWorld {
 		if (this.lastFall && !this.readOn) { const d = this.lastFall; this.readAt.copy(this.T.localToWorld(V3(d.x, d.y1 + 1.2, d.z))); this.readout = `⏱ ${d.t.toFixed(1)} s · ${(10 * d.t).toFixed(0)} m/s`; }
 		this.landedRead = !!this.lastFall && !this.readOn && this.time - this.lastFallAt < 9;
 		if (s.ghost < 0.5 && !this.drops.length) this.clearGhosts();
-		if (this.splat.visible) { this.splatT = (this.splatT ?? 0) + dt; const k = clamp(this.splatT / 0.25); this.splat.scale.setScalar(0.3 + 0.7 * ease(k)); }
+		if (this.splat.visible) { this.splatT = (this.splatT ?? 0) + dt; const k = clamp(this.splatT / 0.25); this.splat.scale.setScalar(1.6 * (0.3 + 0.7 * ease(k))); }
 		// the things that are not falling and not waiting are hidden
 		if (!this.drops.some((d) => d.obj === this.ball) && !(+s.dball === 1)) this.ball.visible = false;
 		if (!(+s.paper > 0)) { this.flat.visible = this.crump.visible = false; }
