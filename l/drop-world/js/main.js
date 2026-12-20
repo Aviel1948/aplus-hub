@@ -1,13 +1,14 @@
-// הברק של נאמק · חשמל וברקים (ט׳). Short clips from Dragon Ball Z open the lesson; then the class steps
-// onto a stormy green plain (storm.js): ice and hail charge the cloud, the cloud's negative base draws +
-// to the ground (induction), the charge jumps through the air (a strike), the light arrives at once and
-// the thunder later, and a lightning rod leads the current to the ground. The clean board teaches, the
-// notebook gets the rules and a worked example, the class game (quest.js) grows the class energy ball,
-// the class checks the clips (anime or physics?), and one notebook task is handed in to the teacher.
+// משימת הביצה · נפילה וכוח המשיכה (ח׳). A 3D opening film that cannot be skipped (an egg falls from a
+// tower, the hammer and the feather on the Moon, a skydiver and his canopy, the mission); then the class
+// steps onto the drop field (drop.js): strobe pictures of a falling ball show the acceleration (g),
+// a bowling ball and a tennis ball land together, flat and crumpled paper show air resistance, a
+// skydiver reaches terminal speed, and a soft stop saves the egg. The board teaches, the notebook gets
+// the rules and a worked example, the class game (quest.js) builds the class brick tower, the class
+// plans its egg device and sees three test drops, and one notebook task (the group plan) is handed in.
 // Test flags: ?s=entry|c1|c2|c3|ex1|game|storm|final|end  ?fast  ?bot=right|mixed|idk  ?pace=slow|fast  ?noonb
 import * as THREE from 'three';
 import {createStage} from './stage.js?v=1721-0100';
-import {BASE as WBASE, nextState, blendState, O as SPACE_O} from './storm.js?v=1721-0100';
+import {BASE as WBASE, nextState, blendState, O as SPACE_O} from './drop.js?v=1721-0100';
 import {runQuest} from './quest.js?v=1721-0100';
 import {FIG} from './figs.js?v=1721-0100';
 import {Label} from './actors.js?v=1721-0100';
@@ -54,7 +55,7 @@ try { S = createStage($('#stage'), Q); } catch (e) {
 }
 const {renderer, scene, camera, wire, space, mia, kids, SHOTS} = S;
 const HANGAR_FOG = scene.fog.color.clone();
-space.sfx = () => sfx.thunder(cam?.shot === 'far' ? 3.6 : 0.15, cam?.shot === 'far' ? 0.6 : 1);
+space.sfx = (k) => { if (k === 'splat') { sfx.thud(1.2); sfx.splash(0.5); } else if (k === 'thud') sfx.thud(1); else if (k === 'tap') sfx.thud(0.4); else if (k === 'whoosh') sfx.whoosh(1, false); else if (k === 'win') sfx.fanfare(); else if (k === 'crack') { sfx.thud(0.8); sfx.pop(); } };
 S.fills.init();
 const st = L.makeState(C.LESSON.id);
 st.paceLog = []; st.copies = [];
@@ -122,8 +123,8 @@ addEventListener('pointerup', (e) => {
 const layer = $('#labels');
 const L_ = (cls = 'meter') => new Label(layer, '', cls);
 const T_ = () => L_('meter tag');
-const SL = {}; // labels in the storm, by the anchor name in storm.js
-for (const k of ['top', 'bottom', 'ice', 'hail', 'ground', 'mesa', 'air', 'bolt', 'rod', 'cable', 'obs', 'light', 'sound', 'ball']) SL[k] = ['ice', 'hail', 'light', 'sound', 'cable'].includes(k) ? T_() : L_();
+const SL = {}; // labels on the drop field, by the anchor name in drop.js
+for (const k of ['egg', 'height', 'speed', 'heavy', 'light', 'flat', 'crump', 'hammer', 'feather', 'grav', 'air', 'chute', 'kitChute', 'kitCot', 'test', 'ball']) SL[k] = ['heavy', 'light', 'flat', 'crump', 'hammer', 'feather', 'kitChute', 'kitCot'].includes(k) ? T_() : L_();
 const nameLbls = kids.map(() => new Label(layer, '', 'name'));
 const allLabels = [...Object.values(SL), ...nameLbls];
 // Numbers on the labels: whole metres stay whole, otherwise one decimal; a minus sign for "before".
@@ -158,7 +159,11 @@ function setPace(p, by = 'student') {
 	st.paceLog.push({p, by, at: Math.round(minutes() * 10) / 10});
 	L.FEED.emit('pace', {pace: p, by});
 }
-document.querySelectorAll('#pace button').forEach((b) => b.addEventListener('click', () => { const w = paceWaiter; paceWaiter = null; w?.(); setPace(b.dataset.p); }));
+document.querySelectorAll('#pace button').forEach((b) => b.addEventListener('click', () => {
+	const bar = $('#pace'), w = paceWaiter; paceWaiter = null; w?.();
+	if (!bar.classList.contains('open')) { bar.classList.add('open'); clearTimeout(bar._t); bar._t = setTimeout(() => bar.classList.remove('open'), 6000); return; } // collapsed: open it
+	bar.classList.remove('open'); setPace(b.dataset.p);
+}));
 
 // ---- UI pieces ---------------------------------------------------------------------------------
 function pop(text) {
@@ -719,10 +724,11 @@ async function playFilm(beats, s0) {
 	if (!beats?.length) return s0;
 	const REEL = params.has('reel'); if (REEL) beats = beats.filter((b) => !/תורכם/.test(b.s || ''));
 	const el = document.createElement('div'); el.id = 'film';
-	el.innerHTML = '<div class="bar t"></div><div class="bar b"></div><div class="tag">סרט פתיחה</div><div class="ttl"></div><div class="cc"></div><div class="prog"><i></i></div><button class="skip" type="button">דלגו ⏭</button>';
+	const noSkip = !!C.LESSON.noSkipFilm; // this lesson's film is part of the lesson: no skip button
+	el.innerHTML = '<div class="bar t"></div><div class="bar b"></div><div class="tag">סרט פתיחה</div><div class="ttl"></div><div class="cc"></div><div class="prog"><i></i></div>' + (noSkip ? '' : '<button class="skip" type="button">דלגו ⏭</button>');
 	document.body.appendChild(el); document.body.classList.add('film'); film.on = true;
 	let skipped = false;
-	el.querySelector('.skip').addEventListener('click', () => { skipped = true; ctl.wake?.('skip'); film.wake?.(); });
+	el.querySelector('.skip')?.addEventListener('click', () => { skipped = true; ctl.wake?.('skip'); film.wake?.(); });
 	const mus = new Audio('media/film-music.m4a' + VQ); mus.loop = false; mus.volume = 0;
 	if (!FAST && !sfx.muted && !REEL) { sfx.bed(false); mus.play().catch(() => {}); }
 	const fade = (to, ms) => { const v0 = mus.volume, t0 = performance.now(); const f = () => { const k = Math.min(1, (performance.now() - t0) / ms); mus.volume = v0 + (to - v0) * k; if (k < 1) requestAnimationFrame(f); }; f(); };
@@ -995,18 +1001,18 @@ async function partEnd() {
 	window.__done = {...st, code, pace};
 	if (BOT) return;
 	for (;;) {
-		const v = await card(`<div class="big">⚡</div><h2>נתראה בשיעור הבא!</h2><p>${esc(C.TEASER.c)}</p><p>נשאר זמן? אפשר לשחק עוד סיבוב ולהגדיל את כדור האנרגיה של הכיתה.</p>`, [{label: '⚡ עוד סיבוב במשחק', v: 2}, {label: 'מתחילים מחדש ↻', v: 1, alt: true}]);
+		const v = await card(`<div class="big">🥚</div><h2>נתראה בשיעור הבא!</h2><p>${esc(C.TEASER.c)}</p><p>נשאר זמן? אפשר לשחק עוד סיבוב ולהגביה את המגדל של הכיתה.</p>`, [{label: '🧱 עוד סיבוב במשחק', v: 2}, {label: 'מתחילים מחדש ↻', v: 1, alt: true}]);
 		if (v !== 2) break;
 		await playGame(4);
 	}
 	location.reload();
 }
 
-// The class game: every right answer's energy (the class total, all year) grows the class energy ball.
+// The class game: every right answer's bricks (the class total, all year) raise the class tower.
 const COLONY_KEY = `ahub:colony:${C.LESSON.id}`;
 let colonyLocal = (() => { try { return Number(localStorage.getItem(COLONY_KEY)) || 0; } catch { return 0; } })();
 let ballName = C.COLONY[0].name;
-const ballSize = (n) => 3 + 3.6 * Math.log10(1 + n / 40); // a spark at 0, about 11 at the top level
+const ballSize = (n) => 3 + 3.6 * Math.log10(1 + n / 40); // 3 at 0, about 11 at the top level (drop.js turns it into rows)
 function showColony(n) {
 	space.setBall(ballSize(n));
 	ballName = [...C.COLONY].reverse().find((c) => c.at <= n)?.name ?? C.COLONY[0].name;
@@ -1023,22 +1029,22 @@ async function playGame(minutes) {
 }
 async function partGame() {
 	dots(6);
-	sceneSet({...scn.b, space: 1, colony: 0, snow: 0, night: 0, dark: 0.55, zap: 0, rod: 0, ball: 1});
+	sceneSet({...scn.b, space: 1, colony: 0, snow: 0, night: 0, egg: 0, ghost: 0, pair: 0, diver: 0, arrows: 0, chute: 0, ball: 1});
 	showColony(colonyLocal);
-	await chapter('משחק הקפסולות', 'כדור האנרגיה של הכיתה', 'עונים נכון, פותחים קפסולות, אוספים אנרגיה');
+	await chapter('משחק הקפסולות', 'המגדל של הכיתה', 'עונים נכון, פותחים קפסולות, אוספים לבנים');
 	scn.b = await playSeq(C.GAME.intro.map((b, i) => ({...b, shot: i ? undefined : 'ball'})), scn.b);
 	let r = await playGame(C.GAME.minutes);
 	while (r.more) r = await playGame(3);
 	const nxt = C.COLONY.find((c) => c.at > r.colony);
 	await playSeq([{...C.GAME.end, shot: 'ball'}], scn.b);
-	toast(nxt ? `🔮 כדור האנרגיה: ${ballName}. הבא: ${nxt.name} (עוד ${nxt.at - r.colony} ⚡)` : '🔮 כדור האנרגיה בשיא!');
+	toast(nxt ? `🧱 המגדל של הכיתה: ${ballName}. הבא: ${nxt.name} (עוד ${nxt.at - r.colony} 🧱)` : '🧱 המגדל של הכיתה בשיא!');
 }
-// Anime or physics: the class watches a clip, predicts, then hears the physics.
+// Planning the mission: two design choices at the lab table, then three test drops.
 async function partStorm() {
 	dots(7);
-	sceneSet({...scn.b, space: 1, colony: 0, snow: 0, night: 0, dark: 0.6, ball: 0, zap: 0, rod: 0, rub: 1, sep: 1, ind: 1});
-	await chapter('אנימה או פיזיקה?', 'מה בקטעים אמיתי, ומה רק אנימה', 'קודם צופים וחושבים, ואז בודקים');
-	flyTo('storm');
+	sceneSet({...scn.b, space: 1, colony: 0, snow: 0, night: 0, ball: 0, egg: 0, ghost: 0, pair: 0, diver: 0, arrows: 0, chute: 0, kit: 0, moon: 0});
+	await chapter('תכנון המשימה', 'איך מגינים על הביצה?', 'בוחרים, ואז בודקים בשלוש הפלות');
+	flyTo('lab');
 	for (const q of C.STORM) {
 		if (q.clip) await playClip(q.clip, q.cc);
 		const r = await ask(q, {skill: q.skill});
@@ -1162,13 +1168,13 @@ function frame(now) {
 	scn.s = s;
 	wire.update(s, t, dt);
 	space.update(s, t, dt);
-	// On the storm plain: its own fog and no night dimming; inside the cloud it turns see-through.
+	// On the drop field: its own fog and no night dimming (black on the Moon stage).
+	space.camPos = cam.pos; space.shotName = cam.shot;
 	const inSpace = cam.pos.distanceTo(SPACE_O) < 700;
 	scene.fog.density = inSpace ? 0.0022 : 0.012;
 	scene.fog.color.copy(inSpace ? space.fogColor : HANGAR_FOG);
 	S.sky.visible = !inSpace;
 	renderer.toneMappingExposure = inSpace ? 1 : 1 - 0.42 * clamp(s.night);
-	space.see += ((cam.shot === 'inside' ? 1 : 0) - space.see) * Math.min(1, dt * 1.5);
 	// Mia talks with her hands when the camera is on her
 	mia.pose?.({reach: cam.shot === 'holo' || cam.shot === 'board' ? 0.25 + 0.15 * Math.sin(t * 2.6) : 0.05});
 	kids.forEach((k, i) => { k.root.rotation.z = Math.sin(t * 1.3 + i) * 0.02; });
@@ -1196,20 +1202,23 @@ function frame(now) {
 	const on = (k, show, html) => SL[k].show(sp && show).at(space.at(k)).html(html);
 	const v = space.v ?? s;
 	const st_ = (...shots) => shots.includes(cam.shot);
-	on('ice', st_('inside') && v.rub > 0.5 && v.sep < 0.5, '<b>❄️ גבישי קרח קלים ↑</b>');
-	on('hail', st_('inside') && v.rub > 0.5 && v.sep < 0.5, '<b>🧊 ברד כבד ↓</b>');
-	on('top', st_('cloud', 'inside', 'storm') && v.sep > 0.5, '<b>למעלה: +</b>');
-	on('bottom', st_('cloud', 'inside', 'storm', 'ground') && v.sep > 0.5, '<b>למטה: −</b>');
-	on('ground', st_('ground') && v.ind > 0.5, '<b>השראה: + בקרקע</b>');
-	on('mesa', st_('mesa') && v.ind > 0.5 && v.zap < 0.5, '<b>+ בנקודה הגבוהה</b>');
-	on('air', st_('ground', 'storm') && v.sep > 0.5 && v.ind > 0.5 && v.zap < 0.5 && !film.on, '<b>אוויר = מבודד</b>');
-	on('bolt', st_('mesa', 'storm') && v.zap > 0.5, '<b>⚡ בערך 28,000 °C</b>');
-	on('rod', st_('rod') && v.rod > 0.5, '<b>מוט ברק</b>');
-	on('cable', st_('rod') && v.rod > 0.5, '<b>כבל לאדמה</b>');
-	on('obs', st_('far') && space.ringT < 9, space.ringAt && space.soundRing.scale.x >= space.ringAt.distanceTo(space.obs.position) - 12 ? '<b>🔊 עכשיו הגיע הרעם</b>' : '<b>👀 האור כבר הגיע</b>');
-	on('light', st_('far') && space.ringT < 0.8, '<b>🔵 אור</b>');
-	on('sound', st_('far') && space.ringT < 6, '<b>🟡 קול</b>');
-	on('ball', st_('ball') && v.ball > 0.5, `<b>🔮 ${esc(ballName)}</b>`);
+	const falling = st_('top', 'fall', 'ground') && (space.readOn || space.landedRead);
+	on('egg', st_('top') && v.egg > 0.5 && !space.readOn && !space.landedRead, '<b>🥚 גובה [[20 m]]</b>'.replace(/\[\[(.*?)\]\]/g, '<bdi dir="ltr">$1</bdi>'));
+	on('height', st_('fall', 'field') && !film.on && v.egg + (s.dball ? 1 : 0) > 0.5, '<b><bdi dir="ltr">20 m</bdi></b>');
+	on('speed', falling, `<b><bdi dir="ltr">${esc(space.readout)}</bdi></b>`);
+	on('heavy', st_('top', 'fall', 'ground') && v.pair > 0.5, '<b>🎳 כבד</b>');
+	on('light', st_('top', 'fall', 'ground') && v.pair > 0.5, '<b>🎾 קל</b>');
+	on('flat', st_('top', 'fall', 'ground') && +s.paper > 0, '<b>📄 פרוש</b>');
+	on('crump', st_('top', 'fall', 'ground') && +s.paper > 0, '<b>🗞️ מקומט</b>');
+	on('hammer', st_('moon') && +s.moon > 0, '<b>🔨 פטיש</b>');
+	on('feather', st_('moon') && +s.moon > 0, '<b>🪶 נוצה</b>');
+	on('grav', st_('sky') && v.arrows > 0.5, '<b>🔴 כוח המשיכה</b>');
+	on('air', st_('sky') && v.arrows > 0.5 && space.lenUp > 0.4, v.diver > 0.97 ? '<b>🔵 התנגדות האוויר = כוח המשיכה</b>' : '<b>🔵 התנגדות האוויר</b>');
+	on('chute', st_('sky') && v.chute > 0.5, '<b>🪂 מצנח: בערך <bdi dir="ltr">20</bdi> קמ״ש</b>');
+	on('kitChute', st_('lab') && (+s.kit === 1 || +s.kit === 3) && space.testT >= 99, '<b>🛍️ מצנח</b>');
+	on('kitCot', st_('lab') && +s.kit >= 2 && space.testT >= 99, '<b>☁️ בולם</b>');
+	on('test', st_('lab') && space.landed, space.badge.visible ? '<b>🎉 שרדה!</b>' : '<b>😬 נסדקה</b>');
+	on('ball', st_('ball') && v.ball > 0.5, `<b>🧱 ${esc(ballName)}</b>`);
 	nameLbls.forEach((l, i) => l.at(kids[i].root.position.clone().add(new THREE.Vector3(0, 1.95, 0))));
 	const w = innerWidth, h = innerHeight;
 	for (const l of [...allLabels]) l.place(camera, w, h, view.sy / 2);

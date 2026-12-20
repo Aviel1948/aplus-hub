@@ -208,6 +208,13 @@ sup{font-size:.62em;vertical-align:.62em;line-height:0;font-feature-settings:nor
 #pace button small{font-size:10px;font-weight:700;opacity:.85}
 #pace button.sel{background:#fff;color:#0b1020}
 @media (orientation:portrait),(max-width:699px){body.pan #pace{top:24%}}
+/* collapsed: only the chosen pace shows, small, at the top-left under the bar; a tap opens the three */
+#pace{top:calc(48px + var(--safe-t));transform:none;padding:3px;border-radius:14px;background:rgba(10,14,26,.62)}
+#pace:not(.open) button:not(.sel){display:none}
+#pace:not(.open) button{width:38px;height:40px;font-size:16px}
+#pace:not(.open) button.sel{background:transparent;color:#fff}
+#pace:not(.open) button small{display:none}
+body.pan #pace{top:calc(48px + var(--safe-t))}
 #copybar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--safe-b));z-index:6;display:none;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:16px;background:#111827;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5);width:max-content;max-width:94vw}
 #copybar.on{display:flex}
 #copybar .t{font-weight:800;font-size:clamp(14px,3.8vw,17px)}
