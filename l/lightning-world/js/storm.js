@@ -114,8 +114,8 @@ export class SpaceWorld {
 	constructor(scene) {
 		const root = this.root = new THREE.Group(); scene.add(root);
 		this.v = Object.fromEntries(Object.keys(RATE).map((k) => [k, 0]));
-		this.time = 0; this.see = 0; this.lastBolt = 0; this.lastBoom = 0; this.ballSize = 0.4;
-		this.sfx = null;
+		this.time = 0; this.see = 0; this.lastBolt = 0; this.lastBoom = 0; this.ballSize = 3;
+		this.sfx = null; this.fogColor = new THREE.Color(0x6aa880);
 		// lights of their own (the hangar's lights are far away)
 		this.hemi = new THREE.HemisphereLight(0xbfe8d0, 0x23401f, 1.6); this.hemi.position.copy(O); root.add(this.hemi);
 		this.sun = new THREE.DirectionalLight(0xfff3d8, 1.6); this.sun.position.copy(at(O, 60, 120, 80)); this.sun.target.position.copy(O); root.add(this.sun, this.sun.target);
@@ -124,7 +124,7 @@ export class SpaceWorld {
 		this.skyMat = new THREE.MeshBasicMaterial({side: THREE.BackSide, fog: false, vertexColors: true});
 		const dome = new THREE.SphereGeometry(520, 32, 16), col = [], c = new THREE.Color();
 		const pos = dome.attributes.position;
-		for (let i = 0; i < pos.count; i++) { const k = clamp(pos.getY(i) / 520 + 0.15); c.setRGB(0.36 - 0.22 * k, 0.72 - 0.4 * k, 0.5 - 0.22 * k); col.push(c.r, c.g, c.b); }
+		for (let i = 0; i < pos.count; i++) { const k = clamp(pos.getY(i) / 260); c.setRGB(0.42 - 0.3 * k, 0.66 - 0.48 * k, 0.5 - 0.34 * k); col.push(c.r, c.g, c.b); }
 		dome.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
 		this.sky = new THREE.Mesh(dome, this.skyMat); this.sky.position.copy(O); root.add(this.sky);
 		// the plain, a few rocks, the high flat-topped rock
@@ -244,7 +244,7 @@ export class SpaceWorld {
 			case 'bottom': return w(this.CL, 22, -10, 4);
 			case 'ice': return w(this.CL, -12, 4, 6);
 			case 'hail': return w(this.CL, 12, -4, 6);
-			case 'ground': return at(O, 14, 6, 6);
+			case 'ground': return at(O, 0, 7, 8);
 			case 'mesa': return at(MESA, 0, 17, 0);
 			case 'air': return at(O, -12, 30, 4);
 			case 'bolt': return this.hitAt.clone().add(V3(0, 8, 0));
@@ -275,7 +275,8 @@ export class SpaceWorld {
 
 		// the storm sky darkens
 		const dk = ease(v.dark);
-		this.skyMat.color.setScalar(1 - 0.55 * dk);
+		this.skyMat.color.setScalar(1 - 0.6 * dk);
+		this.fogColor.setRGB(0.42, 0.66, 0.5).multiplyScalar(1 - 0.6 * dk); // the far plain fades into the horizon
 		this.hemi.intensity = 1.6 - 0.9 * dk; this.sun.intensity = 1.6 - 1.2 * dk;
 
 		// the cloud: drifts a little; from inside it turns see-through so the ice and hail show
@@ -315,7 +316,7 @@ export class SpaceWorld {
 		this.coreM.opacity = lit; this.haloM.opacity = 0.4 * lit;
 		this.hit.position.copy(this.hitAt); this.hit.scale.setScalar(18 + 14 * lit); this.hit.material.opacity = 0.9 * lit;
 		this.flashLight.position.copy(this.hitAt).add(V3(0, 30, 0)); this.flashLight.intensity = 6000 * flick;
-		this.skyMat.color.offsetHSL(0, 0, 0.35 * flick);
+		this.skyMat.color.offsetHSL(0, 0, 0.35 * flick); this.fogColor.offsetHSL(0, 0, 0.3 * flick);
 		// the current runs down the rod's cable after a strike on the rod
 		this.flowT = (this.flowT ?? 99) + dt;
 		this.flow.forEach((g, i) => {

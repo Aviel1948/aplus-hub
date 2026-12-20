@@ -53,6 +53,7 @@ try { S = createStage($('#stage'), Q); } catch (e) {
 	throw e;
 }
 const {renderer, scene, camera, wire, space, mia, kids, SHOTS} = S;
+const HANGAR_FOG = scene.fog.color.clone();
 space.sfx = () => sfx.thunder(cam?.shot === 'far' ? 3.6 : 0.15, cam?.shot === 'far' ? 0.6 : 1);
 S.fills.init();
 const st = L.makeState(C.LESSON.id);
@@ -1005,7 +1006,7 @@ async function partEnd() {
 const COLONY_KEY = `ahub:colony:${C.LESSON.id}`;
 let colonyLocal = (() => { try { return Number(localStorage.getItem(COLONY_KEY)) || 0; } catch { return 0; } })();
 let ballName = C.COLONY[0].name;
-const ballSize = (n) => 1.5 + 3.2 * Math.log10(1 + n / 40); // a spark at 0, about 9 at the top level
+const ballSize = (n) => 3 + 3.6 * Math.log10(1 + n / 40); // a spark at 0, about 11 at the top level
 function showColony(n) {
 	space.setBall(ballSize(n));
 	ballName = [...C.COLONY].reverse().find((c) => c.at <= n)?.name ?? C.COLONY[0].name;
@@ -1164,6 +1165,7 @@ function frame(now) {
 	// On the storm plain: its own fog and no night dimming; inside the cloud it turns see-through.
 	const inSpace = cam.pos.distanceTo(SPACE_O) < 700;
 	scene.fog.density = inSpace ? 0.0022 : 0.012;
+	scene.fog.color.copy(inSpace ? space.fogColor : HANGAR_FOG);
 	S.sky.visible = !inSpace;
 	renderer.toneMappingExposure = inSpace ? 1 : 1 - 0.42 * clamp(s.night);
 	space.see += ((cam.shot === 'inside' ? 1 : 0) - space.see) * Math.min(1, dt * 1.5);
@@ -1204,7 +1206,7 @@ function frame(now) {
 	on('bolt', st_('mesa', 'storm') && v.zap > 0.5, '<b>⚡ בערך 28,000 °C</b>');
 	on('rod', st_('rod') && v.rod > 0.5, '<b>מוט ברק</b>');
 	on('cable', st_('rod') && v.rod > 0.5, '<b>כבל לאדמה</b>');
-	on('obs', st_('far') && space.ringT < 9, space.soundRing.scale.x >= space.ringAt.distanceTo(space.obs.position) ? '<b>🔊 עכשיו הגיע הרעם</b>' : '<b>👀 האור כבר הגיע</b>');
+	on('obs', st_('far') && space.ringT < 9, space.ringAt && space.soundRing.scale.x >= space.ringAt.distanceTo(space.obs.position) - 12 ? '<b>🔊 עכשיו הגיע הרעם</b>' : '<b>👀 האור כבר הגיע</b>');
 	on('light', st_('far') && space.ringT < 0.8, '<b>🔵 אור</b>');
 	on('sound', st_('far') && space.ringT < 6, '<b>🟡 קול</b>');
 	on('ball', st_('ball') && v.ball > 0.5, `<b>🔮 ${esc(ballName)}</b>`);
@@ -1212,6 +1214,7 @@ function frame(now) {
 	const w = innerWidth, h = innerHeight;
 	for (const l of [...allLabels]) l.place(camera, w, h, view.sy / 2);
 	declutter();
+	nameLbls.forEach((l) => l.el.classList.toggle('on', l.shown && !inSpace)); // the kids stay in the hangar
 	if (WB.open && now - wbT > 250) { wbT = now; wbLayout(); }
 	renderer.render(scene, camera);
 	// frame-rate guard
