@@ -742,8 +742,10 @@ async function playFilm(beats, s0) {
 		const b = beats[i];
 		bar.style.width = `${Math.round(100 * i / beats.length)}%`;
 		if (b.title) { ttl.textContent = b.title; ttl.classList.remove('on'); void ttl.offsetWidth; ttl.classList.add('on'); }
+		if (b.from && SHOTS[b.from]) { cam.drive = null; cam.pos.copy(SHOTS[b.from][0]); cam.look.copy(SHOTS[b.from][1]); cam.shot = b.from; } // a cut, not a flight
 		if (b.shot) flyTo(b.shot, REEL && i === 0 ? 0.05 : b.fly ?? 3.2);
-		if (b.set) { s = nextState(s, b.set); sceneTo(s, b.tr ?? 2.4); }
+		if (b.set && b.from) { s = nextState(s, b.set); sceneSet(s); }
+		else if (b.set) { s = nextState(s, b.set); sceneTo(s, b.tr ?? 2.4); }
 		if (b.clip && !REEL) { fade(0.04, 500); el.classList.add('clipping'); await playClip(b.clip, b.c); el.classList.remove('clipping'); fade(0.32, 1200); }
 		if (b.s) {
 			cc.innerHTML = rich(REEL ? b.s : (b.c ?? b.s)); cc.classList.add('on');

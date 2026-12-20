@@ -71,7 +71,7 @@ export const toBoard = (beats) => beats.map((b) => ({s: b.s, w: b.board ?? []}))
 // ---- 0. Opening film (no skip): the egg on the tower, its fall, the Moon, the skydiver, the mission ----
 // Counters in js/drop.js (eggFall, drop, paper, moon, land) start one animation each time they step up.
 export const FILM = [
-	{title: 'משימת הביצה', s: 'תכירו את הביצה הכי אמיצה בעולם. היא עומדת בראש מגדל בגובה עשרים מטר. ועוד רגע, היא תיפול.', c: '🥚 ביצה אחת. מגדל של [[20 m]].', shot: 'top', set: {space: 1, colony: 0, snow: 0, night: 0, egg: 1}, hold: 0.6},
+	{title: 'משימת הביצה', s: 'תכירו את הביצה הכי אמיצה בעולם. היא עומדת בראש מגדל בגובה עשרים מטר. ועוד רגע, היא תיפול.', c: '🥚 ביצה אחת. מגדל של [[20 m]].', from: 'field', shot: 'top', fly: 4.5, set: {space: 1, colony: 0, snow: 0, night: 0, egg: 1}, hold: 0.6},
 	{s: 'שימו לב לתמונות שלה בדרך למטה. בכל רגע, היא נופלת מהר יותר ויותר.', c: 'בכל רגע: מהר יותר ויותר.', shot: 'fall', set: {ghost: 1, eggFall: 1}, fly: 2.4},
 	{s: 'שתי שניות של נפילה, ומהירות של בערך שבעים קילומטרים בשעה. והביצה, לא שרדה.', c: '[[2]] שניות ← בערך [[70]] קמ״ש. 💥', shot: 'ground', hold: 1},
 	{title: 'על הירח', s: 'בשנת אלף תשע מאות שבעים ואחת, אסטרונאוט עמד על הירח, והפיל פטיש ונוצה בבת אחת. מי נחת ראשון?', c: 'הירח, 1971: פטיש ונוצה. מי ינחת ראשון? 🌙', shot: 'moon', set: {ghost: 0, moon: 1}, fly: 3.5},
