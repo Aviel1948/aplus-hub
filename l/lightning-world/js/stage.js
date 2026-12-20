@@ -6,7 +6,7 @@ import {RoundedBoxGeometry} from './vendor/RoundedBoxGeometry.js?v=1720-0100';
 import {RoomEnvironment} from './vendor/RoomEnvironment.js?v=1720-0100';
 import {makePerson} from './actors.js?v=1720-0100';
 import {ColonyWorld} from './colony.js?v=1720-0100';
-import {SpaceWorld, SPACE_SHOTS} from './space.js?v=1720-0100';
+import {SpaceWorld, SPACE_SHOTS} from './storm.js?v=1720-0100';
 
 export const E0 = 8.85e-12;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -441,7 +441,7 @@ export function createStage(canvas, Q) {
 
 	// The base: the three experiment stations and the colony model.
 	const wire = new ColonyWorld(scene);
-	// Deep space, far beyond the gate (space.js): the nebula, the star's life and the galaxies.
+	// The stormy plain, far beyond the gate (storm.js): the cloud, the ground, the strike, the rod.
 	const space = new SpaceWorld(scene);
 
 	// Mia and the kids.

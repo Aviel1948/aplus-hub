@@ -100,6 +100,19 @@ export const sfx = {
 		g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 		s.connect(f); f.connect(g); g.connect(master); s.start(); s.stop(t + dur + 0.4);
 	},
+	// Thunder: a sharp crack now, then a low rolling rumble after `delay` seconds (sound is slower than light).
+	thunder(delay = 0.15, power = 1) {
+		if (!ctx) return;
+		const t = ctx.currentTime;
+		const c = ctx.createBufferSource(); c.buffer = whiteBuffer(0.6);
+		const hf = ctx.createBiquadFilter(); hf.type = 'highpass'; hf.frequency.value = 1800;
+		const cg = ctx.createGain(); cg.gain.setValueAtTime(0.0001, t); cg.gain.exponentialRampToValueAtTime(0.5 * Math.min(1, power + 0.3), t + 0.01); cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+		c.connect(hf); hf.connect(cg); cg.connect(master); c.start(t); c.stop(t + 0.6);
+		const r = ctx.createBufferSource(); r.buffer = whiteBuffer(4.5);
+		const lf = ctx.createBiquadFilter(); lf.type = 'lowpass'; lf.frequency.setValueAtTime(420, t + delay); lf.frequency.exponentialRampToValueAtTime(90, t + delay + 3.8);
+		const rg = ctx.createGain(); rg.gain.setValueAtTime(0.0001, t); rg.gain.setValueAtTime(0.0001, t + delay); rg.gain.exponentialRampToValueAtTime(0.9 * power, t + delay + 0.12); rg.gain.exponentialRampToValueAtTime(0.35 * power, t + delay + 1.2); rg.gain.exponentialRampToValueAtTime(0.0001, t + delay + 4.2);
+		r.connect(lf); lf.connect(rg); rg.connect(master); r.start(t); r.stop(t + delay + 4.5);
+	},
 	splash(power = 1) {
 		if (!ctx) return;
 		const s = ctx.createBufferSource(); s.buffer = whiteBuffer(1.5);
