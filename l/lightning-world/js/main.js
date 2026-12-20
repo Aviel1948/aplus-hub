@@ -401,7 +401,7 @@ async function playClip(name, caption = '') {
 	if (FAST) return;
 	const el = document.createElement('div'); el.id = 'clip';
 	el.innerHTML = `<div class="box"><video playsinline preload="auto" src="media/${name}.mp4${VQ}"></video><div class="cap"></div><div class="cred"></div><button class="skip" type="button">דלגו ⏭</button></div>`;
-	el.querySelector('.cap').innerHTML = rich(caption); el.querySelector('.cred').textContent = C.CREDIT;
+	el.querySelector('.cap').innerHTML = rich(caption); el.querySelector('.cred').innerHTML = esc(C.CREDIT).replace(/(Dragon Ball[^·]*?)\s·/, '<bdi dir="ltr">$1</bdi> ·');
 	document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
 	const vid = el.querySelector('video'); vid.muted = sfx.muted;
 	sfx.duck(true);

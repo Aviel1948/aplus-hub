@@ -16,5 +16,6 @@ export const PLANS = {
 	'colony-landing': [part('colony-landing', 'open', 'לוח הפתיחה', 4), part('colony-landing', 'close', 'לוח הסגירה', 4)],
 	'race-world': [part('race-world', 'open', 'לוח הפתיחה', 4), part('race-world', 'close', 'לוח הסגירה', 4)],
 	'star-world': [part('star-world', 'open', 'מערך שיעור · לפני הלומדה', 9), part('star-world', 'close', 'מערך שיעור · אחרי הלומדה', 8), part('star-world', 'worksheet', 'דף עבודה לתלמידים', 3), part('star-world', 'answers', 'פתרונות לדף העבודה', 2)],
+	'lightning-world': [part('lightning-world', 'open', 'מערך שיעור · לפני הלומדה', 10), part('lightning-world', 'close', 'מערך שיעור · אחרי הלומדה', 8), part('lightning-world', 'worksheet', 'דף עבודה לתלמידים', 3), part('lightning-world', 'answers', 'פתרונות לדף העבודה', 3)],
 };
 export const planUrl = (id, i = 0) => `plan/?l=${encodeURIComponent(id)}&p=${i}`;

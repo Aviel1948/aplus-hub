@@ -237,6 +237,21 @@ export const LESSONS = [
 		"codes": [
 			"G7-PHY-SPC-01"
 		]
+	},
+	{
+		"num": 18,
+		"id": "lightning-world",
+		"title": "הברק של נאמק · חשמל וברקים",
+		"subject": "פיזיקה",
+		"grade": "ט׳",
+		"minutes": 35,
+		"path": "l/lightning-world/",
+		"classes": [
+			"t-mofet"
+		],
+		"codes": [
+			"G9-PHY-ELE-03"
+		]
 	}
 ];
 export const CLASSES = [
