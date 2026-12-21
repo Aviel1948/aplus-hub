@@ -1067,7 +1067,7 @@ async function partEnd() {
 	window.__done = {...st, code, pace};
 	if (BOT) return;
 	for (;;) {
-		const v = await card(`<div class="big">🌌</div><h2>נתראה בשיעור הבא!</h2><p>${esc(C.TEASER.c)}</p><p>נשאר זמן? אפשר לשחק עוד סיבוב ולהגדיל את הכוכב של הכיתה.</p>`, [{label: '🧱 עוד סיבוב במשחק', v: 2}, {label: 'מתחילים מחדש ↻', v: 1, alt: true}]);
+		const v = await card(`<div class="big">🌌</div><h2>נתראה בשיעור הבא!</h2><p>${esc(C.TEASER.c)}</p><p>נשאר זמן? אפשר לשחק עוד סיבוב ולהגדיל את הכוכב של הכיתה.</p>`, [{label: '⚡ עוד סיבוב במשחק', v: 2}, {label: 'מתחילים מחדש ↻', v: 1, alt: true}]);
 		if (v !== 2) break;
 		await playGame(4);
 	}
@@ -1098,7 +1098,7 @@ async function partGame(round = 2) {
 	dots(round === 1 ? 3 : 6);
 	sceneSet({...scn.b, space: 1, colony: 0, snow: 0, night: 0, egg: 0, ghost: 0, pair: 0, diver: 0, arrows: 0, chute: 0, ball: 1});
 	showColony(colonyLocal);
-	await chapter(round === 1 ? 'משחק הקפסולות · סבב 1' : 'משחק הקפסולות · סבב 2', 'הכוכב של הכיתה', round === 1 ? 'עונים נכון, פותחים קפסולות, גונבים לבנים!' : 'סבב אחרון: מי יוביל את הליגה?');
+	await chapter(round === 1 ? 'משחק הקפסולות' : 'משחק הקפסולות · סבב 2', 'הכוכב של הכיתה', round === 1 ? 'עונים נכון, פותחים קפסולות, אוספים אנרגיה!' : 'סבב אחרון: מי יוביל את הליגה?');
 	if (round === 1) scn.b = await playSeq(C.GAME.intro.map((b, i) => ({...b, shot: i ? undefined : 'ball'})), scn.b);
 	else flyTo('ball');
 	let r = await playGame(C.GAME.minutes);

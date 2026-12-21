@@ -9,15 +9,15 @@
 // Offline / open access: the same game against practice bots, saved nowhere (said on screen).
 
 const OUT = {
-	gain: {icon: '🧱', t: (r) => `+${r.amount} 🧱 לבנים`, tone: 'good'},
-	gain_pct: {icon: '🧱', t: (r) => `+${r.amount} 🧱 לבנים (25%)`, tone: 'good'},
-	double: {icon: '🔥', t: () => 'כפול! הלבנים שלכם הוכפלו', tone: 'great'},
+	gain: {icon: '⚡', t: (r) => `+${r.amount} ⚡ אנרגיה`, tone: 'good'},
+	gain_pct: {icon: '⚡', t: (r) => `+${r.amount} ⚡ אנרגיה (25%)`, tone: 'good'},
+	double: {icon: '🔥', t: () => 'כפול! האנרגיה שלכם הוכפלה', tone: 'great'},
 	triple: {icon: '🚀', t: () => 'פי שלושה!', tone: 'great'},
-	lose25: {icon: '🌪️', t: (r) => `רוח חזקה! איבדתם ${r.amount} 🧱 לבנים`, tone: 'bad'},
-	lose50: {icon: '🌪️', t: (r) => `רוח חזקה מאוד! איבדתם ${r.amount} 🧱 לבנים`, tone: 'bad'},
+	lose25: {icon: '☄️', t: (r) => `סופת שמש! איבדתם ${r.amount} ⚡ אנרגיה`, tone: 'bad'},
+	lose50: {icon: '☄️', t: (r) => `סופת שמש חזקה! איבדתם ${r.amount} ⚡ אנרגיה`, tone: 'bad'},
 	steal10: {icon: '🧲', t: () => 'משאבה! בחרו ממי לשאוב 10%', tone: 'special'},
 	steal25: {icon: '🧲', t: () => 'משאבה גדולה! בחרו ממי לשאוב 25%', tone: 'special'},
-	swap: {icon: '🔄', t: () => 'החלפה! בחרו עם מי להחליף 🧱 לבנים', tone: 'special'},
+	swap: {icon: '🔄', t: () => 'החלפה! בחרו עם מי להחליף ⚡ אנרגיה', tone: 'special'},
 	nothing: {icon: '📦', t: () => 'הקפסולה ריקה. בפעם הבאה!', tone: 'meh'},
 };
 // The local roll (practice mode) uses the server's weights (migration 22, game.quest_open).
@@ -96,8 +96,8 @@ function localAmount(kind, bal) {
 export function runQuest({C, L, sfx, minutes = 8, FAST = false, BOT = null, onColony = () => {}, seen = new Set()}) {
 	if (!document.getElementById('quest-css')) { const st = document.createElement('style'); st.id = 'quest-css'; st.textContent = CSS; document.head.appendChild(st); }
 	const root = document.createElement('div'); root.id = 'quest';
-	root.innerHTML = `<div class="qbar"><span class="chip time">⏱ <span class="tm"></span></span><span class="chip me">🧱 <span class="mine">0</span></span>
-		<span class="chip col">🧱 המגדל של הכיתה: <span class="colv">0</span></span><span class="chip mode"></span></div>
+	root.innerHTML = `<div class="qbar"><span class="chip time">⏱ <span class="tm"></span></span><span class="chip me">⚡ <span class="mine">0</span></span>
+		<span class="chip col">⚡ הכוכב של הכיתה: <span class="colv">0</span></span><span class="chip mode"></span></div>
 		<div class="main"></div><div class="side"><div class="board"><h4>🏆 טבלת הכיתה</h4><div class="rows"></div></div><div class="feed"><h4>📡 מה קורה בכיתה</h4></div></div><div class="toast"></div>`;
 	document.body.appendChild(root);
 	requestAnimationFrame(() => root.classList.add('on'));
@@ -117,7 +117,7 @@ export function runQuest({C, L, sfx, minutes = 8, FAST = false, BOT = null, onCo
 		const myRank = sorted.findIndex((p) => p.label === me) + 1;
 		const top = sorted.slice(0, 6);
 		if (myRank > 6) top.push(sorted[myRank - 1]);
-		$('.rows').innerHTML = top.map((p) => `<div class="row${p.label === me ? ' me' : ''}"><span>${sorted.indexOf(p) + 1}. ${esc(p.label)}</span><b>🧱 ${fmt(p.crystals)}</b></div>`).join('');
+		$('.rows').innerHTML = top.map((p) => `<div class="row${p.label === me ? ' me' : ''}"><span>${sorted.indexOf(p) + 1}. ${esc(p.label)}</span><b>⚡ ${fmt(p.crystals)}</b></div>`).join('');
 		S.rank = myRank; S.of = sorted.length;
 		onColony(S.colony);
 	};
@@ -126,10 +126,10 @@ export function runQuest({C, L, sfx, minutes = 8, FAST = false, BOT = null, onCo
 	const describe = (ev, by = ev.by) => {
 		const k = ev.kind, o = OUT[k] ?? OUT.nothing;
 		if (k === 'steal10' || k === 'steal25') return `${o.icon} <b>${esc(by)}</b> שאב/ה ${fmt(ev.amount)} מ-<b>${esc(ev.to)}</b>`;
-		if (k === 'swap') return `${o.icon} <b>${esc(by)}</b> החליף/ה 🧱 לבנים עם <b>${esc(ev.to)}</b>`;
+		if (k === 'swap') return `${o.icon} <b>${esc(by)}</b> החליף/ה ⚡ אנרגיה עם <b>${esc(ev.to)}</b>`;
 		if (k === 'lose25' || k === 'lose50') return `${o.icon} <b>${esc(by)}</b> נתפס/ה ברוח`;
 		if (k === 'double' || k === 'triple') return `${o.icon} <b>${esc(by)}</b> קיבל/ה ${k === 'double' ? 'כפול' : 'פי 3'}!`;
-		if (k === 'gain' || k === 'gain_pct') return `🧱 <b>${esc(by)}</b> +${fmt(ev.amount)}`;
+		if (k === 'gain' || k === 'gain_pct') return `⚡ <b>${esc(by)}</b> +${fmt(ev.amount)}`;
 		return null;
 	};
 
@@ -138,7 +138,7 @@ export function runQuest({C, L, sfx, minutes = 8, FAST = false, BOT = null, onCo
 		const p = e.detail; if (!p?.ev) return;
 		const pl = S.players.find((x) => x.label === p.label);
 		if (pl) pl.crystals = p.crystals; else S.players.push({label: p.label, crystals: p.crystals});
-		if (p.label === me && (p.ev.to === me) && p.ev.by !== me) { S.crystals = p.crystals; toast(p.ev.kind === 'swap' ? `🔄 ${p.ev.by} החליף/ה איתכם 🧱 לבנים!` : `🧲 ${p.ev.by} שאב/ה מכם ${fmt(p.ev.amount)} 🧱 לבנים!`); sfx?.soft?.(); }
+		if (p.label === me && (p.ev.to === me) && p.ev.by !== me) { S.crystals = p.crystals; toast(p.ev.kind === 'swap' ? `🔄 ${p.ev.by} החליף/ה איתכם ⚡ אנרגיה!` : `🧲 ${p.ev.by} שאב/ה מכם ${fmt(p.ev.amount)} ⚡ אנרגיה!`); sfx?.soft?.(); }
 		if (p.ev.amount > 0 && ['gain', 'gain_pct', 'double', 'triple'].includes(p.ev.kind) && p.label !== me) S.colony += p.ev.amount;
 		if (p.label === p.ev.by) { const d = describe(p.ev); if (d) feed(d); }
 		paint();
@@ -156,7 +156,7 @@ export function runQuest({C, L, sfx, minutes = 8, FAST = false, BOT = null, onCo
 		const k = roll();
 		if (k === 'steal10' && S.crystals > 40 && Math.random() < 0.35) {
 			const amt = Math.floor(S.crystals * 0.1); S.crystals -= amt; b.crystals += amt;
-			toast(`🧲 ${b.label} שאב/ה מכם ${amt} 🧱 לבנים!`); feed(describe({kind: 'steal10', amount: amt, to: me}, b.label));
+			toast(`🧲 ${b.label} שאב/ה מכם ${amt} ⚡ אנרגיה!`); feed(describe({kind: 'steal10', amount: amt, to: me}, b.label));
 		} else { const amt = ['double', 'triple'].includes(k) ? Math.max(15, b.crystals) : 10 + Math.floor(Math.random() * 41); b.crystals += amt; S.colony += amt; feed(describe({kind: k === 'triple' || k === 'double' ? k : 'gain', amount: amt}, b.label)); }
 		paint();
 	}, FAST ? 200 : 4200 + Math.random() * 2000);
@@ -188,7 +188,7 @@ export function runQuest({C, L, sfx, minutes = 8, FAST = false, BOT = null, onCo
 	});
 	const chooseTarget = (targets, kind) => new Promise((resolve) => {
 		const o = OUT[kind];
-		main.innerHTML = `<div class="res special"><div class="ic">${o.icon}</div><div class="t">${o.t({})}</div></div><div class="who">${targets.map((t, i) => `<button data-i="${i}">${esc(t.label)}<small>🧱 ${fmt(t.crystals)}</small></button>`).join('')}</div>`;
+		main.innerHTML = `<div class="res special"><div class="ic">${o.icon}</div><div class="t">${o.t({})}</div></div><div class="who">${targets.map((t, i) => `<button data-i="${i}">${esc(t.label)}<small>⚡ ${fmt(t.crystals)}</small></button>`).join('')}</div>`;
 		main.querySelectorAll('.who button').forEach((b) => b.addEventListener('click', () => resolve(targets[+b.dataset.i])));
 		if (BOT) setTimeout(() => main.querySelector('.who button')?.click(), FAST ? 30 : 500);
 	});
@@ -211,7 +211,7 @@ export function runQuest({C, L, sfx, minutes = 8, FAST = false, BOT = null, onCo
 			if (!t) return;
 			try { r = await API.target(r.log_id, t.label); } catch { toast('המהלך לא הושלם. ממשיכים'); return; }
 			S.crystals = r.crystals;
-			const line = r.outcome === 'swap' ? `עכשיו יש לכם ${fmt(r.crystals)}, ול-${esc(r.to)} יש ${fmt(r.their_crystals)}` : `לקחתם ${fmt(r.amount)} 🧱 לבנים מ-${esc(r.to)}`;
+			const line = r.outcome === 'swap' ? `עכשיו יש לכם ${fmt(r.crystals)}, ול-${esc(r.to)} יש ${fmt(r.their_crystals)}` : `לקחתם ${fmt(r.amount)} ⚡ אנרגיה מ-${esc(r.to)}`;
 			S.capsules++;
 			return showResult(r.outcome, r.amount, `<p style="font-size:19px">${line}</p>`);
 		}
@@ -232,7 +232,7 @@ export function runQuest({C, L, sfx, minutes = 8, FAST = false, BOT = null, onCo
 			if (k === 'swap') { [S.crystals, b.crystals] = [b.crystals, S.crystals]; S.capsules++; return showResult(k, 0, `<p style="font-size:19px">עכשיו יש לכם ${fmt(S.crystals)}</p>`); }
 			const amt = Math.floor(b.crystals * (k === 'steal25' ? 0.25 : 0.1)); b.crystals -= amt; S.crystals += amt; S.capsules++;
 			feed(describe({kind: k, amount: amt, to: b.label}, me));
-			return showResult(k, amt, `<p style="font-size:19px">לקחתם ${fmt(amt)} 🧱 לבנים מ-${esc(b.label)}</p>`);
+			return showResult(k, amt, `<p style="font-size:19px">לקחתם ${fmt(amt)} ⚡ אנרגיה מ-${esc(b.label)}</p>`);
 		}
 		const amt = localAmount(k, S.crystals);
 		if (k.startsWith('lose')) S.crystals -= amt; else if (amt) { S.crystals += amt; S.earned += amt; S.colony += amt; }
@@ -266,9 +266,9 @@ export function runQuest({C, L, sfx, minutes = 8, FAST = false, BOT = null, onCo
 		await refresh();
 		paint();
 		const res = {crystals: S.crystals, earned: S.earned, colony: S.colony, asked: S.asked, right: S.right, capsules: S.capsules, rank: S.rank, of: S.of, online};
-		main.innerHTML = `<div class="res great"><div class="ic">🧱</div><div class="t">הזמן נגמר!</div>
-			<p style="font-size:20px">ענית נכון על ${S.right} מתוך ${S.asked} · 🧱 ${fmt(S.crystals)} · מקום ${S.rank} מתוך ${S.of}</p>
-			<p style="font-size:20px;color:#b7ff6a">הוספתם למגדל של הכיתה ${fmt(S.earned)} 🧱 לבנים. סך הכול במגדל: ${fmt(S.colony)}</p></div>
+		main.innerHTML = `<div class="res great"><div class="ic">⚡</div><div class="t">הזמן נגמר!</div>
+			<p style="font-size:20px">ענית נכון על ${S.right} מתוך ${S.asked} · ⚡ ${fmt(S.crystals)} · מקום ${S.rank} מתוך ${S.of}</p>
+			<p style="font-size:20px;color:#b7ff6a">הוספתם לכוכב של הכיתה ${fmt(S.earned)} ⚡ אנרגיה. סך הכול בכוכב: ${fmt(S.colony)}</p></div>
 			<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center"><button class="go" data-v="go">ממשיכים לסיפור ←</button><button class="go alt" data-v="more">⏱ עוד סיבוב</button></div>`;
 		const v = await new Promise((r) => { main.querySelectorAll('.go').forEach((b) => b.addEventListener('click', () => r(b.dataset.v))); if (BOT) setTimeout(() => r('go'), 30); });
 		removeEventListener('ahub:quest', onQuest);

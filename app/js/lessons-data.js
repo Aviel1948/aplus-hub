@@ -267,6 +267,21 @@ export const LESSONS = [
 		"codes": [
 			"G8-PHY-GRV-01"
 		]
+	},
+	{
+		"num": 20,
+		"id": "wormhole-world",
+		"title": "חור תולעת · קיצור דרך ביקום",
+		"subject": "פיזיקה",
+		"grade": "ז׳",
+		"minutes": 7,
+		"path": "l/wormhole-world/",
+		"classes": [
+			"z-mashulav"
+		],
+		"codes": [
+			"G7-PHY-SPC-02"
+		]
 	}
 ];
 export const CLASSES = [

@@ -18,5 +18,6 @@ export const PLANS = {
 	'star-world': [part('star-world', 'open', 'מערך שיעור · לפני הלומדה', 9), part('star-world', 'close', 'מערך שיעור · אחרי הלומדה', 8), part('star-world', 'worksheet', 'דף עבודה לתלמידים', 3), part('star-world', 'answers', 'פתרונות לדף העבודה', 2)],
 	'lightning-world': [part('lightning-world', 'open', 'מערך שיעור · לפני הלומדה', 10), part('lightning-world', 'close', 'מערך שיעור · אחרי הלומדה', 8), part('lightning-world', 'worksheet', 'דף עבודה לתלמידים', 3), part('lightning-world', 'answers', 'פתרונות לדף העבודה', 3)],
 	'drop-world': [part('drop-world', 'open', 'מערך שיעור · לפני הלומדה', 6), part('drop-world', 'close', 'מערך שיעור · אחרי הלומדה', 7), part('drop-world', 'worksheet', 'דף עבודה לתלמידים', 3), part('drop-world', 'answers', 'פתרונות לדף העבודה', 2)],
+	'wormhole-world': [part('wormhole-world', 'open', 'מערך שיעור · לפני הלומדה', 4), part('wormhole-world', 'close', 'מערך שיעור · אחרי הלומדה', 6), part('wormhole-world', 'worksheet', 'דף עבודה לתלמידים', 2), part('wormhole-world', 'answers', 'פתרונות לדף העבודה', 2)],
 };
 export const planUrl = (id, i = 0) => `plan/?l=${encodeURIComponent(id)}&p=${i}`;
