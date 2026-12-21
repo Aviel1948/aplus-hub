@@ -1101,12 +1101,11 @@ async function partGame(round = 2) {
 	await chapter(round === 1 ? 'משחק הקפסולות · סבב 1' : 'משחק הקפסולות · סבב 2', 'הכוכב של הכיתה', round === 1 ? 'עונים נכון, פותחים קפסולות, גונבים לבנים!' : 'סבב אחרון: מי יוביל את הליגה?');
 	if (round === 1) scn.b = await playSeq(C.GAME.intro.map((b, i) => ({...b, shot: i ? undefined : 'ball'})), scn.b);
 	else flyTo('ball');
-	let r = await playGame(round === 1 ? 3 : C.GAME.minutes);
+	let r = await playGame(C.GAME.minutes);
 	while (r.more && round !== 1) r = await playGame(3);
 	const nxt = C.COLONY.find((c) => c.at > r.colony);
 	await playSeq([{...C.GAME.end, shot: 'ball'}], scn.b);
 	toast(nxt ? `⚡ הכוכב של הכיתה: ${ballName}. הבא: ${nxt.name} (עוד ${nxt.at - r.colony} ⚡)` : '⚡ הכוכב של הכיתה בשיא!');
-	await podium(round === 1 ? 'אחרי סבב 1' : 'אחרי סבב 2');
 }
 // Planning the mission: two design choices at the lab table, then three test drops.
 async function partStorm() {
@@ -1159,6 +1158,7 @@ async function run() {
 	if (from <= 2) { savePos(2); await partConcept(C.CONCEPTS[1], 1, 2); }
 	if (from <= 3) { savePos(3); await partConcept(C.CONCEPTS[2], 2, 3); }
 	clearPos();
+	await partGame(1);
 	await podium('טבלת הכיתה · סוף המסע');
 	if (C.SUMMARY.length) await partSummary();
 	await partEnd();
@@ -1252,7 +1252,7 @@ function frame(now) {
 	// Portrait phones see a narrow slice: wide hangar shots move closer so the capacitor stays big.
 	if (innerWidth < innerHeight) {
 		const dist = cam.pos.distanceTo(cam.look);
-		if (dist > 9 && dist < 60) camera.position.lerpVectors(cam.look, cam.pos, (9 + (dist - 9) * 0.55) / dist);
+		if (dist > 9 && dist < 60 && cam.shot !== 'mouth' && cam.shot !== 'bh') camera.position.lerpVectors(cam.look, cam.pos, (9 + (dist - 9) * 0.55) / dist);
 	}
 	camera.position.x += Math.sin(t * 0.37) * 0.04; camera.position.y += Math.sin(t * 0.53) * 0.03;
 	camera.lookAt(cam.look);

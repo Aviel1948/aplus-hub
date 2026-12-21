@@ -57,9 +57,9 @@ export const SPACE_SHOTS = {
 	well: [at(WP, 0, 24, 36), at(WP, 0, -5, 0)],
 	bridge: [at(BP, 0, 12, 72), at(BP, 0, 0, 0)],
 	throat: [at(BP, 0, 3, 24), at(BP, 0, 0, 0)],
-	mouth: [at(MP, -7, 2.5, 30), at(MP, 0, 0, 0)],
+	mouth: [at(MP, -6, 2, 27), at(MP, 0, 0, 0)],
 	tunnel: [at(TP, 0, 0, 0), at(TP, 0, 0, -100)],
-	bh: [at(BHP, 0, 5, 44), at(BHP, 0, 0, 0)],
+	bh: [at(BHP, 0, 5, 38), at(BHP, 0, 0, 0)],
 	ball: [at(GP, 0, 9, 34), at(GP, 0, 4, 0)],
 };
 
@@ -513,8 +513,8 @@ export class SpaceWorld {
 		for (const {l, i} of this.hangarLights) l.intensity = inSpace ? i * 0.08 : i;
 		this.scene.environmentIntensity = inSpace ? 0.02 : this.envI; // the hangar's soft room light would light the dark side of the Earth
 		if (!on) return;
-		const ek = ease, cp = this.camPos ?? E;
-		for (const [g, c, r] of [[this.AG, AP, 120], [this.PPG, PP, 120], [this.WG, WP, 130], [this.BG, BP, 160], [this.MG, MP, 140], [this.TG, TP, 60], [this.HG, BHP, 170], [this.GG, GP, 110]]) g.visible = cp.distanceTo(c) < r;
+		const ek = ease, cp = this.camPos ?? E, dst = SPACE_SHOTS[this.shotName]?.[0];
+		for (const [g, c, r] of [[this.AG, AP, 120], [this.PPG, PP, 120], [this.WG, WP, 130], [this.BG, BP, 160], [this.MG, MP, 140], [this.TG, TP, 60], [this.HG, BHP, 170], [this.GG, GP, 110]]) g.visible = cp.distanceTo(c) < r || (dst && dst.distanceTo(c) < r);
 
 		// home: the Earth turns, the clouds drift; the pulse of light runs to Proxima (about 5 s on screen)
 		this.earth.rotation.y += dt * 0.05; this.eClouds.rotation.y += dt * 0.065;
