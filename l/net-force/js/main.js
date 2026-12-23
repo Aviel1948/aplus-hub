@@ -2,9 +2,10 @@
 // The lesson QR (scripts/lesson-qr.mjs) opens this page with ?c=<class code>: the class is known
 // without the personal area. The page keeps only a hash of each code (js/classes.js), never a code.
 // Test flags: ?fast (no waiting), ?jump=choice|easy|hard|end, ?ch=<n> (the video from chapter n).
-import * as St from './stage.js?v=2312-2346';
-import {VIDEO, EXAMPLES, PRACTICE, SENTENCE} from './content.js?v=2312-2346';
-import {CLASS_KEYS} from './classes.js?v=2312-2346';
+import * as St from './stage.js?v=2412-0011';
+import {VIDEO, EXAMPLES, PRACTICE, SENTENCE} from './content.js?v=2412-0011';
+import {CLASS_KEYS} from './classes.js?v=2412-0011';
+import {startStation} from './station-call.js?v=2412-0011';
 
 const $ = (s) => document.querySelector(s);
 const q = new URLSearchParams(location.search);
@@ -86,6 +87,13 @@ $('#cPlay').onclick = () => {
 };
 $('#cSpeed').onclick = () => { rateI = (rateI + 1) % RATES.length; $('#cSpeed').textContent = `מהירות: ${RATES[rateI][1]}`; AU.playbackRate = RATES[rateI][0]; };
 let restart = false;
+// The 3D station (js/station-call.js): a student it sends there finds the lesson waiting when back.
+const narrated = () => ['video', 'examples'].includes(STATE.stage);
+startStation({
+	isVideo: narrated,
+	pause: (on) => { if (narrated() && on !== paused) $('#cPlay').click(); },
+	place: (p) => { if (p) window.AHUB_PLACE = p; else delete window.AHUB_PLACE; },
+});
 $('#cAgain').onclick = () => { restart = true; St.abort(); AU.pause(); speak.cancel?.(); if (paused) $('#cPlay').click(); };
 
 // ---- The video player ------------------------------------------------------------------------------

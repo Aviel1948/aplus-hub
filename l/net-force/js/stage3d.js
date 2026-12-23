@@ -100,6 +100,8 @@ export function makeStage(host, {bg = 0x0b1450} = {}) {
 		if (glassesOn) { fx = new AnaglyphEffect(renderer); fx.eyeSep = eyeSep; fx.planeDistance = plane; fx.setSize(W, H); } else fx = null;
 	};
 	S.glassesOn = () => glassesOn;
+	// the screen plane follows the camera (the studied object stays on it), and the eye separation with it
+	S.plane = (d, eyeSep) => { if (fx) { fx.planeDistance = d; if (eyeSep) fx.eyeSep = eyeSep; } };
 
 	// ---- Orbit (free look), off unless a stage turns it on.
 	const orbit = new OrbitControls(camera, renderer.domElement);
@@ -227,7 +229,7 @@ export function makeStage(host, {bg = 0x0b1450} = {}) {
 	requestAnimationFrame(frame);
 	S.resize = resize;
 	// One frame now (tests in a hidden tab, where requestAnimationFrame does not run).
-	S.render = () => { renderer.render(scene, camera); placeLabels(); };
+	S.render = () => { if (fx) fx.render(scene, camera); else renderer.render(scene, camera); placeLabels(); };
 	return S;
 }
 

@@ -3,8 +3,8 @@
 // Moves the lesson shows: chain (same side, head to tail), cancel (opposite sides overlap and cancel),
 // net (green), move (the body moves as the net force says). Built on stage3d.js / kit3d.js (the
 // center lessons' engine). The API is what main.js and content.js call.
-import {makeStage} from './stage3d.js?v=2312-2346';
-import {makeKit} from './kit3d.js?v=2312-2346';
+import {makeStage} from './stage3d.js?v=2412-0011';
+import {makeKit} from './kit3d.js?v=2412-0011';
 
 export const COL = {'+': 0xFFB547, '-': 0xB06CFF, net: 0x3DDC97};
 const CLS = {'+': 'pl', '-': 'mi', net: 'nt'};
@@ -35,6 +35,8 @@ export function init(root, {fast = false} = {}) {
 	window.__stage = S;
 }
 const div = (c, root) => { const d = document.createElement('div'); d.className = c; root.appendChild(d); return d; };
+// The pieces the 3D station (js/station.js) builds its films from.
+export const parts = () => ({S, K, THREE, world, fixed, crate, kid, KIDS, ice: S.scene.getObjectByName('ice')});
 export function abort() { gen++; abortRes(); abortP = new Promise((r) => { abortRes = r; }); }
 const anim = (sec, fn, opts) => Promise.race([S.anim(sec, fn, opts), abortP.then(() => fn(1))]);
 const wait = (sec) => Promise.race([S.wait(sec), abortP]);
@@ -55,7 +57,7 @@ function buildRink() {
 	g.strokeStyle = 'rgba(70,120,220,.35)'; g.lineWidth = 6; g.beginPath(); g.arc(512, 512, 150, 0, Math.PI * 2); g.stroke();
 	const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
 	const ice = new THREE.Mesh(new THREE.PlaneGeometry(48, 30), new THREE.MeshStandardMaterial({map: tex, roughness: 0.12, metalness: 0.05}));
-	ice.rotation.x = -Math.PI / 2; ice.receiveShadow = true; scene.add(ice);
+	ice.rotation.x = -Math.PI / 2; ice.receiveShadow = true; ice.name = 'ice'; scene.add(ice);
 	// boards around the rink, with the A⁺-Hub sign and a "physics" graffiti
 	const boardMat = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.5});
 	const back = new THREE.Mesh(K.roundGeo(48, 1.1, 0.3, 0.1), boardMat); back.position.set(0, 0.55, -9); back.castShadow = true; scene.add(back);
