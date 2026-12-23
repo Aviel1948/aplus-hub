@@ -267,6 +267,19 @@ export const LESSONS = [
 		"codes": [
 			"G8-PHY-GRV-01"
 		]
+	},
+	{
+		"num": 20,
+		"id": "net-force",
+		"title": "שקול כוחות: איך מחשבים",
+		"subject": "פיזיקה",
+		"grade": "ח׳",
+		"minutes": 20,
+		"path": "l/net-force/",
+		"classes": [
+			"h-mada"
+		],
+		"codes": []
 	}
 ];
 export const CLASSES = [
