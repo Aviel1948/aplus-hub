@@ -1,12 +1,12 @@
 // The 3D station of lesson 13: a deep-dive film for one student at a time, watched on a tablet with
-// red-cyan glasses. One tap starts it (then 5 seconds to put the glasses on); after that nothing is
+// RayNeo glasses (the tablet's screen, mirrored large). One tap starts it (then 5 seconds to put the glasses on); after that nothing is
 // tapped. The only input is tilting the tablet to answer (DeviceMotion; arrow keys or a click on the
 // left/middle/right of the screen on a computer), and a question with no answer goes on by itself.
 // The episode is chosen by the clock (js/rotation.js), the same one the class predicts on its phones.
 // Physics: a box of mass m on ice with no friction; every motion below is x = x0 + v·t + ½·(F/m)·t².
-import * as St from './stage.js?v=2412-0011';
-import {STATION} from './content.js?v=2412-0011';
-import {stationTurn, episodeOf} from './rotation.js?v=2412-0011';
+import * as St from './stage.js?v=2412-0040';
+import {STATION} from './content.js?v=2412-0040';
+import {stationTurn, episodeOf} from './rotation.js?v=2412-0040';
 
 const Q = new URLSearchParams(location.search);
 let FAST = Q.has('fast');
@@ -258,8 +258,12 @@ export async function boot() {
 	({S, K, THREE, world, kid, crate, KIDS, ice} = St.parts());
 	St.clearAll();
 	document.querySelector('.stage-steps')?.remove();
-	if (!FLAT) S.glasses(true, {eyeSep: 0.12, plane: 8});
-	S.tick(() => { const d = S.camera.position.distanceTo(S.target); S.plane(d, d / 55); });
+	// A regular film: the RayNeo glasses only mirror the tablet's screen, large in front of the eyes. No
+	// stereo. (?stereo for red-cyan glasses, if a station ever has them.)
+	if (Q.has('stereo')) {
+		S.glasses(true, {eyeSep: 0.12, plane: 8});
+		S.tick(() => { const d = S.camera.position.distanceTo(S.target); S.plane(d, d / 55); });
+	}
 	window.__stationS = S;
 	const go = async () => {
 		$('#start').hidden = true;

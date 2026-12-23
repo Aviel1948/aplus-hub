@@ -3,8 +3,8 @@
 // Moves the lesson shows: chain (same side, head to tail), cancel (opposite sides overlap and cancel),
 // net (green), move (the body moves as the net force says). Built on stage3d.js / kit3d.js (the
 // center lessons' engine). The API is what main.js and content.js call.
-import {makeStage} from './stage3d.js?v=2412-0011';
-import {makeKit} from './kit3d.js?v=2412-0011';
+import {makeStage} from './stage3d.js?v=2412-0040';
+import {makeKit} from './kit3d.js?v=2412-0040';
 
 export const COL = {'+': 0xFFB547, '-': 0xB06CFF, net: 0x3DDC97};
 const CLS = {'+': 'pl', '-': 'mi', net: 'nt'};
