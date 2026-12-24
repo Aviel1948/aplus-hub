@@ -22,7 +22,7 @@
 
 export const LESSON = {
 	id: 'wormhole-world',
-	num: 20,
+	num: 21,
 	title: 'חור תולעת · קיצור דרך ביקום',
 	subtitle: 'לומדת עולם בחלל · מרחקים ביקום, עיקום המרחב וחורי תולעת · ז׳',
 	code: 'G7-PHY-SPC-02',

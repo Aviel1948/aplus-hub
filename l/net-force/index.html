@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>שקול כוחות · A⁺-Hub</title>
+<style>
+@font-face{font-family:Heebo;font-weight:400;src:url(fonts/heebo-hebrew-400.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:700;src:url(fonts/heebo-hebrew-700.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:900;src:url(fonts/heebo-hebrew-900.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:400;src:url(fonts/heebo-latin-400.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:Heebo;font-weight:700;src:url(fonts/heebo-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:Heebo;font-weight:900;src:url(fonts/heebo-latin-900.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+:root{--bg:#0b1240;--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.14);--gold:#FFC928;--plus:#FFB547;--minus:#B06CFF;--net:#3DDC97;--peach:#ffb48a;--ink:#fff;--dim:#c9d2f2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#18246a 0%,var(--bg) 60%,#070b26 100%) fixed;color:var(--ink);font-family:Heebo,system-ui,sans-serif;min-height:100%}
+button{font:inherit;color:inherit}
+.num{direction:ltr;unicode-bidi:isolate;display:inline-block}
+main{max-width:1000px;margin:0 auto;padding:10px 12px calc(24px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+header{display:flex;align-items:center;gap:10px}
+header img{height:30px}
+header h1{font-size:18px;margin:0;font-weight:900}
+header .sp{flex:1}
+#who{font-size:13px;color:var(--dim)}
+#chips{display:flex;gap:6px;flex-wrap:wrap}
+#chips span{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--card);border:1px solid var(--line);color:var(--dim)}
+#chips span.now{background:var(--gold);color:#141a3a;border-color:var(--gold);font-weight:900}
+#chips span.done{color:#fff;border-color:rgba(255,201,40,.5)}
+/* The stage */
+#stage{position:relative;width:100%;aspect-ratio:1000/560;max-height:58vh;margin:0 auto;border-radius:22px;background:linear-gradient(180deg,#14205e,#0d1648);border:1px solid var(--line);overflow:hidden}
+.stage-svg{position:absolute;inset:0;width:100%;height:100%}
+#stage canvas{position:absolute;inset:0;display:block}
+.labels{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font:900 clamp(14px,2.2vw,24px) Heebo,system-ui;color:#fff;padding:3px 10px;border-radius:12px;direction:rtl;transition:opacity .2s}
+.lbl.plain{background:none;border:0;text-shadow:0 2px 6px #000,0 0 3px #000}
+.lbl small{font-size:.7em;font-weight:700;opacity:.9}
+.lbl.al.pl{color:#FFC27A}.lbl.al.mi{color:#D2B0FF}.lbl.al.nt{color:#7DF0BD;font-size:clamp(17px,2.8vw,30px)}
+.lbl.kn{font-size:clamp(12px,1.8vw,18px);color:#fff;background:rgba(20,26,58,.55);border-radius:10px}
+.lbl.cx{background:rgba(255,255,255,.92);color:#141a3a;font-size:clamp(13px,2vw,20px)}
+.lbl.zero{background:#3DDC97;color:#0c2a1c;font-size:clamp(20px,3.4vw,36px)}
+.stage-tag,.stage-steps,.stage-card{z-index:3}
+.alabel{font:900 30px Heebo,sans-serif;paint-order:stroke;stroke:#0d1648;stroke-width:6px}
+.kname{font:700 22px Heebo,sans-serif;fill:#dfe6ff}
+.ctext{font:900 24px Heebo,sans-serif;fill:#fff;paint-order:stroke;stroke:#0d1648;stroke-width:5px}
+.zero{font:900 46px Heebo,sans-serif;fill:var(--net)}
+.stage-tag{position:absolute;top:12px;right:50%;transform:translate(50%,-8px);opacity:0;transition:all .3s;background:rgba(255,255,255,.95);color:#141a3a;font-weight:900;font-size:clamp(13px,2.6vw,20px);padding:6px 16px;border-radius:99px;white-space:nowrap;pointer-events:none}
+.stage-tag.on{opacity:1;transform:translate(50%,0)}
+.stage-steps{position:absolute;bottom:10px;right:10px;left:10px;display:flex;gap:6px;justify-content:center;opacity:0;transition:opacity .3s;pointer-events:none}
+.stage-steps.on{opacity:1}
+.stage-steps span{font-size:clamp(11px,2.1vw,15px);font-weight:700;padding:5px 10px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--dim);display:flex;gap:6px;align-items:center}
+.stage-steps b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.15);font-size:12px}
+.stage-steps .now{background:var(--gold);color:#141a3a;border-color:var(--gold)}
+.stage-steps .now b{background:#141a3a;color:var(--gold)}
+.stage-steps .done{color:#fff;border-color:rgba(61,220,151,.6)}
+.stage-card{position:absolute;inset:8% 8%;display:grid;place-content:center;text-align:center;gap:8px;padding:18px;border-radius:24px;background:rgba(8,12,40,.93);border:2px solid var(--gold);box-shadow:0 0 40px rgba(255,201,40,.25);opacity:0;transform:scale(.94);transition:all .4s;pointer-events:none}
+.stage-card.on{opacity:1;transform:none}
+.stage-card .kick{font-size:clamp(11px,2vw,14px);letter-spacing:.2em;color:var(--gold);font-weight:700}
+.stage-card .pre,.stage-card .post{font-size:clamp(15px,3.2vw,26px);font-weight:700;color:var(--dim)}
+.stage-card .main{font-size:clamp(20px,4.6vw,40px);font-weight:900;line-height:1.25}
+#cap{min-height:3.2em;text-align:center;font-size:clamp(16px,3.4vw,21px);line-height:1.5;font-weight:700;padding:0 6px}
+#cap .w{opacity:.35;transition:opacity .15s}
+#cap .w.s{opacity:1}
+#ctrl{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.b{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 16px;font-weight:700;cursor:pointer;min-height:46px}
+.b.y{background:var(--gold);color:#141a3a;border-color:var(--gold);font-weight:900}
+.b.big{font-size:20px;padding:14px 26px}
+.b:disabled{opacity:.45;cursor:default}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;display:grid;gap:12px}
+.panel h2{margin:0;font-size:22px}
+.panel p{margin:0;line-height:1.6;color:var(--dim)}
+.dim{color:var(--dim)}
+.levels{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.levels{grid-template-columns:1fr}}
+.level{text-align:start;border:2px solid var(--line);background:rgba(255,255,255,.05);border-radius:20px;padding:16px;cursor:pointer;display:grid;gap:6px}
+.level b{font-size:20px}
+.level span{color:var(--dim);line-height:1.5}
+.level:hover,.level:focus-visible{border-color:var(--gold)}
+.q{font-size:19px;font-weight:700;line-height:1.6}
+.data{display:flex;gap:8px;flex-wrap:wrap}
+.data span{padding:4px 12px;border-radius:12px;font-weight:700;background:rgba(255,255,255,.06)}
+.data .p{border:1px solid var(--plus);color:var(--plus)}.data .m{border:1px solid var(--minus);color:#d7b8ff}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.field{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}
+.field input{width:96px;font:900 24px Heebo,sans-serif;text-align:center;padding:8px;border-radius:12px;border:2px solid var(--line);background:#0a1036;color:#fff;direction:ltr}
+.field input:focus{outline:none;border-color:var(--gold)}
+.field input.ok{border-color:var(--net)}
+.dirs{display:flex;gap:8px;flex-wrap:wrap}
+.dir{min-width:110px}
+.dir.on{background:#fff;color:#141a3a;border-color:#fff}
+.step{border-inline-start:4px solid var(--line);padding-inline-start:12px;display:grid;gap:8px}
+.step.now{border-color:var(--gold)}
+.step.done{border-color:var(--net);opacity:.85}
+.step h3{margin:0;font-size:16px;color:var(--gold)}
+.fb{border-radius:16px;padding:12px 14px;line-height:1.6;font-weight:700}
+.fb.bad{background:rgba(255,180,138,.12);border:1px solid var(--peach)}
+.fb.good{background:rgba(61,220,151,.13);border:1px solid var(--net)}
+.opts{display:grid;gap:8px}
+.opt{text-align:start}
+.opt.wrong{opacity:.55;text-decoration:line-through}
+.prog{height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--gold);width:0;transition:width .4s}
+.sent{border:2px solid var(--gold);border-radius:20px;padding:14px;text-align:center;display:grid;gap:4px}
+.sent .main{font-size:clamp(20px,4.4vw,30px);font-weight:900}
+.sent .pre,.sent .post{color:var(--dim);font-weight:700}
+#intro .name input{width:min(280px,70vw);font:700 20px Heebo,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#0a1036;color:#fff}
+.cls{display:inline-block;padding:4px 12px;border-radius:99px;background:rgba(61,220,151,.15);border:1px solid var(--net);font-weight:700}
+body.work #stage{max-height:34vh;width:auto;max-width:100%}
+body.work #cap{display:none}
+body.work .stage-steps{display:none}
+@media (orientation:landscape) and (min-width:900px){body.work main{grid-template-columns:1.25fr 1fr;align-items:start}body.work header,body.work #chips{grid-column:1/-1}body.work #stage{max-height:none;width:100%;position:sticky;top:10px}body.work #work{grid-row:span 3}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+	<header><img src="brand/logo-white.svg" alt="A⁺-Hub"><h1>שקול כוחות</h1><span class="sp"></span><span id="who"></span></header>
+	<div id="chips"></div>
+	<div id="stage"></div>
+	<div id="cap"></div>
+	<div id="ctrl" hidden>
+		<button class="b" id="cPlay">השהיה</button>
+		<button class="b" id="cAgain">מהתחלת החלק</button>
+		<button class="b" id="cSpeed">מהירות: רגילה</button>
+	</div>
+	<section id="intro" class="panel">
+		<h2>שקול כוחות: איך מחשבים?</h2>
+		<p>סרטון קצר שמסביר הכול, צעד אחר צעד. אחר כך בוחרים רמה, רואים דוגמאות, ומחשבים לבד.</p>
+		<p id="clsline" hidden>כיתה: <span class="cls" id="clsname"></span></p>
+		<div id="nameask" class="name row"><label class="field">השם שלכם: <input id="nick" maxlength="18" placeholder="שם פרטי ואות"></label></div>
+		<div id="namehi" class="row" hidden><span class="q">שלום <span id="hiname"></span>!</span><button class="b" id="notme">זה לא אני</button></div>
+		<div class="row"><button class="b y big" id="go">מתחילים ▶</button></div>
+		<p class="dim" style="font-size:14px">כדאי עם אוזניות. הסרטון מדבר.</p>
+	</section>
+	<section id="work" class="panel" hidden></section>
+</main>
+<audio id="voice" preload="auto"></audio>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module" src="js/main.js?v=2412-0011"></script>
+<script type="module" src="../../app/js/feed-bridge.js?v=2412-0011"></script></body>
+</html>

@@ -270,6 +270,19 @@ export const LESSONS = [
 	},
 	{
 		"num": 20,
+		"id": "net-force",
+		"title": "שקול כוחות: איך מחשבים",
+		"subject": "פיזיקה",
+		"grade": "ח׳",
+		"minutes": 20,
+		"path": "l/net-force/",
+		"classes": [
+			"h-mada"
+		],
+		"codes": []
+	},
+	{
+		"num": 21,
 		"id": "wormhole-world",
 		"title": "חור תולעת · קיצור דרך ביקום",
 		"subject": "פיזיקה",

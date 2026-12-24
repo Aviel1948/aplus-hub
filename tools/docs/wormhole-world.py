@@ -1,4 +1,4 @@
-# Lesson 20 (חור תולעת · קיצור דרך ביקום, ז׳): the four teacher documents.
+# Lesson 21 (חור תולעת · קיצור דרך ביקום, ז׳): the four teacher documents.
 # Build (repo root): tools/build-docs.sh wormhole-world
 # Facts used (same as the lesson, l/wormhole-world/js/content.js): light travels about 300,000 km every second; a light year is
 # the distance light travels in one year; Proxima Centauri, the nearest star after the Sun, is about 4.2 light years away;
@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 QR = open(os.path.join(HERE, 'wormhole-world.qr.svg'), encoding='utf8').read().replace('<svg ', '<svg width="150" height="150" ', 1)
 URL = 'https://aviel1948.github.io/aplus-hub/l/wormhole-world/'
 
-META = {'id': 'wormhole-world', 'num': 20, 'title': 'חור תולעת · קיצור דרך ביקום', 'klass': 'ז׳ משולב מקיף ט׳', 'chips': ['מרחקים בחלל, עיקום המרחב וחורי תולעת']}
+META = {'id': 'wormhole-world', 'num': 21, 'title': 'חור תולעת · קיצור דרך ביקום', 'klass': 'ז׳ משולב מקיף ט׳', 'chips': ['מרחקים בחלל, עיקום המרחב וחורי תולעת']}
 FLOWBAR = [('לפני הלומדה', 'לוח · 8 דק׳'), ('הלומדה', 'כל תלמיד לבד · כ-7 דק׳'), ('אחרי הלומדה', 'לוח ודיון · 15 דק׳')]
 
 M = lambda s: f'<span class="m">{s}</span>'
@@ -112,7 +112,7 @@ CB = [
 CLOSE = {
  'phase': 2, 'flowbar': FLOWBAR,
  'goals': ['מסבירים שנת אור ומרחקים בחלל', 'מגדירים חור תולעת ומסבירים אותו בעזרת דוגמה', 'מבחינים בין חור שחור לחור תולעת'],
- 'prior': ['הלומדה 20, כולל המשפט שכתבו במחברת', 'במסך LIVE: אילו ניחושים הכיתה פספסה. מתחילים מהם'],
+ 'prior': ['הלומדה 21, כולל המשפט שכתבו במחברת', 'במסך LIVE: אילו ניחושים הכיתה פספסה. מתחילים מהם'],
  'map': [('ימין · ההגדרה', 'חור תולעת, נשארת כל השיעור.'), ('אמצע · השלב הנוכחי', 'מוחקים בין שלבים.'),
          ('שמאל · הטבלה', 'חור שחור מול חור תולעת.')],
  'note': '<b>מבנה:</b> 3 דקות שאלת הפתיחה ← 4 דקות חור תולעת ← 3 דקות איינשטיין ← 3 דקות הטבלה ← 2 דקות דיון. '
