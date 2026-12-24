@@ -280,6 +280,21 @@ export const LESSONS = [
 			"h-mada"
 		],
 		"codes": []
+	},
+	{
+		"num": 21,
+		"id": "ohm-law",
+		"title": "זרם, מתח והתנגדות: הניסוי וחוק אוהם",
+		"subject": "פיזיקה",
+		"grade": "ט׳",
+		"minutes": 45,
+		"path": "l/ohm-law/",
+		"classes": [
+			"t-mada"
+		],
+		"codes": [
+			"G9-PHY-ELE-04"
+		]
 	}
 ];
 export const CLASSES = [
