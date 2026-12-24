@@ -6,8 +6,8 @@
 //   now. What will they see?" with the same question; when the turn is over they see the answer.
 // It needs the live class session (sign-in through the site); with none, nothing here shows.
 // Test: ?rot=me | ?rot=other (a made-up class of five, this device picked / not picked).
-import {STATION} from './content.js?v=2412-0011';
-import {PERIOD, turnAt, episodeOf, pickOf} from './rotation.js?v=2412-0011';
+import {STATION} from './content.js?v=2412-0040';
+import {PERIOD, turnAt, episodeOf, pickOf} from './rotation.js?v=2412-0040';
 
 const q = new URLSearchParams(location.search);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -30,7 +30,7 @@ const CSS = `
 .stc-card .opts button.ok{background:#3DDC97;color:#0c2a1c;border-color:#3DDC97}
 .stc-card .opts button.no{opacity:.45}
 .stc-glasses{display:flex;justify-content:center;gap:8px;direction:ltr}.stc-glasses i{width:46px;height:28px;border-radius:12px;border:4px solid #fff}
-.stc-glasses i:first-child{background:rgba(255,90,90,.75)}.stc-glasses i:last-child{background:rgba(90,220,255,.75)}`;
+.stc-glasses i{background:rgba(40,50,90,.85)}`;
 
 let box = null;
 function ensureCss() { if (!document.getElementById('stc-css')) document.head.append(Object.assign(document.createElement('style'), {id: 'stc-css', textContent: CSS})); }

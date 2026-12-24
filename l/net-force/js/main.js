@@ -2,10 +2,10 @@
 // The lesson QR (scripts/lesson-qr.mjs) opens this page with ?c=<class code>: the class is known
 // without the personal area. The page keeps only a hash of each code (js/classes.js), never a code.
 // Test flags: ?fast (no waiting), ?jump=choice|easy|hard|end, ?ch=<n> (the video from chapter n).
-import * as St from './stage.js?v=2412-0011';
-import {VIDEO, EXAMPLES, PRACTICE, SENTENCE} from './content.js?v=2412-0011';
-import {CLASS_KEYS} from './classes.js?v=2412-0011';
-import {startStation} from './station-call.js?v=2412-0011';
+import * as St from './stage.js?v=2412-0040';
+import {VIDEO, EXAMPLES, PRACTICE, SENTENCE} from './content.js?v=2412-0040';
+import {CLASS_KEYS} from './classes.js?v=2412-0040';
+import {startStation} from './station-call.js?v=2412-0040';
 
 const $ = (s) => document.querySelector(s);
 const q = new URLSearchParams(location.search);

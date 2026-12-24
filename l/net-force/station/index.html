@@ -46,7 +46,7 @@ html,body{margin:0;height:100%;background:#070d3d;color:#fff;font-family:Heebo,s
 .screen .ep{font-size:clamp(20px,3vw,30px);font-weight:900;color:#FFC928}
 #go[disabled]{opacity:.5}
 #go{font:inherit;font-weight:900;font-size:clamp(26px,4.5vw,44px);border:0;border-radius:24px;padding:22px 60px;background:#FFC928;color:#141a3a;cursor:pointer}
-.glasses{direction:ltr;display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700}
+.glasses{display:flex;gap:10px;align-items:center;justify-content:center;font-weight:700}
 .glasses i{display:inline-block;width:46px;height:28px;border-radius:12px;border:4px solid #fff;position:relative}
 .glasses i:first-child{background:rgba(255,90,90,.75)}.glasses i:last-child{background:rgba(90,220,255,.75)}
 #count b{font-size:clamp(90px,18vw,200px);font-weight:900;color:#FFC928}
@@ -62,7 +62,7 @@ html,body{margin:0;height:100%;background:#070d3d;color:#fff;font-family:Heebo,s
 		<img src="../brand/logo-white.svg" alt="A⁺-Hub">
 		<h1>עמדת העומק: שקול כוחות</h1>
 		<div class="ep">היום: <span id="eptitle"></span></div>
-		<div class="glasses"><i></i><i></i><span>משקפי תלת־ממד: אדום על העין השמאלית</span></div>
+		<div class="glasses" dir="rtl"><span>מחברים לטאבלט את משקפי <bdi>RayNeo</bdi>, ורואים את הסרט על מסך גדול</span></div>
 		<p>לוחצים פעם אחת, ויש 5 שניות לשים משקפיים.<br>אחר כך לא לוחצים על כלום: רק מסתכלים, מקשיבים, ובשאלה מטים את הטאבלט.</p>
 		<button id="go" type="button" disabled>רגע…</button>
 	</div>
@@ -76,6 +76,6 @@ html,body{margin:0;height:100%;background:#070d3d;color:#fff;font-family:Heebo,s
 	</div>
 </section>
 <script type="importmap">{"imports":{"three":"../vendor/three.module.js"}}</script>
-<script type="module">import {boot} from '../js/station.js?v=2412-0011'; boot();</script>
+<script type="module">import {boot} from '../js/station.js?v=2412-0040'; boot();</script>
 </body>
 </html>
