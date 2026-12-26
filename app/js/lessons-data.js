@@ -283,6 +283,21 @@ export const LESSONS = [
 	},
 	{
 		"num": 21,
+		"id": "ohm-law",
+		"title": "זרם, מתח והתנגדות: הניסוי וחוק אוהם",
+		"subject": "פיזיקה",
+		"grade": "ט׳",
+		"minutes": 45,
+		"path": "l/ohm-law/",
+		"classes": [
+			"t-mada"
+		],
+		"codes": [
+			"G9-PHY-ELE-04"
+		]
+	},
+	{
+		"num": 22,
 		"id": "wormhole-world",
 		"title": "חור תולעת · קיצור דרך ביקום",
 		"subject": "פיזיקה",
