@@ -310,6 +310,21 @@ export const LESSONS = [
 		"codes": [
 			"G7-PHY-SPC-02"
 		]
+	},
+	{
+		"num": 23,
+		"id": "resistors",
+		"title": "חיבור נגדים: טור, מקביל ומשולב",
+		"subject": "פיזיקה",
+		"grade": "י״ב · 5 יח\"ל",
+		"minutes": 45,
+		"path": "l/resistors/",
+		"classes": [
+			"yb-mofet"
+		],
+		"codes": [
+			"G12-PHY-ELE-07"
+		]
 	}
 ];
 export const CLASSES = [
