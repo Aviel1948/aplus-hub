@@ -2,9 +2,9 @@
 // conventional direction of the current (from + to −), at a speed proportional to the current in that
 // branch, so at a junction you see the current split. Groups can be marked and replaced by one gold
 // resistor. In "build" mode the student connects the parts with wires, terminal to terminal.
-import {makeStage} from './stage3d.js?v=2612-1815';
-import {makeKit} from './kit3d.js?v=2612-1815';
-import * as N from './net.js?v=2612-1815';
+import {makeStage} from './stage3d.js?v=2612-1826';
+import {makeKit} from './kit3d.js?v=2612-1826';
+import * as N from './net.js?v=2612-1826';
 
 let S, K, THREE, root, tagEl, cardEl, boardEl, G, dots, DN = 420;
 let abortRes = null, abortP = new Promise((r) => { abortRes = r; });

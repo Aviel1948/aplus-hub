@@ -3,8 +3,8 @@
 // circuit), and an ammeter with a needle. Electrons move along the loop at a speed proportional to the
 // current I = V / R (their spacing stays the same: more current = more electrons per second through a
 // point). Built on stage3d.js / kit3d.js. The API is what main.js and content.js call.
-import {makeStage} from './stage3d.js?v=2412-1221';
-import {makeKit} from './kit3d.js?v=2412-1221';
+import {makeStage} from './stage3d.js?v=2612-1826';
+import {makeKit} from './kit3d.js?v=2612-1826';
 
 export const PH = {cell: 1.5, Rfull: 18, Imax: 1};
 let S, K, THREE, root, tagEl, cardEl, boardEl;

@@ -2,10 +2,13 @@
 // The lesson QR (scripts/lesson-qr.mjs) opens this page with ?c=<class code>: the class is known
 // without the personal area. The page keeps only a hash of each code (js/classes.js), never a code.
 // Test flags: ?fast (no waiting), ?jump=choice|easy|hard|end, ?ch=<n> (the video from chapter n).
-import * as St from './stage.js?v=2412-0040';
-import {VIDEO, EXAMPLES, PRACTICE, SENTENCE} from './content.js?v=2412-0040';
-import {CLASS_KEYS} from './classes.js?v=2412-0040';
-import {startStation} from './station-call.js?v=2412-0040';
+import * as St from './stage.js?v=2612-1826';
+import {VIDEO, EXAMPLES, PRACTICE, SENTENCE} from './content.js?v=2612-1826';
+import {CLASS_KEYS} from './classes.js?v=2612-1826';
+import {FEED, ask, begin} from './feed.js?v=2612-1826';
+
+begin('net-force', 20);
+import {startStation} from './station-call.js?v=2612-1826';
 
 const $ = (s) => document.querySelector(s);
 const q = new URLSearchParams(location.search);
@@ -85,7 +88,7 @@ $('#cPlay').onclick = () => {
 	paused = !paused; $('#cPlay').textContent = paused ? 'המשך ▶' : 'השהיה';
 	if (paused) AU.pause(); else { if (AU.src && !AU.ended) AU.play().catch(() => {}); resumeWait?.(); resumeWait = null; }
 };
-$('#cSpeed').onclick = () => { rateI = (rateI + 1) % RATES.length; $('#cSpeed').textContent = `מהירות: ${RATES[rateI][1]}`; AU.playbackRate = RATES[rateI][0]; };
+$('#cSpeed').onclick = () => { rateI = (rateI + 1) % RATES.length; $('#cSpeed').textContent = `מהירות: ${RATES[rateI][1]}`; AU.playbackRate = RATES[rateI][0]; FEED.emit('pace', {pace: ['normal', 'slow', 'fast'][rateI], by: 'student'}); };
 let restart = false;
 // The 3D station (js/station-call.js): a student it sends there finds the lesson waiting when back.
 const narrated = () => ['video', 'examples'].includes(STATE.stage);
@@ -128,6 +131,7 @@ $('#go').onclick = async () => {
 	if (!NICK) { const v = $('#nick').value.trim(); if (v.length < 2) { $('#nick').focus(); $('#nick').placeholder = 'כתבו שם כדי להתחיל'; return; } NICK = v; store('ahub:nick', v); showName(); }
 	$('#intro').hidden = true;
 	AU.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; AU.play().catch(() => {}); // unlock audio on the tap
+	FEED.emit('start');
 	const j = q.get('jump');
 	if (j === 'easy' || j === 'hard') return startTrack(j, true);
 	if (j === 'end') return end();
@@ -147,7 +151,7 @@ function choice() {
 	$('#again').onclick = async () => { work.hidden = true; St.card(null); await playVideo(VIDEO); choice(); };
 }
 async function startTrack(t, skipExamples = false) {
-	STATE.track = t; STATE.done = false; St.card(null);
+	STATE.track = t; STATE.done = false; St.card(null); FEED.emit('level', {to: t === 'hard' ? 2 : 1});
 	if (!skipExamples) { STATE.stage = 'examples'; work.hidden = true; await playVideo(EXAMPLES[t]); }
 	STATE.stage = 'practice'; chips([], -1);
 	practice(t);
@@ -178,8 +182,10 @@ async function practice(track) {
 	STATE.items = [];
 	for (let i = 0; i < list.length; i++) {
 		const it = list[i], rec = {i, kind: it.kind, first: true, steps: false};
+		const t = ask(`${track}-${i + 1}`, it.kind === 'inv' ? 'מציאת כוח חסר' : it.kind === 'err' ? 'איתור טעות בפתרון' : 'חישוב השקול');
 		STATE.items.push(rec);
 		await St.figure(it);
+		Object.defineProperty(rec, 't', {value: t}); // (not part of the saved record)
 		await item(it, rec, i, list.length, track);
 	}
 	end();
@@ -206,6 +212,7 @@ async function item(it, rec, i, n, track) {
 	const guided = it.guided || false;
 	screen(head(i, n, it) + `<div id="body"></div><div id="fb"></div>`);
 	const ok = guided ? await stepsFlow(it, rec) : await finalFlow(it, rec, track);
+	if (!rec.shown) rec.t.right(); // sent at once, not after "הבא"
 	if (ok !== 'shown') await St.solve();
 	await next($('#fb'), `${rec.first ? 'נכון מהניסיון הראשון!' : 'נכון.'}<br>${summary(it)}`);
 }
@@ -227,8 +234,9 @@ async function stepsFlow(it, rec) {
 		if (a === P && b === M) break;
 		rec.first = false; miss++;
 		const one = (arr, v) => arr.length > 1 && arr.includes(v);
+		if (a !== null && b !== null) rec.t.miss(one(it.p, a) || one(it.m, b) ? 'לא חיברו את כל הצד' : '');
 		let h = one(it.p, a) || one(it.m, b) ? 'באחד הצדדים יש יותר מכוח אחד: מחברים את כולם.' : (a === null || b === null) ? 'כתבו מספר בשתי המשבצות. בצד שאין בו כוחות כותבים 0.' : 'מחברים רק את המספרים של אותו צד. בצד שאין בו כוחות כותבים 0.';
-		if (miss >= 2) { $('#iP').value = P; $('#iM').value = M; h = `ככה: ${W('+', ax)} <span class="num">${it.p.length ? it.p.join(' + ') : 0} = ${P}</span>, ${W('-', ax)} <span class="num">${it.m.length ? it.m.join(' + ') : 0} = ${M}</span>.`; await feedback(fb, h, true); break; }
+		if (miss >= 2) { rec.shown = true; $('#iP').value = P; $('#iM').value = M; h = `ככה: ${W('+', ax)} <span class="num">${it.p.length ? it.p.join(' + ') : 0} = ${P}</span>, ${W('-', ax)} <span class="num">${it.m.length ? it.m.join(' + ') : 0} = ${M}</span>.`; await feedback(fb, h, true); break; }
 		await feedback(fb, h);
 	}
 	$('#iP').classList.add('ok'); $('#iM').classList.add('ok');
@@ -241,8 +249,9 @@ async function stepsFlow(it, rec) {
 		const v = val($('#iN'));
 		if (v === N.N) break;
 		rec.first = false; miss++;
+		if (v !== null) rec.t.miss(v === P + M && P && M ? 'חיבור במקום חיסור' : '');
 		let h = v === P + M && P && M ? 'חיברתם את שני הצדדים. כאן מחסרים: הגדול פחות הקטן.' : 'לוקחים את הסכום הגדול, ומחסרים ממנו את הקטן.';
-		if (miss >= 2) { $('#iN').value = N.N; await feedback(fb, `ככה: <span class="num">${Math.max(P, M)} − ${Math.min(P, M)} = ${N.N}</span>.`, true); break; }
+		if (miss >= 2) { rec.shown = true; $('#iN').value = N.N; await feedback(fb, `ככה: <span class="num">${Math.max(P, M)} − ${Math.min(P, M)} = ${N.N}</span>.`, true); break; }
 		await feedback(fb, h);
 	}
 	fb.innerHTML = '';
@@ -253,9 +262,9 @@ async function stepsFlow(it, rec) {
 	for (let miss = 0; ; ) {
 		const s = FAST ? N.side : await new Promise((r) => wireDirs($('#s3'), r));
 		if (s === N.side) break;
-		rec.first = false; miss++;
+		rec.first = false; miss++; rec.t.miss('כיוון השקול שגוי');
 		const h = N.side === '0' ? 'כשהשקול 0, אין לו כיוון.' : s === '0' ? 'השקול אינו 0, ולכן יש לו כיוון.' : 'הכיוון הוא לצד שבו הסכום גדול יותר.';
-		if (miss >= 2) { await feedback(fb, `הצד החזק: ${N.side === '0' ? 'אין, שני הצדדים שווים' : W(N.side, ax)}.`, true); break; }
+		if (miss >= 2) { rec.shown = true; await feedback(fb, `הצד החזק: ${N.side === '0' ? 'אין, שני הצדדים שווים' : W(N.side, ax)}.`, true); break; }
 		await feedback(fb, h);
 	}
 	$('#s3').className = 'step done'; St.step(0);
@@ -274,11 +283,12 @@ async function finalFlow(it, rec, track) {
 	const help = new Promise((r) => { $('#help').onclick = () => r('help'); });
 	for (let miss = 0; ; ) {
 		const r = await Promise.race([click($('#k')).then(() => 'check'), help]);
-		if (r === 'help') { rec.first = false; return stepsFlow(it, rec); }
+		if (r === 'help') { rec.first = false; rec.t.helped(); FEED.emit('help', {exercise: `${track}-${rec.i + 1}`, kind: 'steps'}); return stepsFlow(it, rec); }
 		const v = val($('#iN'));
 		if (FAST) { $('#iN').value = N.N; return true; }
 		if (v === N.N && dir === N.side) return true;
 		rec.first = false; miss++;
+		if (v !== null && dir !== null) rec.t.miss(v === P + M && P && M ? 'חיבור במקום חיסור' : v === N.N ? 'כיוון השקול שגוי' : '');
 		if (miss >= 2) { await feedback(fb, 'נפרק את התרגיל לשלושת הצעדים, ונעשה אותו יחד.'); return stepsFlow(it, rec); }
 		let h;
 		if (dir === null) h = 'חסר הכיוון: בחרו לאיזה צד השקול פונה.';
@@ -303,14 +313,17 @@ async function invItem(it, rec, i, n) {
 		if (v === F) break;
 		rec.first = false; miss++;
 		const other = unknownP ? km : kp;
+		if (v !== null) rec.t.miss(v === other && T !== 0 ? 'התעלמות מהשקול' : '');
 		let h = T === 0 ? `שקול 0 אומר ששני הצדדים שווים. כמה יש בצד השני בסך הכול?` : `השקול ${nN(T)} ימינה: הצד הימני צריך להיות גדול יותר מהשמאלי ב-<span class="num">${T}</span>.`;
 		if (v === other && T !== 0) h = 'אם F שווה לצד השני, השקול 0. כאן השקול לא 0: ' + h;
 		if (miss >= 2) {
+			rec.shown = true;
 			h = T === 0 ? `הצד השני: <span class="num">${other}</span>. שקול 0, ולכן <span class="num">F = ${F} N</span>.` : unknownP ? `שמאלה יש <span class="num">${km}</span>. ימינה צריך יותר ב-<span class="num">${T}</span>: <span class="num">F = ${km} + ${T} = ${F} N</span>.` : `ימינה יש <span class="num">${kp}</span>. שמאלה צריך פחות ב-<span class="num">${T}</span>: <span class="num">F = ${kp} − ${T} = ${F} N</span>.`;
 			$('#iF').value = F; await feedback(fb, h, true); break;
 		}
 		await feedback(fb, h);
 	}
+	if (!rec.shown) rec.t.right(); // sent at once, not after "הבא"
 	await St.figure(solved); await St.solve();
 	await next(fb, `${rec.first ? 'נכון מהניסיון הראשון!' : 'נכון.'} <span class="num">F = ${F} N</span><br>${summary(solved)}`);
 }
@@ -323,18 +336,20 @@ async function errItem(it, rec, i, n) {
 		const k = FAST ? it.answer : await new Promise((r) => work.querySelectorAll('.opt:not(.wrong)').forEach((b) => { b.onclick = () => r(+b.dataset.k); }));
 		if (k === it.answer) break;
 		rec.first = false; miss++;
+		rec.t.miss();
 		work.querySelector(`.opt[data-k="${k}"]`).classList.add('wrong');
 		const P = St.sum(it.p), M = St.sum(it.m);
 		const h = `בדקו את החישוב של רון: ימינה <span class="num">${P}</span>, שמאלה <span class="num">${M}</span>. מה הוא עשה עם שני המספרים?`;
-		if (miss >= 2) { await feedback(fb, `רון חיבר: <span class="num">${P} + ${M} = ${P + M}</span>. אבל הכוחות בכיוונים מנוגדים, ולכן מחסרים.`, true); break; }
+		if (miss >= 2) { rec.shown = true; await feedback(fb, `רון חיבר: <span class="num">${P} + ${M} = ${P + M}</span>. אבל הכוחות בכיוונים מנוגדים, ולכן מחסרים.`, true); break; }
 		await feedback(fb, h);
 	}
+	if (!rec.shown) rec.t.right(); // sent at once, not after "הבא"
 	await St.solve();
 	await next(fb, `${rec.first ? 'נכון מהניסיון הראשון!' : 'נכון.'} רון חיבר במקום לחסר.<br>${summary(it)}`);
 }
 
 function end() {
-	STATE.stage = 'end'; STATE.done = true;
+	STATE.stage = 'end'; STATE.done = true; if (STATE.items.length) FEED.emit('finish');
 	const n = STATE.items.length, first = STATE.items.filter((r) => r.first).length;
 	store('ahub:net-force', {track: STATE.track, first, n, at: Date.now(), cls: CLASS?.id ?? null});
 	St.scene({forces: [], net: {side: '+', F: 3}}).then(() => St.card({kick: 'יוצאים עם משפט אחד', ...SENTENCE}));

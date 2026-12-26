@@ -4,10 +4,13 @@
 // mixed circuit step by step) → the lights from the start → summary table.
 // Test flags: ?fast (no waiting, right answers), ?auto (with ?fast: runs itself), ?quick (no writing waits),
 // ?jump=series|buildS|parallel|buildP|mixed|buildM|q|end.
-import * as St from './stage.js?v=2612-1815';
-import * as T from './content.js?v=2612-1815';
-import * as N from './net.js?v=2612-1815';
-import {CLASS_KEYS} from './classes.js?v=2612-1815';
+import * as St from './stage.js?v=2612-1826';
+import * as T from './content.js?v=2612-1826';
+import * as N from './net.js?v=2612-1826';
+import {CLASS_KEYS} from './classes.js?v=2612-1826';
+import {FEED, ask, begin} from './feed.js?v=2612-1826';
+
+begin('resistors', 23);
 
 const $ = (s) => document.querySelector(s);
 const q = new URLSearchParams(location.search);
@@ -83,7 +86,7 @@ $('#cPlay').onclick = () => {
 	paused = !paused; $('#cPlay').textContent = paused ? 'המשך ▶' : 'השהיה';
 	if (paused) AU.pause(); else { if (AU.src && !AU.ended) AU.play().catch(() => {}); resumeWait?.(); resumeWait = null; }
 };
-$('#cSpeed').onclick = () => { rateI = (rateI + 1) % RATES.length; $('#cSpeed').textContent = `מהירות: ${RATES[rateI][1]}`; AU.playbackRate = RATES[rateI][0]; };
+$('#cSpeed').onclick = () => { rateI = (rateI + 1) % RATES.length; $('#cSpeed').textContent = `מהירות: ${RATES[rateI][1]}`; AU.playbackRate = RATES[rateI][0]; FEED.emit('pace', {pace: ['normal', 'slow', 'fast'][rateI], by: 'student'}); };
 let restart = false;
 $('#cAgain').onclick = () => { restart = true; St.abort(); AU.pause(); speak.cancel?.(); if (paused) $('#cPlay').click(); };
 
@@ -156,6 +159,7 @@ function noteLine(l, fresh) {
 const paper = (lines, from = 0) => `<div class="paper"><div class="ptag">במחברת</div>${lines.map((l, i) => noteLine(l, i >= from)).join('')}</div>`;
 const lineSec = (ls) => Math.round(ls.reduce((a, l) => a + (l.kind === 'draw' ? 30 : l.kind === 'table' ? 60 : l.kind === 'h' ? 3 : 4 + (l.t ?? '').replace(/[[\]{}*]/g, '').length * 0.27), 0));
 async function dictate(lines) {
+	const t0 = Date.now(), part = Object.keys(T.DICT).find((k) => T.DICT[k] === lines);
 	St.clearAll(); document.body.classList.add('note');
 	const steps = []; let cur = [];
 	for (const l of lines) { cur.push(l); if ((l.s && l.kind !== 'h') || l.kind === 'table') { steps.push(cur); cur = []; } }
@@ -172,6 +176,7 @@ async function dictate(lines) {
 		on = false; speak.cancel?.(); AU.pause(); done += st.length;
 	}
 	document.body.classList.remove('note'); $('#cap').hidden = false;
+	FEED.emit('copy', {id: `dict-${part}`, sec: Math.round((Date.now() - t0) / 1000)});
 }
 
 // ---- Start ---------------------------------------------------------------------------------------------
@@ -179,7 +184,7 @@ $('#go').onclick = async () => {
 	if (!NICK) { const v = $('#nick').value.trim(); if (v.length < 2) { $('#nick').focus(); $('#nick').placeholder = 'כתבו שם כדי להתחיל'; return; } NICK = v; store('ahub:nick', v); showName(); }
 	$('#intro').hidden = true;
 	AU.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; AU.play().catch(() => {});
-	await voiceReady;
+	await voiceReady; FEED.emit('start');
 	const steps = {
 		'': async () => { chips(0); await playVideo(T.OPEN); await dictate(T.DICT.basics); },
 		series: async () => { chips(1); await playVideo(T.SERIES); },
@@ -216,6 +221,7 @@ async function build(b) {
 		if (miss >= 2 && !r.short) t += `<br><b>ככה זה צריך להיראות:</b>${N.schematic(net, b.V, {cls: 'inv'})}`;
 		await feedback(fb, t.split(/(<svg.*<\/svg>|<br>|<\/?b>)/s).map((x) => (x.startsWith('<') ? x : rich(x))).join(''));
 	}
+	FEED.emit('guided', {item: `build${b.net}`, clean: rec.first});
 	St.circuit({net, V: b.V, meters: 'I'});
 	$('#bt').hidden = true;
 	fb.innerHTML = `<div class="fb good">${b.net === 'S' ? 'חיבור בטור: אותו זרם בשני הנגדים.' : b.net === 'P' ? 'חיבור במקביל: הזרם מתחלק בין שני הענפים.' : 'מעגל משולב: כל הזרם עובר ב-' + rich('[[R1]]') + ', ואז מתפצל.'}<div class="row" style="margin-top:8px"><button class="b y" id="nx">הבא ←</button></div></div>`;
@@ -233,6 +239,7 @@ async function example(ex) {
 	speak({...T.COPY_TALK, c: ''});
 	await waitButton($('#cp'), [90, 120, 60][rateI], 'העתקתי ✓');
 	document.body.classList.remove('note');
+	FEED.emit('copy', {id: ex.net});
 }
 
 // ---- Questions --------------------------------------------------------------------------------------------------
@@ -245,21 +252,21 @@ async function questions() {
 }
 const near = (a, b) => Math.abs(a - b) <= 0.011;
 async function question(it, i, n) {
-	const rec = {id: it.id, first: true}; STATE.items.push(rec);
+	const rec = {id: it.id, first: true}, t = it.kind === 'reduce' ? null : ask(it.id, it.skill); STATE.items.push(rec);
 	const net = T.NETS[it.net]();
 	St.clearAll(); St.circuit({net, V: it.V ?? null});
 	const top = `<div class="row"><b>שאלה ${i + 1} מתוך ${n}</b></div><div class="prog"><i style="width:${(i / n) * 100}%"></i></div><div class="q">${rich(it.text)}</div>`;
 	if (it.kind === 'reduce') await reduceSteps(it, net, rec, top, i);
 	else if (it.kind === 'num') {
 		screen(`${top}<div class="row"><label class="field"><span class="m">${St.sub(it.find)} =</span> <input id="ans" inputmode="decimal"> <span class="num">${it.unit}</span></label><button class="b y" id="chk">בדיקה</button></div><div id="fb"></div>`);
-		await askNum(it.answer, it.hint, it.mis, it.solve, rec);
+		await askNum(it.answer, it.hint, it.mis, it.solve, rec, t, it.tag);
 	} else {
 		const order = shuffle(it.opts.length, i + 7), fb0 = '<div id="fb"></div>';
 		screen(`${top}<div class="opts">${order.map((k) => `<button class="b opt" data-k="${k}">${rich(it.opts[k])}</button>`).join('')}</div>${fb0}`);
 		for (let miss = 0; ; ) {
 			const k = FAST ? 0 : await new Promise((r) => work.querySelectorAll('.opt:not(.wrong)').forEach((b) => { b.onclick = () => r(+b.dataset.k); }));
-			if (k === 0) break;
-			rec.first = false; miss++; work.querySelector(`.opt[data-k="${k}"]`).classList.add('wrong');
+			if (k === 0) { t.right(); break; }
+			rec.first = false; miss++; t.miss(it.tag?.[k]); work.querySelector(`.opt[data-k="${k}"]`).classList.add('wrong');
 			if (miss >= 2) break;
 			await feedback($('#fb'), rich(it.why[k]));
 		}
@@ -271,14 +278,14 @@ async function question(it, i, n) {
 	await click($('#nx'));
 }
 // A number in #ans: a hint after the first miss, the solution after the second.
-async function askNum(want, hint, mis, solve, rec) {
+async function askNum(want, hint, mis, solve, rec, t, tag) {
 	const inp = $('#ans'); inp.onkeydown = (e) => { if (e.key === 'Enter') $('#chk').click(); };
 	for (let miss = 0; ; ) {
 		await click($('#chk'));
 		const raw = inp.value.trim().replace(',', '.'), v = FAST ? want : Number(raw);
-		if (FAST || (raw !== '' && near(v, want))) break;
+		if (FAST || (raw !== '' && near(v, want))) { t.right(); break; }
 		if (raw === '') { await feedback($('#fb'), 'כתבו מספר במשבצת.'); continue; }
-		rec.first = false; miss++;
+		rec.first = false; miss++; t.miss(Object.entries(tag ?? {}).find(([k]) => near(Number(k), v))?.[1]);
 		if (miss >= 2) { inp.value = N.fmt(want); break; }
 		const m = Object.entries(mis ?? {}).find(([k]) => near(Number(k), v));
 		await feedback($('#fb'), rich(m ? m[1] : hint));
@@ -297,14 +304,14 @@ async function reduceSteps(it, net, rec, top, i) {
 		<div class="row" id="ty"><button class="b" data-t="s">הם בטור</button><button class="b" data-t="p">הם במקביל</button></div></div><div id="fb"></div>`);
 		const fb = $('#fb');
 		work.querySelectorAll('.rs').forEach((b) => { b.onclick = () => { const r = b.dataset.r; sel = sel.includes(r) ? sel.filter((x) => x !== r) : [...sel, r]; b.classList.toggle('on', sel.includes(r)); St.mark(sel); }; });
-		let g;
+		let g; const tg = ask(`${it.id}-g${step}`, 'זיהוי טור ומקביל');
 		for (let miss = 0; ; ) {
 			const auto = () => { let h = null; (function go(n) { if (n.k === 'r') return; const l = n.c.filter((c) => c.k === 'r'); if (l.length > 1 && !h) h = l.map((c) => c.id); n.c.forEach(go); })(net); return h; };
 			let ty; if (FAST) { sel = auto(); ty = N.groupOf(net, sel).k; } else ty = await new Promise((r) => work.querySelectorAll('#ty button').forEach((b) => { b.onclick = () => r(b.dataset.t); }));
 			g = N.groupOf(net, sel);
-			if (g && g.k === ty) break;
+			if (g && g.k === ty) { tg.right(); break; }
 			if (sel.length < 2) { await feedback(fb, 'קודם בוחרים לפחות שני נגדים, ואז אומרים איך הם מחוברים.'); continue; }
-			rec.first = false; miss++;
+			rec.first = false; miss++; tg.miss(g ? 'בלבול טור ומקביל' : 'לא זיהו את הצומת');
 			if (miss >= 2) { sel = auto(); g = N.groupOf(net, sel); St.mark(sel, WORD[g.k].slice(1)); await feedback(fb, `אפשר להתחיל מ-${sel.map((x) => rich(`[[R${x}]]`)).join(' ו-')}: הם מחוברים <b>${WORD[g.k]}</b>. ${g.k === 's' ? 'אין ביניהם צומת.' : 'הם מחוברים לאותן שתי נקודות.'}`); break; }
 			await feedback(fb, g ? (g.k === 's' ? 'הקבוצה טובה, אבל הסתכלו שוב: אין צומת ביניהם, והזרם עובר בזה אחר זה.' : 'הקבוצה טובה, אבל הסתכלו שוב: הם מחוברים לאותן שתי נקודות, והזרם מתפצל ביניהם.') : 'אלה לא קבוצה פשוטה: יש ביניהם צומת שמחבר נגד נוסף. חפשו שניים שאין ביניהם צומת, או שניים שמחוברים לאותן שתי נקודות.');
 		}
@@ -313,7 +320,7 @@ async function reduceSteps(it, net, rec, top, i) {
 		St.mark(sel, WORD[g.k].slice(1));
 		work.querySelector('.step').innerHTML = `<h3>${pt.map((c) => `R${c.id}`).map((x) => rich(`[[${x}]]`)).join(' ו-')} ${WORD[g.k]}. מה ההתנגדות השקולה שלהם?</h3><div class="row"><label class="field"><span class="m">${St.sub(nm)} =</span> <input id="ans" inputmode="decimal"> <span class="num">Ω</span></label><button class="b y" id="chk">בדיקה</button></div>`;
 		const calc = g.k === 's' ? pt.map((c) => N.fmt(c.r)).join(' + ') : pt.length === 2 ? `{${N.fmt(pt[0].r)} · ${N.fmt(pt[1].r)}|${N.fmt(pt[0].r)} + ${N.fmt(pt[1].r)}}` : null;
-		await askNum(want, g.k === 's' ? 'בטור פשוט מחברים את ההתנגדויות.' : 'במקביל: המכפלה חלקי הסכום, או חיבור של ההופכיים.', g.k === 'p' ? {[sum]: 'חיברתם, וזה נכון רק בטור. במקביל התוצאה קטנה מהנגד הקטן ביותר.', [1 / want]: 'כמעט! מצאתם את אחד חלקי ההתנגדות. עכשיו הופכים את השבר.'} : {}, [], rec);
+		await askNum(want, g.k === 's' ? 'בטור פשוט מחברים את ההתנגדויות.' : 'במקביל: המכפלה חלקי הסכום, או חיבור של ההופכיים.', g.k === 'p' ? {[sum]: 'חיברתם, וזה נכון רק בטור. במקביל התוצאה קטנה מהנגד הקטן ביותר.', [1 / want]: 'כמעט! מצאתם את אחד חלקי ההתנגדות. עכשיו הופכים את השבר.'} : {}, [], rec, ask(`${it.id}-r${step}`, g.k === 's' ? 'חיבור בטור' : 'חיבור במקביל'), g.k === 'p' ? {[sum]: 'חיבור כמו בטור', [1 / want]: 'שכחו להפוך את השבר'} : null);
 		log.push(`${g.k === 's' ? 'טור' : 'מקביל'}: [[${nm}${calc ? ` = ${calc}` : ''} = ${N.fmt(want)} Ω]]`);
 		const r = await St.merge(sel); net = r.net;
 		if (!FAST) await new Promise((k) => setTimeout(k, 500));
@@ -325,7 +332,7 @@ async function reduceSteps(it, net, rec, top, i) {
 // ---- The end -------------------------------------------------------------------------------------------------------
 async function finish() {
 	chips(5); await playVideo(T.END); await dictate(T.DICT.summary);
-	STATE.done = true;
+	STATE.done = true; FEED.emit('finish');
 	const first = STATE.items.filter((r) => r.first).length, n = STATE.items.length;
 	store('ahub:resistors', {first, n, at: Date.now(), cls: CLASS?.id ?? null});
 	St.circuit({net: T.NETS.ch(), V: 30, meters: 'I'});

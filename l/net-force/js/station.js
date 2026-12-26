@@ -4,9 +4,9 @@
 // left/middle/right of the screen on a computer), and a question with no answer goes on by itself.
 // The episode is chosen by the clock (js/rotation.js), the same one the class predicts on its phones.
 // Physics: a box of mass m on ice with no friction; every motion below is x = x0 + v·t + ½·(F/m)·t².
-import * as St from './stage.js?v=2412-0040';
-import {STATION} from './content.js?v=2412-0040';
-import {stationTurn, episodeOf} from './rotation.js?v=2412-0040';
+import * as St from './stage.js?v=2612-1826';
+import {STATION} from './content.js?v=2612-1826';
+import {stationTurn, episodeOf} from './rotation.js?v=2612-1826';
 
 const Q = new URLSearchParams(location.search);
 let FAST = Q.has('fast');

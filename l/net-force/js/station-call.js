@@ -6,8 +6,8 @@
 //   now. What will they see?" with the same question; when the turn is over they see the answer.
 // It needs the live class session (sign-in through the site); with none, nothing here shows.
 // Test: ?rot=me | ?rot=other (a made-up class of five, this device picked / not picked).
-import {STATION} from './content.js?v=2412-0040';
-import {PERIOD, turnAt, episodeOf, pickOf} from './rotation.js?v=2412-0040';
+import {STATION} from './content.js?v=2612-1826';
+import {PERIOD, turnAt, episodeOf, pickOf} from './rotation.js?v=2612-1826';
 
 const q = new URLSearchParams(location.search);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));

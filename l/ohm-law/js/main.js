@@ -5,9 +5,12 @@
 // the questions (the book's three in the notebook) → back to the lamp → summary → end.
 // The lesson QR (scripts/lesson-qr.mjs) opens this page with ?c=<class code> (only its hash is kept).
 // Test flags: ?fast (no waiting, right answers), ?auto (with ?fast: runs itself), ?jump=page1|lab|graph|concl|ohm|q|end.
-import * as St from './stage.js?v=2412-1221';
-import * as T from './content.js?v=2412-1221';
-import {CLASS_KEYS} from './classes.js?v=2412-1221';
+import * as St from './stage.js?v=2612-1826';
+import * as T from './content.js?v=2612-1826';
+import {CLASS_KEYS} from './classes.js?v=2612-1826';
+import {FEED, ask, begin} from './feed.js?v=2612-1826';
+
+begin('ohm-law', 21);
 
 const $ = (s) => document.querySelector(s);
 const q = new URLSearchParams(location.search);
@@ -85,7 +88,7 @@ $('#cPlay').onclick = () => {
 	paused = !paused; $('#cPlay').textContent = paused ? 'המשך ▶' : 'השהיה';
 	if (paused) AU.pause(); else { if (AU.src && !AU.ended) AU.play().catch(() => {}); resumeWait?.(); resumeWait = null; }
 };
-$('#cSpeed').onclick = () => { rateI = (rateI + 1) % RATES.length; $('#cSpeed').textContent = `מהירות: ${RATES[rateI][1]}`; AU.playbackRate = RATES[rateI][0]; };
+$('#cSpeed').onclick = () => { rateI = (rateI + 1) % RATES.length; $('#cSpeed').textContent = `מהירות: ${RATES[rateI][1]}`; AU.playbackRate = RATES[rateI][0]; FEED.emit('pace', {pace: ['normal', 'slow', 'fast'][rateI], by: 'student'}); };
 let restart = false;
 $('#cAgain').onclick = () => { restart = true; St.abort(); AU.pause(); speak.cancel?.(); if (paused) $('#cPlay').click(); };
 
@@ -172,12 +175,14 @@ function noteHTML(lines, {from = 0, meas = STATE.meas, curve = false} = {}) {
 }
 // Show a notebook section, say how to write it, wait for "כתבתי ✓".
 async function notebook(lines, talk, {head = '', label = 'כתבתי ✓', extra = ''} = {}) {
+	const t0 = Date.now(), part = Object.keys(T.NOTEBOOK).find((k) => T.NOTEBOOK[k] === lines);
 	screen(`${head}${noteHTML(lines)}${extra}<div class="row"><button class="b y big" id="wrote">${label}</button></div>`);
 	const btn = $('#wrote'); btn.disabled = true;
 	$('#ctrl').hidden = false;
 	for (const b of talk ?? []) await say(b);
 	$('#ctrl').hidden = true;
 	await waitButton(btn, writeSec(lines.map((l) => l.t ?? '').join(' ')), label);
+	FEED.emit('copy', {id: `note-${part}`, sec: Math.round((Date.now() - t0) / 1000)});
 }
 
 // ---- Start -----------------------------------------------------------------------------------------
@@ -185,7 +190,7 @@ $('#go').onclick = async () => {
 	if (!NICK) { const v = $('#nick').value.trim(); if (v.length < 2) { $('#nick').focus(); $('#nick').placeholder = 'כתבו שם כדי להתחיל'; return; } NICK = v; store('ahub:nick', v); showName(); }
 	$('#intro').hidden = true;
 	AU.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; AU.play().catch(() => {});
-	await voiceReady;
+	await voiceReady; FEED.emit('start');
 	const j = q.get('jump') ?? '';
 	const ORDER = ['', 'page1', 'lab', 'graph', 'concl', 'ohm', 'q', 'end'];
 	const from = Math.max(0, ORDER.indexOf(j));
@@ -255,16 +260,17 @@ async function measure(n, f) {
 	const I = T.I_of(f), rd = $('#rd'), chk = $('#chk'), fb = $('#fb');
 	rd.disabled = false; chk.disabled = false; rd.focus({preventScroll: true});
 	say(T.LAB.read);
+	let clean = true;
 	for (let miss = 0; ; ) {
 		await click(chk);
 		const v = FAST ? I : Number(rd.value.trim().replace(',', '.'));
 		if (rd.value.trim() !== '' || FAST) if (Math.abs(v - I) <= 0.035) break;
-		miss++;
+		miss++; clean = false;
 		if (miss >= 2) { rd.value = St.fmt(I); await feedback(fb, `המחוג מצביע על <span class="num">${St.fmt(I)} A</span>${I < 0.34 && I > 0.32 ? ' (קצת אחרי 0.3, בין הקו של 0.3 לקו של 0.35)' : ''}. כל קו קטן בסקאלה הוא <span class="num">0.05 A</span>.`, true); break; }
 		await feedback(fb, rd.value.trim() === '' ? 'כתבו את המספר שעליו המחוג מצביע.' : `עוד לא. בחלון "מד הזרם מקרוב" יש מספר כל <span class="num">0.1 A</span>, ובין כל שני מספרים יש עוד קו קטן: חצי הדרך, <span class="num">0.05 A</span>. על איזה קו המחוג עומד?`);
 	}
 	rd.classList.add('ok'); rd.disabled = true; chk.hidden = true;
-	STATE.meas.push({f, I, read: St.fmt(I)});
+	STATE.meas.push({f, I, read: St.fmt(I)}); FEED.emit('guided', {item: `meas${n + 1}`, clean});
 	work.querySelector('details.mini').outerHTML = `<details class="mini" open><summary>הטבלה עד עכשיו</summary>${tableHTML(STATE.meas)}</details>`;
 	fb.innerHTML = `<div class="fb good">נכון: <span class="num">${St.fmt(I)} A</span>${Math.abs(I - 1 / 3) < 0.01 ? ' (בערך)' : ''}. כתבו את המספר בטבלה במחברת, בשורה של "${T.POS_WORD[f]}".<div class="row" style="margin-top:8px"><button class="b y" id="wr">כתבתי בטבלה ✓</button></div></div>`;
 	say(T.LAB.right);
@@ -310,11 +316,11 @@ async function conclusion(c) {
 	} else {
 		const order = shuffle(c.opts.length, c.n);
 		screen(`<div class="row"><b>מסקנה ${c.n} מתוך 5</b></div><div class="q">${esc(c.q)}</div><div class="opts">${order.map((k) => `<button class="b opt" data-k="${k}">${rich(c.opts[k])}</button>`).join('')}</div><div id="fb"></div>`);
-		const fb = $('#fb');
+		const fb = $('#fb'), t = ask(`concl${c.n}`, 'מסקנות מהניסוי', 'concept');
 		for (let miss = 0; ; ) {
 			const k = FAST ? c.answer : await new Promise((r) => work.querySelectorAll('.opt:not(.wrong)').forEach((b) => { b.onclick = () => r(+b.dataset.k); }));
-			if (k === c.answer) break;
-			rec.first = false; miss++;
+			if (k === c.answer) { t.right(); break; }
+			rec.first = false; miss++; t.miss();
 			work.querySelector(`.opt[data-k="${k}"]`).classList.add('wrong');
 			if (miss >= 2) { await feedback(fb, `התשובה: <b>${rich(c.opts[c.answer])}</b>`, true); break; }
 			await feedback(fb, rich(c.why[k]));
@@ -337,6 +343,7 @@ async function ohm() {
 		screen(`<h2>מעתיקים את ${ex.title} למחברת</h2><p>הדוגמה על הלוח. מעתיקים שורה אחרי שורה, לפי הסדר: נתונים, מבוקש, נוסחה, הצבה, תשובה.</p><div class="row"><button class="b y big" id="cp">העתקתי ✓</button></div>`);
 		say(T.COPY_TALK);
 		await waitButton($('#cp'), 90 / RATES[rateI][0] * (rateI === 1 ? 1.33 : rateI === 2 ? 0.67 : 1), 'העתקתי ✓');
+		FEED.emit('copy', {id: ex.id});
 	}
 	St.board(null);
 }
@@ -353,7 +360,7 @@ async function questions() {
 }
 const same = (a, b) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
 async function question(it, i) {
-	const rec = {id: it.id, first: true}; STATE.items.push(rec);
+	const rec = {id: it.id, first: true}, t = ask(it.id, it.kind === 'num' ? 'חישוב לפי חוק אוהם' : 'השפעת ההתנגדות על הזרם'); STATE.items.push(rec);
 	const n = T.QUESTIONS.length;
 	const top = `<div class="row"><b>שאלה ${i + 1} מתוך ${n}</b>${it.note ? '<span class="nb">פותרים גם במחברת</span>' : ''}</div><div class="prog"><i style="width:${(i / n) * 100}%"></i></div>
 	<div class="given"><div><b>הנתונים:</b> ${it.given.map((g) => `<span class="gv">${rich(g)}</span>`).join('')}</div><div><b>מה צריך למצוא:</b> ${rich(it.find)}</div></div><div class="q">${rich(it.text)}</div>`;
@@ -363,8 +370,8 @@ async function question(it, i) {
 		for (let miss = 0; ; ) {
 			await click($('#chk'));
 			const raw = $('#ans').value.trim().replace(',', '.'), v = FAST ? it.answer : Number(raw);
-			if ((FAST || raw !== '') && same(v, it.answer)) break;
-			rec.first = false; miss++;
+			if ((FAST || raw !== '') && same(v, it.answer)) { t.right(); break; }
+			rec.first = false; miss++; if (raw !== '') t.miss(Object.entries(it.tag ?? {}).find(([k]) => Math.abs(Number(k) - v) < 0.01)?.[1]);
 			if (miss >= 2) { $('#ans').value = it.answer; await feedback(fb, `הפתרון:<br>${it.solve.map(rich).join('<br>')}`, true); break; }
 			const mis = Object.entries(it.mis ?? {}).find(([k]) => Math.abs(Number(k) - v) < 0.01);
 			await feedback(fb, raw === '' ? 'כתבו מספר במשבצת.' : rich(mis ? mis[1] : it.hint));
@@ -375,8 +382,8 @@ async function question(it, i) {
 		const fb = $('#fb');
 		for (let miss = 0; ; ) {
 			const k = FAST ? it.answer : await new Promise((r) => work.querySelectorAll('.opt:not(.wrong)').forEach((b) => { b.onclick = () => r(+b.dataset.k); }));
-			if (k === it.answer) break;
-			rec.first = false; miss++;
+			if (k === it.answer) { t.right(); break; }
+			rec.first = false; miss++; t.miss();
 			work.querySelector(`.opt[data-k="${k}"]`).classList.add('wrong');
 			if (miss >= 2) { await feedback(fb, `הפתרון:<br>${it.solve.map(rich).join('<br>')}`, true); break; }
 			await feedback(fb, rich(it.why[k]));
@@ -400,7 +407,7 @@ async function finish() {
 	STATE.stage = 'end'; chips(7);
 	await playVideo(T.END);
 	await notebook(T.NOTEBOOK.summary, [T.NOTE_TALK.summary], {head: '<h2>סעיף 10: סיכום</h2>'});
-	STATE.done = true;
+	STATE.done = true; FEED.emit('finish');
 	const first = STATE.items.filter((r) => r.first).length, n = STATE.items.length;
 	store('ahub:ohm-law', {hyp: STATE.hyp, meas: STATE.meas.map((m) => m.read), concl: STATE.concl.filter((c) => c.first).length, first, n, at: Date.now(), cls: CLASS?.id ?? null});
 	St.card({kick: 'יוצאים עם משפט אחד', ...T.SENTENCE});
