@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>בלי מנוע: רכבת הרים ושימור אנרגיה · A⁺-Hub</title>
+<style>
+@font-face{font-family:Heebo;font-weight:400;src:url(fonts/heebo-hebrew-400.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:700;src:url(fonts/heebo-hebrew-700.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:900;src:url(fonts/heebo-hebrew-900.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:400;src:url(fonts/heebo-latin-400.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:Heebo;font-weight:700;src:url(fonts/heebo-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:Heebo;font-weight:900;src:url(fonts/heebo-latin-900.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#f3efe8;font-family:Heebo,system-ui,sans-serif}
+#film{position:fixed;inset:0;background:#000}
+video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+#cover{position:absolute;inset:0;display:grid;align-content:end;justify-items:start;gap:14px;padding:clamp(20px,5vw,64px);padding-bottom:calc(clamp(24px,6vh,72px) + env(safe-area-inset-bottom,0px));background:linear-gradient(0deg,#000 8%,rgba(0,0,0,.72) 45%,rgba(0,0,0,.35)),url(poster.jpg) center/cover}
+#cover[hidden]{display:none}
+#cover img{position:absolute;top:calc(20px + env(safe-area-inset-top,0px));inset-inline-start:clamp(20px,5vw,64px);height:34px}
+h1{margin:0;font-weight:900;font-size:clamp(46px,9vw,104px);line-height:1}
+p{margin:0;font-size:clamp(17px,2.1vw,23px);line-height:1.5;max-width:34em}
+.small{font-size:15px;color:#c3bdb2}
+button{font:700 21px Heebo,system-ui,sans-serif;color:#1a1206;background:#ffab3d;border:0;border-radius:14px;padding:15px 34px;cursor:pointer}
+button:hover{background:#ffbc62}
+button:focus-visible,a:focus-visible{outline:3px solid #7fb2ff;outline-offset:3px}
+a{color:#c3bdb2;font-size:16px}
+</style>
+</head>
+<body>
+<div id="film">
+<video id="v" src="ride.mp4" playsinline preload="metadata"></video>
+<section id="cover">
+<img src="brand/logo-white.svg" alt="A+-Hub">
+<h1>בלי מנוע</h1>
+<p id="lead">רכבת הרים של שלוש דקות, ושאלה אחת בדרך: מה באמת מחזיק אותה בתנועה?</p>
+<button id="go" type="button">עולים לקרון</button>
+<p class="small">כדאי לשבת, ולהגביר את הקול. לא נעים? אפשר לעצור בכל רגע בנגיעה במסך.</p>
+<a href="../../">לדף הבית</a>
+</section>
+</div>
+<script>
+const v = document.getElementById('v'), cover = document.getElementById('cover'), film = document.getElementById('film');
+const lead = document.getElementById('lead'), go = document.getElementById('go');
+go.addEventListener('click', async () => {
+	if (v.ended) v.currentTime = 0;
+	cover.hidden = true;
+	try { await v.play(); } catch { cover.hidden = false; return; }
+	if (!document.fullscreenElement && film.requestFullscreen) film.requestFullscreen().catch(() => {}); // iPhones play in the page
+});
+v.addEventListener('click', () => v.pause());
+v.addEventListener('pause', () => { if (v.ended) return; go.textContent = 'ממשיכים'; cover.hidden = false; });
+v.addEventListener('ended', () => {
+	if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+	lead.textContent = 'גובה הופך למהירות, ומהירות חוזרת להיות גובה. הסכום לא משתנה.';
+	go.textContent = 'עוד סיבוב'; cover.hidden = false;
+});
+</script>
+</body>
+</html>
