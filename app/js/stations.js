@@ -3,6 +3,10 @@ export const STATIONS = {
 	'net-force': 'עמדת העומק: שקול כוחות',
 	'cosmos-world': 'מכונת הזמן: סרט של 3 דקות',
 };
+// Printable activities for the teacher: a public PDF inside the lesson's folder.
+export const ACTIVITIES = {
+	'cosmos-world': {title: 'פעילות חצר: מערכת השמש מאבנים ומקלות', note: 'PDF להדפסה: הוראות למורה, מפה, מרחקים וכרטיסים', file: 'yard/peilut-hatzer.pdf', pages: 5},
+};
 // One lesson only: a student who came in from a lesson's own QR sees that lesson and no other (for the
 // rest of the day, on this device). The class QR clears it.
 const KEY = 'ahub:only', DAY = 12 * 3600e3;

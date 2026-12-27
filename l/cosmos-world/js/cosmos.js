@@ -10,16 +10,17 @@
 //   local   the Milky Way and Andromeda, sizes and distance to scale (2.5 million light years)
 //   deep    galaxies in every direction
 //   web     the observable universe, about 93 billion light years across; the galaxies in it form a web
+//   yard    the yard model: 1 unit = 1 m = the distance from the Sun to the Earth; Neptune's stone is 30 m away
 //   ball    the class galaxy: it grows with the class total in the capsule game
 // Beats set numbers in the scene state (BASE); the values ease at their own pace (RATE), and the
 // counters start one animation each time they step up.
 import * as THREE from 'three';
-import {BASE as CBASE} from './colony.js?v=2712-0926';
-import {V3, clamp, ease, mulberry, GLOW, SOFT, sprite, points, makeEarth, makePlanet, makeSun, makeGalaxy, galaxyField, makeSky, TEX} from './kit.js?v=2712-0926';
+import {BASE as CBASE} from './colony.js?v=2712-1200';
+import {V3, clamp, ease, mulberry, GLOW, SOFT, sprite, points, makeEarth, makePlanet, makeSun, makeGalaxy, galaxyField, makeSky, TEX} from './kit.js?v=2712-1200';
 
-export const BASE = {...CBASE, space: 0, lap: 0, mpulse: 0, spulse: 0, ypulse: 0, cross: 0, apulse: 0, names: 0, belt: 0, voy: 0, here: 0, ball: 0};
-const COUNTERS = ['lap', 'mpulse', 'spulse', 'ypulse', 'cross', 'apulse'];
-export const DUR = {lap: 1, mpulse: 1.28, spulse: 8.33, ypulse: 6, cross: 7, apulse: 7};
+export const BASE = {...CBASE, space: 0, lap: 0, mpulse: 0, spulse: 0, ypulse: 0, cross: 0, apulse: 0, names: 0, belt: 0, voy: 0, here: 0, ball: 0, ylight: 0, ystage: 0};
+const COUNTERS = ['lap', 'mpulse', 'spulse', 'ypulse', 'cross', 'apulse', 'ylight'];
+export const DUR = {lap: 1, mpulse: 1.28, spulse: 8.33, ypulse: 6, cross: 7, apulse: 7, ylight: 8.33};
 export const nextState = (prev, set = {}) => ({...prev, ...set});
 export function blendState(a, b, k) {
 	const s = {};
@@ -34,7 +35,7 @@ const RATE = {names: 0.8, belt: 1.5, voy: 1, here: 1, ball: 1};
 
 export const O = V3(0, 0, 1500);
 const P = (x, y, z) => O.clone().add(V3(x, y, z));
-export const SITE = {home: P(0, 0, 0), moon: P(-300, 60, 60), sun: P(300, 0, 120), solar: P(0, 0, -330), model: P(0, -330, 0), year: P(-60, 230, 0), mw: P(320, 120, -260), local: P(-340, 120, -240), deep: P(0, 380, -160), web: P(330, -200, 230), ball: P(-300, -180, 220)};
+export const SITE = {home: P(0, 0, 0), moon: P(-300, 60, 60), sun: P(300, 0, 120), solar: P(0, 0, -330), model: P(0, -330, 0), year: P(-60, 230, 0), mw: P(320, 120, -260), local: P(-340, 120, -240), deep: P(0, 380, -160), web: P(330, -200, 230), ball: P(-300, -180, 220), yard: P(0, -560, 0)};
 const sh = (site, cam, look) => [SITE[site].clone().add(V3(...cam)), SITE[site].clone().add(V3(...look))];
 // the sizes behind the pictures
 export const SC = {moon: 60.3, ball: 0.055, earthM: 11.8, neptuneM: 355.5, ly: 24, prox: 24 * 4.24, day: 24 / 365.25, mwR: 60, sunR: 31.2, mly: 60, andro: 150};
@@ -67,11 +68,16 @@ export const SPACE_SHOTS = {
 	deepB: sh('deep', [36, 14, 10], [30, 0, -200]),
 	web: sh('web', [0, 24, 138], [0, 0, 0]),
 	webIn: sh('web', [10, 4, 34], [0, 0, 0]),
+	yard: sh('yard', [9, 9.5, 21], [14, 0, 0]),
+	yardIn: sh('yard', [0.85, 1.15, 2.5], [0.8, 0.22, 0]),
+	yardMid: sh('yard', [2.2, 2.6, 6.6], [3, 0.2, 0]),
+	yardFar: sh('yard', [-4, 2.3, 4.2], [12, 0, -0.6]),
 	ball: sh('ball', [0, 13, 21], [0, -0.5, 0]),
 };
 const siteOf = (shot) => Object.keys(SITE).filter((k) => SPACE_SHOTS[shot] && SPACE_SHOTS[shot][1].distanceTo(SITE[k]) < 215).sort((a, b) => SPACE_SHOTS[shot][1].distanceTo(SITE[a]) - SPACE_SHOTS[shot][1].distanceTo(SITE[b]))[0] ?? 'home';
 export const SHOT_SITE = Object.fromEntries(Object.keys(SPACE_SHOTS).map((k) => [k, siteOf(k)]));
 const OUTSIDE = ['mw', 'local', 'deep', 'web', 'ball']; // outside our galaxy: no night sky around us
+const YARD = {mercury: [0.39, 0xc9bfb0], venus: [0.72, 0xf0dcac], earth: [1, 0x6ab8ff], mars: [1.52, 0xe07a48], jupiter: [5.2, 0xe8d2b0], saturn: [9.58, 0xf0d898], uranus: [19.2, 0xa8e2e8], neptune: [30.07, 0x5a8cf0]};
 export const PLANETS = [['mercury', 9, 0.55, 0.241, 2.2], ['venus', 12.5, 0.9, 0.615, 4.1], ['earth', 16.5, 0.95, 1, 0.9], ['mars', 20.5, 0.7, 1.881, 5.5], ['jupiter', 32, 3.1, 11.86, 0.55], ['saturn', 43, 2.5, 29.46, 5.7], ['uranus', 53, 1.6, 84, 2.75], ['neptune', 62, 1.55, 164.8, 0.95]];
 
 export class SpaceWorld {
@@ -142,6 +148,28 @@ export class SpaceWorld {
 			const top = sprite(GLOW(), h * 0.42, {color: col}); top.position.y = h; g.add(top); this.pins[n] = {g, h};
 		}
 
+		// yard: a school yard in the evening. A stick is the Sun, a stone and a small stick mark each planet,
+		// and a string with a knot at every metre joins them. 1 unit = 1 m = the Earth-Sun distance.
+		const D = G.yard, std = (color, o = {}) => new THREE.MeshStandardMaterial({color, roughness: 1, fog: false, ...o});
+		const put = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); D.add(o); return o; };
+		put(new THREE.PlaneGeometry(130, 90), std(0x6f7f56), 14, -0.012, 0).rotation.x = -Math.PI / 2;
+		put(new THREE.PlaneGeometry(40, 9), std(0xb39b74), 14, -0.004, 0).rotation.x = -Math.PI / 2;
+		const stone = (r, seed) => { const g = new THREE.SphereGeometry(r, 28, 18), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r, f = 1 + 0.13 * Math.sin(2.3 * x + seed) + 0.1 * Math.sin(3.1 * y + 2 * seed) + 0.08 * Math.sin(4.3 * z + 3 * seed); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f * 0.72, p.getZ(i) * f); } g.computeVertexNormals(); return g; };
+		const wood = std(0x9a6b3f);
+		put(new THREE.CylinderGeometry(0.02, 0.028, 1.1, 8), wood, 0, 0.55, 0);
+		this.ydSun = sprite(GLOW(), 0.75, {color: 0xffd23c}); this.ydSun.position.set(0, 1.12, 0); D.add(this.ydSun);
+		put(new THREE.CylinderGeometry(0.006, 0.006, 30.07, 6), new THREE.MeshBasicMaterial({color: 0xf4ead0, fog: false}), 15.035, 0.03, 0).rotation.z = Math.PI / 2;
+		for (let i = 1; i <= 30; i++) put(new THREE.SphereGeometry(i % 5 ? 0.022 : 0.045, 10, 8), new THREE.MeshBasicMaterial({color: i % 5 ? 0xf4ead0 : 0xffc928, fog: false}), i, 0.035, 0);
+		Object.entries(YARD).forEach(([n, [x, col]], i) => {
+			const far = x > 2, r = far ? 0.17 : 0.055, h = far ? 1 : 0.34, z = -0.09 - (far ? 0.12 : 0);
+			put(stone(r, i + 1), std([0x9d958a, 0x8b8378, 0xaaa294][i % 3]), x, r * 0.55, z);
+			put(new THREE.CylinderGeometry(h / 70, h / 55, h, 7), wood, x, h / 2, z - r * 1.3);
+			const s = sprite(GLOW(), h * 0.5, {color: col}); s.position.set(x, h, z - r * 1.3); D.add(s);
+		});
+		for (let i = 0; i < 34; i++) put(stone(0.018 + 0.02 * R(), i), std(0x9a9088), 2.7 + rnd(-0.35, 0.35), 0.012, rnd(-0.9, 0.5));
+		for (const [x, z, q] of [[-9, -13, 1], [3, -17, 1.25], [15, -15, 0.95], [27, -18, 1.3], [38, -13, 1.1]]) { put(new THREE.CylinderGeometry(0.16 * q, 0.24 * q, 2.6 * q, 8), std(0x5d4330), x, 1.3 * q, z); for (const [a, b, e, f] of [[0, 3.4, 0, 1.5], [0.9, 2.9, 0.3, 1.1], [-0.9, 3, -0.2, 1.15]]) put(stone(f * q, x + a), std(0x558f4e), x + a * q, b * q, z + e * q); }
+		this.ydS = pulse(D, 0.3); this.ydTr = trail(D, 40, 0.07, 0xffe08a);
+
 		// year: the road of light, 24 units to a light year
 		const Y = G.year; this.yPts = trail(Y, 103, 0.62, 0x6fb8ff);
 		this.yPts.forEach((s, i) => { s.position.set(YX + i, 0, 0); });
@@ -200,6 +228,7 @@ export class SpaceWorld {
 		const w = (site, p, dy = 0) => SITE[site].clone().add(p).add(V3(0, dy, 0));
 		if (this.pl[name]) return w('solar', this.pl[name].g.position, PLANETS.find((p) => p[0] === name)[2] + 1.6);
 		if (name.startsWith('m_')) { const q = this.pins[name.slice(2)]; return w('model', q.g.position, q.h * 1.25); }
+		if (name.startsWith('yd_') && YARD[name.slice(3)]) { const x = YARD[name.slice(3)][0]; return w('yard', V3(x, x > 2 ? 1.35 : 0.5, -0.2)); }
 		if (/^y\d$/.test(name)) return w('year', V3(YX + SC.ly * +name[1], 0, 0), -3.6);
 		switch (name) {
 			case 'earthH': return w('home', V3(0, 8.2, 0));
@@ -226,6 +255,9 @@ export class SpaceWorld {
 			case 'aClock': return w('local', LX.clone().addScaledVector(ANDRO, 0.5), -5);
 			case 'us': return w('web', V3(0, 4.5, 0));
 			case 'webL': return w('web', V3(0, -66, 0));
+			case 'yd_sun': return w('yard', V3(0, 1.4, 0));
+			case 'yd_belt': return w('yard', V3(2.7, 0.75, -0.4));
+			case 'ydClock': return w('yard', V3(0.5, -0.22, 0.3));
 			case 'ball': return w('ball', V3(0, 7.5, 0));
 		}
 		return O.clone();
@@ -277,6 +309,7 @@ export class SpaceWorld {
 			this.run(this.crossS, this.crossTr, T.cross / DUR.cross, V3(-SC.mwR, 1.4, 0), V3(SC.mwR, 1.4, 0), T.cross < 90);
 		}
 		if (G.local.visible) this.run(this.aS, this.aTr, T.apulse / DUR.apulse, LX, this.andro.position, T.apulse < 90);
+		if (G.yard.visible) this.run(this.ydS, this.ydTr, T.ylight / DUR.ylight, V3(0, 0.06, 0), V3(1, 0.06, 0), T.ylight < 90);
 		if (G.web.visible) { this.web.rotation.y = t * 0.02; this.us.material.opacity = 0.5 + 0.5 * v.here; }
 		if (G.ball.visible) { const k = clamp((this.ballSize - 3) / 8.5); this.cls.scale.setScalar(0.42 + 0.72 * k); this.cls.rotation.y = -t * 0.06; this.cls.pts.geometry.setDrawRange(0, Math.floor(400 + 11600 * k)); this.cls.disc.material.opacity = 0.22 + 0.78 * k; }
 	}

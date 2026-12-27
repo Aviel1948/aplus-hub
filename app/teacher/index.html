@@ -78,7 +78,7 @@ import {avatarImg, HEROES} from '../js/model.js';
 import {LESSONS} from '../js/lessons-data.js';
 import {PLANS, planUrl} from '../js/plans.js';
 import {SITE} from '../js/config.js';
-import {STATIONS} from '../js/stations.js';
+import {STATIONS, ACTIVITIES} from '../js/stations.js?v=2712-yard';
 import QR from '../js/vendor/qrcode.js';
 
 const T = teacherSession();
@@ -147,6 +147,8 @@ document.addEventListener('click', async (e) => {
 // ── One lesson, everything the teacher needs on one screen: open it, its files, who submitted, go live ──
 const PART_ICON = (t) => /תשובות|פתרונות/.test(t) ? '🔑' : /דף עבודה/.test(t) ? '📝' : /אחרי|סגירה/.test(t) ? '🏁' : '🧭';
 const PART_NOTE = (t) => /תשובות|פתרונות/.test(t) ? 'למורה בלבד, קובץ נפרד' : /דף עבודה/.test(t) ? 'לשליחה לתלמידים לעבודה עצמית' : /אחרי|סגירה/.test(t) ? 'לכתיבה על הלוח בסוף השיעור' : 'לכתיבה על הלוח לפני הלומדה';
+// a stick, a string and stones: the yard activity
+const YARD_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M20 20V7" stroke="#9a6b3f" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="5" r="3" fill="#ffc21f"/><path d="M2 20h18" stroke="currentColor" stroke-width="1.2"/><ellipse cx="14.5" cy="18.6" rx="2" ry="1.5" fill="#2f86d6"/><ellipse cx="5.5" cy="18" rx="3" ry="2.2" fill="#8b8378"/></svg>';
 function openSheet(c, lessonId) {
 	const l = (LS.get(c.id) || []).find((x) => x.id === lessonId) || LESSONS.find((x) => x.id === lessonId);
 	if (!l) return;
@@ -162,7 +164,8 @@ function openSheet(c, lessonId) {
 			<button data-lqr="${esc(c.id)}|${esc(l.id)}|station"><span class="ic">🔳</span><span>ברקוד לעמדה<small>סורקים במכשיר שמחובר למשקפיים</small></span></button>
 			<div class="sheet-sec">מעקב</div>` : ''}
 			<button data-marks="${esc(c.id)}|${esc(l.id)}"><span class="ic">✔</span><span>מי הגיש<small>מסמנים בסוף השיעור, הגשה = 100</small></span></button>
-			${parts.length ? '<div class="sheet-sec">קבצים למורה · פותחים, מדפיסים או משתפים</div>' : '<div class="sheet-sec">ללומדה הזו עוד אין קבצים</div>'}
+			${parts.length || ACTIVITIES[l.id] ? '<div class="sheet-sec">קבצים למורה · פותחים, מדפיסים או משתפים</div>' : '<div class="sheet-sec">ללומדה הזו עוד אין קבצים</div>'}
+			${ACTIVITIES[l.id] ? `<a href="${esc(SITE + l.path + ACTIVITIES[l.id].file)}" target="_blank" rel="noopener"><span class="ic">${YARD_ICON}</span><span>${esc(ACTIVITIES[l.id].title)}<small>${esc(ACTIVITIES[l.id].note)} · ${ACTIVITIES[l.id].pages} עמ׳</small></span></a>` : ''}
 			${parts.map((p, k) => `<a href="${esc(planUrl(l.id, k))}"><span class="ic">${PART_ICON(p.title)}</span><span>${esc(p.title)}<small>${PART_NOTE(p.title)} · ${p.pages.length} עמ׳</small></span></a>`).join('')}
 		</div>`;
 	if (!$('#dlg').open) $('#dlg').showModal();

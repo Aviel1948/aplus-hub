@@ -4,15 +4,15 @@
 // duels (the capsule game), the class podium after each, prize cards, and a class galaxy that grows.
 // Test flags: ?s=c1|c2|g1|c3|c4|c5|g2|end  ?fast  ?bot=right|mixed|idk  ?pace=slow|fast  ?noonb
 import * as THREE from 'three';
-import {createStage} from './stage.js?v=2712-0926';
-import {BASE as WBASE, nextState, blendState, O as SPACE_O} from './cosmos.js?v=2712-0926';
-import {runQuest} from './quest.js?v=2712-0926';
-import {FIG} from './figs.js?v=2712-0926';
-import {Label} from './actors.js?v=2712-0926';
-import {sfx} from './audio.js?v=2712-0926';
-import * as C from './content.js?v=2712-0926';
-import * as L from './logic.js?v=2712-0926';
-import {RARITY, plusonSvg} from './plusons.js?v=2712-0926';
+import {createStage} from './stage.js?v=2712-1200';
+import {BASE as WBASE, nextState, blendState, O as SPACE_O} from './cosmos.js?v=2712-1200';
+import {runQuest} from './quest.js?v=2712-1200';
+import {FIG} from './figs.js?v=2712-1200';
+import {Label} from './actors.js?v=2712-1200';
+import {sfx} from './audio.js?v=2712-1200';
+import * as C from './content.js?v=2712-1200';
+import * as L from './logic.js?v=2712-1200';
+import {RARITY, plusonSvg} from './plusons.js?v=2712-1200';
 
 const $ = (s) => document.querySelector(s);
 const params = new URLSearchParams(location.search);
@@ -121,7 +121,7 @@ const layer = $('#labels');
 const L_ = (cls = 'meter') => new Label(layer, '', cls);
 const T_ = () => L_('meter tag');
 const SL = {}; // labels in space, by the anchor name in worm.js
-for (const k of ['earthH', 'laps', 'earthM', 'moonM', 'moonD', 'starN', 'earthT', 'clock', 'sunSol', 'belt', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'foot', 'm_mercury', 'm_venus', 'm_earth', 'm_mars', 'm_jupiter', 'm_saturn', 'm_uranus', 'm_neptune', 'ySun', 'prox', 'voy', 'ySunN', 'yClock', 'y1', 'y2', 'y3', 'core', 'here', 'mwClock', 'mwL', 'andro', 'aClock', 'us', 'webL', 'ball']) SL[k] = T_();
+for (const k of ['earthH', 'laps', 'earthM', 'moonM', 'moonD', 'starN', 'earthT', 'clock', 'sunSol', 'belt', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'foot', 'm_mercury', 'm_venus', 'm_earth', 'm_mars', 'm_jupiter', 'm_saturn', 'm_uranus', 'm_neptune', 'ySun', 'prox', 'voy', 'ySunN', 'yClock', 'y1', 'y2', 'y3', 'core', 'here', 'mwClock', 'mwL', 'andro', 'aClock', 'us', 'webL', 'ball', 'yd_sun', 'yd_mercury', 'yd_venus', 'yd_earth', 'yd_mars', 'yd_belt', 'yd_jupiter', 'yd_saturn', 'yd_uranus', 'yd_neptune', 'ydClock']) SL[k] = T_();
 const nameLbls = kids.map(() => new Label(layer, '', 'name'));
 const allLabels = [...Object.values(SL), ...nameLbls];
 // Numbers on the labels: whole metres stay whole, otherwise one decimal; a minus sign for "before".
@@ -177,7 +177,7 @@ function setPlus(gain = 0) {
 }
 const TRACKS = {1: 'צעד אחר צעד', 2: 'רגיל', 3: 'מתקדם'};
 function setTrack() { $('#track').textContent = `מסלול: ${TRACKS[Math.min(3, st.level)]}`; }
-const CHAPTERS = ['פתיחה', 'מהירות האור', 'מערכת השמש', 'משחק', 'שנת אור', 'שביל החלב', 'היקום', 'משחק', 'סיום'];
+const CHAPTERS = ['פתיחה', 'מהירות האור', 'מערכת השמש', 'משחק', 'שנת אור', 'שביל החלב', 'היקום', 'מודל לחצר', 'סדרי גודל', 'משחק', 'סיום'];
 function dots(i) {
 	const d = $('#dots');
 	if (!d.children.length) CHAPTERS.forEach(() => d.append(document.createElement('i')));
@@ -590,12 +590,18 @@ function predict(P) {
 	st.pred ??= {};
 	if (st.pred[P.id]) return Promise.resolve();
 	return new Promise((resolve) => {
-		const streak = st.pstreak ?? 0;
+		const streak = st.pstreak ?? 0, hold = FAST || BOT ? 0 : C.LESSON.guessWait ?? 0; // a moment to think before guessing
 		openPanel(`<div class="pred"><div class="ph">🎯 ניחוש לפני הניסוי</div><div class="q">${autoMath(P.q)}</div>
-			<div class="opts${P.opts.length > 2 ? '' : ' two'}">${P.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${'אבג'[i]}</span><span>${autoMath(o)}</span></button>`).join('')}</div>
+			${hold ? '<div class="think"><span class="tl"></span><div class="tr"><i></i></div></div>' : ''}<div class="opts${P.opts.length > 2 ? '' : ' two'}${hold ? ' wait' : ''}">${P.opts.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${'אבג'[i]}</span><span>${autoMath(o)}</span></button>`).join('')}</div>
 			<div class="pf">ניחוש נכון: <b>+15</b>${streak ? ` · 🔥 רצף ${streak}: עוד <b>+${5 * streak}</b>` : ' · ניחושים נכונים ברצף שווים יותר 🔥'}</div></div>`);
 		pop('נחשו! בחרו תשובה, ואז נבדוק');
+		if (hold) {
+			const pn = $('#panel'), tl = pn.querySelector('.tl'), bar = pn.querySelector('.tr i'), list = pn.querySelector('.opts'); let left = hold;
+			const show = () => { tl.textContent = left > 0 ? `⏳ חושבים רגע. אפשר לנחש בעוד ${left} שניות` : '✓ אפשר לנחש'; bar.style.width = `${Math.round(100 * (1 - left / hold))}%`; };
+			show(); const timer = setInterval(() => { left--; show(); if (left <= 0) { clearInterval(timer); list.classList.remove('wait'); } }, 1000);
+		}
 		$('#panel').querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => {
+			if (b.parentElement.classList.contains('wait')) return;
 			const i = +b.dataset.i; st.pred[P.id] = {i, ok: i === P.a, P};
 			$('#panel').querySelectorAll('.opt').forEach((x) => { x.disabled = true; x.classList.toggle('mine', x === b); });
 			sfx.whoosh?.(0.6, true); pop('');
@@ -859,19 +865,20 @@ async function partEntry() {
 }
 // A concept: the demo in the world, then the board (definition, formula with its key), a check
 // question, and its explanation on the board.
-const CONCEPT_AT = {c1: 1, c2: 2, c3: 3, c4: 4, c5: 5};
+const CONCEPT_AT = {c1: 1, c2: 2, c3: 3, c4: 4, c5: 5, c6: 6, c7: 7};
 async function partConcept(c, i, dot) {
 	dots(dot); setNames(i);
-	await chapter(`תחנה ${i + 1}`, c.title, 'צופים, מנחשים, ובודקים');
+	await chapter(`תחנה ${i + 1}`, c.title, c.world.length ? 'צופים, מנחשים, ובודקים' : 'משווים בין המרחקים של כל המסע');
 	sceneSet(stateBefore(CONCEPT_AT[c.id]));
 	const k = takeSub();
+	if (c.shot) flyTo(c.shot);
 	if (k < 1) scn.b = await playSeq(c.world, scn.b);
 	else { const last = [...c.world].reverse().find((x) => x.shot); if (last) flyTo(last.shot); }
 	let clean = true;
 	for (const [n, q] of c.checks.entries()) {
 		savePos(CUR, n + 1);
 		if (k > n + 1) continue;
-		const r = await ask(q, {skill: c.skill});
+		const r = await ask(q, {skill: q.skill ?? c.skill});
 		if (!r.first) clean = false;
 		L.FEED.emit('concept', {id: q.id, first: r.first, right: r.ok, ...lastAsk});
 	}
@@ -1045,7 +1052,7 @@ async function partSummary() {
 	await boardClose();
 }
 async function partEnd() {
-	dots(8);
+	dots(10);
 	flyTo('mw');
 	sfx.fanfare();
 	st.rank = Math.min(4, st.level);
@@ -1067,7 +1074,7 @@ async function partEnd() {
 	window.__done = {...st, code, pace};
 	if (BOT) return;
 	for (;;) {
-		const v = await card(`<div class="big">🔭</div><h2>נתראה בשיעור הבא!</h2><p>${esc(C.TEASER.c)}</p><p>נשאר זמן? אפשר לשחק עוד סיבוב ולהגדיל את הגלקסיה של הכיתה.</p>`, [{label: '⚡ עוד סיבוב במשחק', v: 2}, {label: 'מתחילים מחדש ↻', v: 1, alt: true}]);
+		const v = await card(`<div class="big">🔭</div><h2>נתראה בשיעור הבא!</h2><p>${esc(C.TEASER.c)}</p><p><b>יוצאים לחצר?</b> קחו אבנים ומקלות, ובנו את מערכת השמש לפי ההוראות של המורה.</p><p>נשאר זמן? אפשר לשחק עוד סיבוב ולהגדיל את הגלקסיה של הכיתה.</p>`, [{label: '⚡ עוד סיבוב במשחק', v: 2}, {label: 'מתחילים מחדש ↻', v: 1, alt: true}]);
 		if (v !== 2) break;
 		await playGame(4);
 	}
@@ -1088,14 +1095,14 @@ const seenQ = new Set();
 async function playGame(minutes, skills = null) {
 	sceneSet({...scn.b, ball: 1}); showColony(colonyLocal);
 	flyTo('ball');
-	const r = await runQuest({C: skills ? {...C, QUEST: C.QUEST.filter((q) => skills.includes(q.skill))} : C, L, sfx, minutes, FAST, BOT, seen: seenQ, onColony: (n) => showColony(n)});
+	const r = await runQuest({C: {...C, QUEST: C.QUEST.filter((q) => (!skills || (skills.includes(q.skill) && !q.late)) && (!window.AHUB_QUEST || C.QUEST_ON_SERVER(q.id)))}, L, sfx, minutes, FAST, BOT, seen: seenQ, onColony: (n) => showColony(n)});
 	if (!r.online) { colonyLocal = r.colony; try { localStorage.setItem(COLONY_KEY, String(colonyLocal)); } catch {} }
 	st.game = {crystals: (st.game?.crystals ?? 0) + r.crystals, earned: (st.game?.earned ?? 0) + r.earned, right: (st.game?.right ?? 0) + r.right, asked: (st.game?.asked ?? 0) + r.asked, rounds: (st.game?.rounds ?? 0) + 1};
 	st.plus += r.right * 5; setPlus(r.right * 5);
 	return r;
 }
 async function partGame(round = 2) {
-	dots(round === 1 ? 3 : 7);
+	dots(round === 1 ? 3 : 9);
 	const RD = C.GAME.rounds[round];
 	sceneSet({...scn.b, space: 1, colony: 0, snow: 0, night: 0, egg: 0, ghost: 0, pair: 0, diver: 0, arrows: 0, chute: 0, ball: 1});
 	showColony(colonyLocal);
@@ -1123,7 +1130,7 @@ async function partStorm() {
 }
 
 // ---- The run -----------------------------------------------------------------------------------
-const ORDER = ['open', 'c1', 'c2', 'g1', 'c3', 'c4', 'c5', 'g2', 'end'];
+const ORDER = ['open', 'c1', 'c2', 'g1', 'c3', 'c4', 'c5', 'c6', 'c7', 'g2', 'end'];
 // ---- Resume: a student who leaves the lesson comes back to the part they were in ----------------
 // Kept on this device per lesson and per signed-in student, with the points and the track so far.
 const POS_KEY = (() => { let who = 'guest'; try { who = JSON.parse(localStorage.getItem('ahub:student'))?.id ?? 'guest'; } catch {}
@@ -1144,7 +1151,7 @@ function loadPos() {
 }
 const clearPos = () => { try { localStorage.removeItem(POS_KEY); } catch {} };
 const takeSub = () => { const k = RESUME_SUB; RESUME_SUB = 0; return k; };
-const SCENE_AT = [0, 1, 2, 3, 3, 4, 5, 6, 6];
+const SCENE_AT = [0, 1, 2, 3, 3, 4, 5, 6, 7, 7, 7];
 async function run() {
 	const SAVED = START || FAST || BOT ? null : loadPos();
 	const jump = START ?? (SAVED ? ORDER[SAVED.part] : 'open');
@@ -1161,7 +1168,9 @@ async function run() {
 	if (from <= 4) { savePos(4); await partConcept(C.CONCEPTS[2], 2, 4); }
 	if (from <= 5) { savePos(5); await partConcept(C.CONCEPTS[3], 3, 5); }
 	if (from <= 6) { savePos(6); await partConcept(C.CONCEPTS[4], 4, 6); }
-	if (from <= 7) { savePos(7); await partGame(2); await cardPick('הגעתם עד קצה היקום! בחרו קלף', st.firstTry >= st.asked * 0.7 ? 2 : 1); await podium('טבלת הכיתה · סוף המסע'); }
+	if (from <= 7) { savePos(7); await partConcept(C.CONCEPTS[5], 5, 7); }
+	if (from <= 8) { savePos(8); await partConcept(C.CONCEPTS[6], 6, 8); }
+	if (from <= 9) { savePos(9); await partGame(2); await cardPick('הגעתם עד קצה היקום! בחרו קלף', st.firstTry >= st.asked * 0.7 ? 2 : 1); await podium('טבלת הכיתה · סוף המסע'); }
 	clearPos();
 	if (C.SUMMARY.length) await partSummary();
 	await partEnd();
@@ -1257,7 +1266,7 @@ function frame(now) {
 	// Portrait phones see a narrow slice: wide hangar shots move closer so the capacitor stays big.
 	if (innerWidth < innerHeight) {
 		const dist = cam.pos.distanceTo(cam.look);
-		const WIDE = {moon: 1.75, sun: 1.5, solar: 1.45, year: 2.05, mw: 1.3, mwEdge: 1.4, local: 1.45, andro: 1, web: 1.45, home: 1.35, inner: 1.2, ball: 1.1, modelFar: 1.05}[cam.shot];
+		const WIDE = {moon: 1.75, sun: 1.5, solar: 1.45, year: 2.05, mw: 1.3, mwEdge: 1.4, local: 1.45, andro: 1, web: 1.45, home: 1.35, inner: 1.2, ball: 1.1, modelFar: 1.05, yard: 1.5, yardIn: 1.5, yardMid: 1.4, yardFar: 1.1}[cam.shot];
 		if (WIDE) camera.position.lerpVectors(cam.look, cam.pos, WIDE);
 	}
 	camera.position.x += Math.sin(t * 0.37) * 0.04; camera.position.y += Math.sin(t * 0.53) * 0.03;
@@ -1288,6 +1297,11 @@ function frame(now) {
 	on('foot', st_('model', 'modelEarth', 'modelFar') && f0, B('השמש: כדורגל'));
 	const MM = {mercury: 9, venus: 17, earth: 24, mars: 36, jupiter: 123, saturn: 226, uranus: 454, neptune: 711};
 	for (const [k, m] of Object.entries(MM)) on('m_' + k, f0 && (st_('modelEarth') ? k === 'earth' || k === 'mars' : st_('modelFar') && !inn.includes(k)), B(`${PN[k]}: ${N(m)} מטר`));
+	const YD = {mercury: '40 ס״מ', venus: '70 ס״מ', earth: 'מטר', mars: 'מטר וחצי', jupiter: `${N('5.2')} מטר`, saturn: `${N('9.6')} מטר`, uranus: `${N('19.2')} מטר`, neptune: `${N('30')} מטר`};
+	on('yd_sun', st_('yard', 'yardIn', 'yardMid', 'yardFar') && f0, B('השמש'));
+	for (const [k, d] of Object.entries(YD)) on('yd_' + k, f0 && (inn.includes(k) ? st_('yardIn') : k === 'jupiter' ? st_('yard', 'yardMid', 'yardFar') : st_('yard', 'yardFar')), B((scn.b.ystage ?? 0) >= ({jupiter: 1, saturn: 2, uranus: 2, neptune: 3}[k] ?? 0) ? `${PN[k]}: ${d}` : PN[k]));
+	on('yd_belt', st_('yardMid') && f0, B('חגורת האסטרואידים'));
+	{ const q = Math.round(500 * k01(T.ylight, 8.33)); on('ydClock', st_('yardIn') && f0 && T.ylight < 90, B(`האור: ${N(`${Math.floor(q / 60)}:${String(q % 60).padStart(2, '0')}`)} דקות`)); }
 	on('ySun', st_('year') && f0, B('השמש שלנו')); on('prox', st_('year') && f0, B(`פרוקסימה קנטאורי`));
 	on('voy', st_('voyager') && f0, B(`וויאג׳ר 1: יום אור אחד`)); on('ySunN', st_('voyager') && f0, B('השמש'));
 	on('yClock', st_('year') && f0 && T.ypulse < 90, B(`${N((4.24 * k01(T.ypulse, 6)).toFixed(1))} שנים`));
