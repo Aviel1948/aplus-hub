@@ -74,6 +74,7 @@
 import {header, $, $$, esc, bar} from '../js/ui.js';
 import {studentHome, saveAvatar, localAvatar, me, logout} from '../js/api.js';
 import {HEROES, FRAMES, avatarImg, RANKS} from '../js/model.js';
+import {onlyLesson} from '../js/stations.js';
 
 const m = me();
 if (!m) location.replace('../join/');
@@ -87,6 +88,7 @@ let H = null;
 async function render() {
 	H = await studentHome();
 	if (!H) { let c = ''; try { c = JSON.parse(localStorage.getItem('ahub:student'))?.code ?? ''; } catch {} location.replace('../join/' + (c ? `?c=${encodeURIComponent(c)}` : '')); return; }
+	{ const only = onlyLesson(), L = only && H.lessons.filter((l) => l.id === only); if (L?.length) { H.lessons = L; H.nextLesson = L[0]; } } // came in from a lesson's QR
 	const av = H.student.avatar ?? localAvatar();
 	const hero = av?.hero ? HEROES[av.hero] : null;
 	const frame = FRAMES.find((f) => f.id === av?.frame) ?? FRAMES[0];

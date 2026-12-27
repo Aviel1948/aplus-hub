@@ -325,6 +325,21 @@ export const LESSONS = [
 		"codes": [
 			"G12-PHY-ELE-07"
 		]
+	},
+	{
+		"num": 25,
+		"id": "cosmos-world",
+		"title": "כמה רחוק זה רחוק? מכדור הארץ ועד קצה היקום",
+		"subject": "פיזיקה",
+		"grade": "ח׳",
+		"minutes": 40,
+		"path": "l/cosmos-world/",
+		"classes": [
+			"h-mashulav"
+		],
+		"codes": [
+			"G8-PHY-SPC-01"
+		]
 	}
 ];
 export const CLASSES = [

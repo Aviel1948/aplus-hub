@@ -24,7 +24,7 @@ form { display: grid; gap: 16px; }
 <body>
 <main class="narrow">
 	<div class="card grid" style="gap:18px">
-		<div class="grid" style="gap:6px"><h1>כניסת תלמידים</h1><p class="muted" style="margin:0" id="lead">קוד הכיתה מהמורה, ואז בוחרים את השם שלך. כך כל מה שעושים בלומדה נשמר אצלך.</p></div>
+		<div class="grid" style="gap:6px"><h1>כניסת תלמידים</h1><div class="cls" id="lsn" hidden><span>הלומדה של היום:</span><b></b></div><p class="muted" style="margin:0" id="lead">קוד הכיתה מהמורה, ואז בוחרים את השם שלך. כך כל מה שעושים בלומדה נשמר אצלך.</p></div>
 
 		<!-- 1 · class code (it opens the class list) -->
 		<form id="f1" novalidate>
@@ -75,6 +75,8 @@ form { display: grid; gap: 16px; }
 <script type="module">
 import {header, $, esc} from '../js/ui.js';
 import {rosterByCode, joinStudent, joinNewStudent, DEMO, demoLoginAs} from '../js/api.js';
+import {LESSONS} from '../js/lessons-data.js';
+import {setOnly} from '../js/stations.js';
 header('../');
 const q = new URLSearchParams(location.search);
 // ?next: a lesson of this site to go back to after signing in (the lesson sent the student here).
@@ -83,6 +85,10 @@ const next = (() => {
 	try { const u = new URL(n, location.href); return u.origin === location.origin && /\/l\/[a-z0-9-]+\//.test(u.pathname) ? u.pathname + u.search : null; } catch { return null; }
 })();
 if (DEMO) { $('#demo').hidden = false; $('#demoin').onclick = async (e) => { e.preventDefault(); await demoLoginAs(); location.href = next ?? '../me/'; }; }
+// A lesson's own QR (?c=…&next=…/l/<id>/): the screen names the lesson, and only that lesson is offered.
+const lesson = LESSONS.find((l) => l.id === next?.match(/\/l\/([a-z0-9-]+)\//)?.[1]);
+setOnly(next ? lesson?.id : null);
+if (lesson) { $('#lsn').hidden = false; $('#lsn b').textContent = lesson.title; }
 if (next) {
 	$('#lead').textContent = 'כדי שהעבודה בלומדה תישמר, נכנסים פעם אחת: קוד הכיתה והשם שלך. אחר כך חוזרים ישר ללומדה.';
 	$('#teach').hidden = false; $('#preview').href = next + (next.includes('?') ? '&' : '?') + 'preview';

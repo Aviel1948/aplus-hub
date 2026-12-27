@@ -78,6 +78,7 @@ import {avatarImg, HEROES} from '../js/model.js';
 import {LESSONS} from '../js/lessons-data.js';
 import {PLANS, planUrl} from '../js/plans.js';
 import {SITE} from '../js/config.js';
+import {STATIONS} from '../js/stations.js';
 import QR from '../js/vendor/qrcode.js';
 
 const T = teacherSession();
@@ -88,6 +89,9 @@ $('#out').onclick = () => { logout(); location.href = '../'; };
 const show = (id) => { for (const s of ['classes', 'class', 'impact', 'materials']) $(`#tab-${s}`).hidden = s !== id; };
 $$('[data-tab]').forEach((b) => b.onclick = () => { $$('[data-tab]').forEach((x) => x.setAttribute('aria-selected', x === b)); show(b.dataset.tab); if (b.dataset.tab === 'impact') renderImpact(); if (b.dataset.tab === 'materials') renderMaterials(); });
 const joinUrl = (code) => `${SITE}app/join/?c=${code}`;
+// A lesson's own QR: class list → name → straight into this lesson, and no other lesson is offered.
+const lessonUrl = (code, l) => `${joinUrl(code)}&next=${encodeURIComponent(new URL(l.path, SITE).pathname)}`;
+const stationUrl = (l) => `${SITE}${l.path}station/`;
 const avatar = (s) => s.avatar?.hero && HEROES[s.avatar.hero] ? `<img class="mini" src="${avatarImg(s.avatar.hero, '../')}" alt="">` : '<span class="mini" style="display:inline-grid;place-items:center">🎒</span>';
 const kpi = (big, label, small = '') => `<div class="kpi stat"><b>${big}</b><span>${label}</span>${small ? `<small>${small}</small>` : ''}</div>`;
 
@@ -131,6 +135,7 @@ async function fillLessons(c) {
 }
 document.addEventListener('click', async (e) => {
 	const sh = e.target.closest('[data-sheet]'); if (sh) { const [cid, lid] = sh.dataset.sheet.split('|'); return openSheet(CLASSES.find((x) => x.id === cid), lid); }
+	const lq = e.target.closest('[data-lqr]'); if (lq) { const [cid, lid, kind] = lq.dataset.lqr.split('|'); return showLessonQR(CLASSES.find((c) => c.id === cid), lid, kind); }
 	const q = e.target.closest('[data-qr]'); if (q) return showQR(CLASSES.find((c) => c.id === q.dataset.qr));
 	const o = e.target.closest('[data-open]'); if (o) return openClass(o.dataset.open);
 	const ls = e.target.closest('[data-lessons]'); if (ls) return openLessons(CLASSES.find((c) => c.id === ls.dataset.lessons));
@@ -150,16 +155,27 @@ function openSheet(c, lessonId) {
 		<p class="muted" style="margin:0">${esc(c.title)}</p>
 		<div class="sheet-acts">
 			<a class="main" href="live/?class=${encodeURIComponent(c.id)}&lesson=${encodeURIComponent(l.id)}"><span class="ic">📡</span><span>מתחילים שיעור LIVE עם הלומדה<small style="color:inherit;opacity:.8">ברקוד לכיתה, מעקב חי, חידון כיתתי</small></span></a>
+			<button data-lqr="${esc(c.id)}|${esc(l.id)}|lesson"><span class="ic">🔳</span><span>ברקוד ללומדה הזו<small>התלמיד סורק, בוחר את השם שלו ונכנס ישר אליה. לומדות אחרות לא מוצגות</small></span></button>
 			<a href="${esc(viewUrl(l))}"><span class="ic">👁</span><span>צפייה בלומדה<small>כמו שהתלמידים רואים, בלי לשמור נתונים</small></span></a>
+			${STATIONS[l.id] ? `<div class="sheet-sec">עמדת ההעמקה · משקפי RayNeo</div>
+			<a href="${esc(stationUrl(l))}"><span class="ic">🥽</span><span>פתיחת עמדת ההעמקה<small>${esc(STATIONS[l.id])}</small></span></a>
+			<button data-lqr="${esc(c.id)}|${esc(l.id)}|station"><span class="ic">🔳</span><span>ברקוד לעמדה<small>סורקים במכשיר שמחובר למשקפיים</small></span></button>
+			<div class="sheet-sec">מעקב</div>` : ''}
 			<button data-marks="${esc(c.id)}|${esc(l.id)}"><span class="ic">✔</span><span>מי הגיש<small>מסמנים בסוף השיעור, הגשה = 100</small></span></button>
 			${parts.length ? '<div class="sheet-sec">קבצים למורה · פותחים, מדפיסים או משתפים</div>' : '<div class="sheet-sec">ללומדה הזו עוד אין קבצים</div>'}
 			${parts.map((p, k) => `<a href="${esc(planUrl(l.id, k))}"><span class="ic">${PART_ICON(p.title)}</span><span>${esc(p.title)}<small>${PART_NOTE(p.title)} · ${p.pages.length} עמ׳</small></span></a>`).join('')}
 		</div>`;
 	if (!$('#dlg').open) $('#dlg').showModal();
 }
+async function showLessonQR(c, lessonId, kind) {
+	const l = (LS.get(c.id) || []).find((x) => x.id === lessonId) || LESSONS.find((x) => x.id === lessonId), st = kind === 'station';
+	const url = st ? stationUrl(l) : lessonUrl(c.code, l), svg = await QR.toString(url, {type: 'svg', margin: 1, errorCorrectionLevel: 'M'});
+	$('#dlgbody').innerHTML = `<h2>${st ? 'עמדת ההעמקה' : 'ברקוד ללומדה'}: ${esc(l.title)}</h2><p class="muted" style="margin:0">${st ? esc(STATIONS[l.id]) + '. סורקים במכשיר שמחובר למשקפי RayNeo, בלי כניסה ובלי שם.' : `${esc(c.title)} · סורקים, בוחרים שם ונכנסים ישר ללומדה הזו.`}</p><div class="qrbox">${svg}</div>${st ? '' : `<p style="text-align:center;margin:0">קוד כיתה: <span class="code">${esc(c.code)}</span></p>`}<div class="row no-print"><button class="btn small" onclick="print()">🖨 הדפסה</button><span class="sp"></span><button class="btn ghost small" data-sheet="${esc(c.id)}|${esc(l.id)}">חזרה ללומדה</button></div>`;
+	if (!$('#dlg').open) $('#dlg').showModal();
+}
 async function showQR(c) {
 	const svg = await QR.toString(joinUrl(c.code), {type: 'svg', margin: 1, errorCorrectionLevel: 'M'});
-	$('#dlgbody').innerHTML = `<h2>ברקוד לכיתה ${esc(c.title)}</h2><p class="muted" style="margin:0">תלמיד שסורק נכנס ישר לכיתה ובוחר את השם שלו מרשימת הכיתה.</p><div class="qrbox">${svg}</div><p style="text-align:center;margin:0">קוד כיתה: <span class="code">${esc(c.code)}</span></p><p class="dim" style="text-align:center;margin:0;direction:ltr">${esc(joinUrl(c.code))}</p><div class="row no-print"><button class="btn small" onclick="print()">🖨 הדפסה</button><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>`;
+	$('#dlgbody').innerHTML = `<h2>ברקוד לכיתה ${esc(c.title)}</h2><p class="muted" style="margin:0">תלמיד שסורק נכנס לכיתה ורואה את כל הלומדות שלה. לשיעור עדיף הברקוד של הלומדה עצמה: לוחצים על שם הלומדה ואז על "ברקוד ללומדה הזו".</p><div class="qrbox">${svg}</div><p style="text-align:center;margin:0">קוד כיתה: <span class="code">${esc(c.code)}</span></p><p class="dim" style="text-align:center;margin:0;direction:ltr">${esc(joinUrl(c.code))}</p><div class="row no-print"><button class="btn small" onclick="print()">🖨 הדפסה</button><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>`;
 	$('#dlg').showModal();
 }
 
