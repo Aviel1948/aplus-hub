@@ -6,6 +6,8 @@ import * as St from './stage.js?v=2612-1826';
 import {VIDEO, EXAMPLES, PRACTICE, SENTENCE} from './content.js?v=2612-1826';
 import {CLASS_KEYS} from './classes.js?v=2612-1826';
 import {FEED, ask, begin} from './feed.js?v=2612-1826';
+import {progress} from './resume.js?v=3012-r1';
+const P = progress('net-force');
 
 begin('net-force', 20);
 import {startStation} from './station-call.js?v=2612-1826';
@@ -40,7 +42,8 @@ const showName = () => {
 	$('#who').textContent = NICK ? `${NICK}${CLASS ? ' · ' + CLASS.title : ''}` : '';
 };
 showName();
-$('#notme').onclick = () => { NICK = ''; store('ahub:nick'); showName(); $('#nick').value = ''; $('#nick').focus(); };
+P.offer($('#go'));
+$('#notme').onclick = () => { NICK = ''; store('ahub:nick'); showName(); P.offer($('#go')); $('#nick').value = ''; $('#nick').focus(); };
 
 // ---- Voice and captions ----------------------------------------------------------------------------
 const hashText = (s) => { let h = 5381; for (const ch of s) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(16); };
@@ -109,15 +112,17 @@ async function playBeat(b) {
 	await pauseGate();
 	if (!FAST && !restart) await new Promise((r) => setTimeout(r, 450));
 }
-async function playVideo(list) {
+async function playVideo(list, keep = '') {
 	document.body.classList.remove('work'); work.hidden = true;
 	$('#ctrl').hidden = false;
 	for (let i = list === VIDEO ? Math.min(+(q.get('ch') ?? 0), list.length - 1) : 0; i < list.length; i++) {
+		if (keep && P.done(keep + i)) continue;
 		chips(list, i);
 		St.clearAll();
 		restart = false;
 		for (const b of list[i].beats) { await playBeat(b); if (restart) break; }
 		if (restart) { i--; continue; }
+		if (keep) P.mark(keep + i);
 	}
 	$('#ctrl').hidden = true; $('#cap').innerHTML = '';
 }
@@ -131,11 +136,12 @@ $('#go').onclick = async () => {
 	if (!NICK) { const v = $('#nick').value.trim(); if (v.length < 2) { $('#nick').focus(); $('#nick').placeholder = 'כתבו שם כדי להתחיל'; return; } NICK = v; store('ahub:nick', v); showName(); }
 	$('#intro').hidden = true;
 	AU.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; AU.play().catch(() => {}); // unlock audio on the tap
-	FEED.emit('start');
+	const back = P.load(); if (!back) FEED.emit('start');
 	const j = q.get('jump');
+	if (back && !j && P.data.track) return startTrack(P.data.track);
 	if (j === 'easy' || j === 'hard') return startTrack(j, true);
 	if (j === 'end') return end();
-	if (j !== 'choice') { STATE.stage = 'video'; await playVideo(VIDEO); }
+	if (j !== 'choice') { STATE.stage = 'video'; await playVideo(VIDEO, 'v'); }
 	choice();
 };
 function choice() {
@@ -151,8 +157,8 @@ function choice() {
 	$('#again').onclick = async () => { work.hidden = true; St.card(null); await playVideo(VIDEO); choice(); };
 }
 async function startTrack(t, skipExamples = false) {
-	STATE.track = t; STATE.done = false; St.card(null); FEED.emit('level', {to: t === 'hard' ? 2 : 1});
-	if (!skipExamples) { STATE.stage = 'examples'; work.hidden = true; await playVideo(EXAMPLES[t]); }
+	STATE.track = t; STATE.done = false; P.data.track = t; P.save(); St.card(null); FEED.emit('level', {to: t === 'hard' ? 2 : 1});
+	if (!skipExamples) { STATE.stage = 'examples'; work.hidden = true; await playVideo(EXAMPLES[t], `ex-${t}-`); }
 	STATE.stage = 'practice'; chips([], -1);
 	practice(t);
 }
@@ -179,14 +185,15 @@ function shuffle(a, seed) { const r = a.map((x, i) => [x, Math.sin(seed * 99 + i
 
 async function practice(track) {
 	const list = PRACTICE[track];
-	STATE.items = [];
-	for (let i = 0; i < list.length; i++) {
+	STATE.items = P.data[`items-${track}`] ?? [];
+	for (let i = STATE.items.length; i < list.length; i++) {
 		const it = list[i], rec = {i, kind: it.kind, first: true, steps: false};
 		const t = ask(`${track}-${i + 1}`, it.kind === 'inv' ? 'מציאת כוח חסר' : it.kind === 'err' ? 'איתור טעות בפתרון' : 'חישוב השקול');
 		STATE.items.push(rec);
 		await St.figure(it);
 		Object.defineProperty(rec, 't', {value: t}); // (not part of the saved record)
 		await item(it, rec, i, list.length, track);
+		P.data[`items-${track}`] = STATE.items; P.mark(`${track}-${i}`);
 	}
 	end();
 }
@@ -358,6 +365,7 @@ function end() {
 	${n ? `<p class="q">פתרתם ${n} תרגילים. מהניסיון הראשון: <span class="num">${first}</span> מתוך <span class="num">${n}</span>.</p>` : ''}
 	<p>זה המשפט שיוצאים איתו מהלומדה. נסו להגיד אותו בקול:</p>${sentenceHTML()}
 	<div class="row"><button class="b y" id="o">לנסות גם את המסלול ${other === 'hard' ? 'המתקדם' : 'צעד אחר צעד'}</button><button class="b" id="v">לראות שוב את הסרטון</button></div>`);
+	P.clear(); // finished: the next visit starts from the beginning
 	$('#o').onclick = () => startTrack(other);
 	$('#v').onclick = async () => { work.hidden = true; St.card(null); await playVideo(VIDEO); end(); };
 }

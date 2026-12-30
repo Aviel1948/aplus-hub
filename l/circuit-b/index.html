@@ -2774,14 +2774,19 @@ document.addEventListener('visibilitychange', () => {
 	else if (hiddenAt) { M.outMs += Date.now() - hiddenAt; hiddenAt = null; save(); }
 });
 const storeKey = (code) => `ahub:${UNIT.id}:${code}`;
+// Without a pilot code, progress is kept for the student signed in on this device (or for a guest).
+const SID = (() => { try { return JSON.parse(localStorage.getItem('ahub:student'))?.id ?? 'guest'; } catch { return 'guest'; } })();
+let running = false; // set by runUnit: nothing is saved before the lesson starts or after it ends
+const forget = () => { running = false; if (!PILOT) try { localStorage.removeItem(storeKey(SID)); } catch {} };
 function save() {
-	if (!PILOT || !M.code) return;
+	if (PILOT ? !M.code : (TEACHER || !running)) return;
 	const st = {...state, done: [...state.done], demos: [...state.demos], intros: [...(state.intros ?? [])]};
-	try { localStorage.setItem(storeKey(M.code), JSON.stringify({M, GAME, st, results: RESULTS})); } catch {}
+	try { localStorage.setItem(storeKey(PILOT ? M.code : SID), JSON.stringify({M, GAME, st, results: RESULTS, at: Date.now(), spent: Date.now() - state.started})); } catch {}
 }
 function loadSaved(code) { try { return JSON.parse(localStorage.getItem(storeKey(code)) ?? 'null'); } catch { return null; } }
 const passed = (p) => M.phases.includes(p);
 const mark = (p) => { M.phases.push(p); save(); };
+setInterval(() => { if (running && !PILOT && !document.hidden) save(); }, 10000); // the lesson's clock counts only time in the lesson
 
 // A short check with no feedback, before teaching and at the end: it measures what was learned.
 async function assess(list, title, lead) {
@@ -3049,14 +3054,19 @@ async function runDictation() {
 	showLesson('כותבים במחברת');
 	answer.replaceChildren(el('p', {className: 'prompt', textContent: '✎ הכינו מחברת ועט. כתבו כל שורה, ואז לחצו.'}));
 	progress('כותבים במחברת', dots(0));
-	await bar('צפו וכתבו את הכותרת');
-	await play(vid, 'l:0');
-	await next('כתבתי ✓', 'כתבו את הכותרת במחברת, ואז לחצו', '');
+	if (!passed('line:0')) {
+		await bar('צפו וכתבו את הכותרת');
+		await play(vid, 'l:0');
+		await next('כתבתי ✓', 'כתבו את הכותרת במחברת, ואז לחצו', '');
+		mark('line:0');
+	}
 	for (let i = 1; i <= n; i++) {
+		if (passed(`line:${i}`)) continue;
 		progress('כותבים במחברת', dots(i - 1));
 		bar(`שורה ${i} מתוך ${n}`);
 		await play(vid, `l:${i}`);
 		await next('כתבתי ✓', `כתבו את שורה ${i} במחברת, ואז לחצו`, '');
+		mark(`line:${i}`);
 	}
 	await play(vid, 'l:end');
 	award(20, null);
@@ -3084,10 +3094,12 @@ async function runBlock(vid, label, options, q = '') {
 	return first;
 }
 async function runTeach() {
-	let score = 0;
+	let score = M.phases.filter((p) => p.startsWith('teach+')).length;
 	for (let k = 0; k < TEACH.length; k++) {
+		if (passed(`teach:${k}`)) continue;
 		progress(`לומדים: ${TEACH[k].title}`, TEACH.map((_, i) => (i < k ? 'done' : i === k ? 'now' : '')));
-		if (await runBlock(`${UNIT.id}-teach-${k + 1}`, TEACH[k].title, TEACH[k].options, TEACH[k].q)) score++;
+		if (await runBlock(`${UNIT.id}-teach-${k + 1}`, TEACH[k].title, TEACH[k].options, TEACH[k].q)) { score++; M.phases.push(`teach+${k}`); }
+		mark(`teach:${k}`);
 	}
 	state.teachScore = score;
 	// Placement: all the entry questions and (nearly) all the teaching checks right -> level 2.
@@ -3691,6 +3703,7 @@ async function runSubmit() {
 }
 
 function achievement() {
+	forget();
 	finalBar = true;
 	clearInterval(clockTimer);
 	progress('כרטיס ההישג');
@@ -3750,11 +3763,14 @@ function achievement() {
 }
 
 async function runMission() {
-	state.mx = {first: {}, run: 0, done: 0, helped: 0, top: 1, bonus: false, sent: false};
-	GAME.cards = []; GAME.gift = 0; GAME.double = false; GAME.shield = false;
+	if (!state.mx || !M.phases.length) {
+		state.mx = {first: {}, run: 0, done: 0, helped: 0, top: 1, bonus: false, sent: false};
+		GAME.cards = []; GAME.gift = 0; GAME.double = false; GAME.shield = false;
+	}
 	if (!passed('entry')) { await runEntry(); mark('entry'); }
 	FEED.phase = 5; // the main task on paper, section by section
-	state.mx.top = state.level;
+	state.mx.top = Math.max(state.mx.top, state.level);
+	if (!passed('task')) {
 	// The task: the story video, then the task as it goes on the page.
 	showLesson('המשימה של היום');
 	answer.replaceChildren();
@@ -3763,11 +3779,13 @@ async function runMission() {
 	await play(`${UNIT.id}-mx-intro`, 'all');
 	answer.replaceChildren(taskCard(), el('p', {className: 'prompt', textContent: `✎ ${MS.sheet}`}));
 	await next('כתבתי, מתחילים', 'הכינו דף ועט, וכתבו את הכותרת');
-	for (const [k, sec] of MS.sections.entries()) await runSection(sec, k);
+	mark('task');
+	}
+	for (const [k, sec] of MS.sections.entries()) if (!passed(`sec:${k}`)) { await runSection(sec, k); mark(`sec:${k}`); }
 	// A bonus round for the advanced, when there is time.
 	const bx = MS.bonus && EXERCISES.find((e) => e.id === MS.bonus.exercise);
 	const mins = (Date.now() - state.started) / 60000;
-	if (bx && state.level >= MS.bonus.minLevel && (mins < MS.bonus.beforeMinute || window.__fast)) {
+	if (bx && !passed('bonus') && state.level >= MS.bonus.minLevel && (mins < MS.bonus.beforeMinute || window.__fast)) {
 		await celebrate('סבב בונוס!', 'הגעתם למסלול המתקדם. שאלת אתגר, עם סיכוי גדול לקלף אגדי');
 		const r = await runExercise(bx, MS.sections.length + 1);
 		RESULTS.push(r);
@@ -3798,6 +3816,8 @@ async function runUnit({from = null, resume = null} = {}) {
 		if (resume.GAME) { Object.assign(GAME, resume.GAME); hud(); }
 		state.log.push('המשך אחרי טעינה מחדש.');
 	}
+	if (resume?.spent && !PILOT) state.started = Date.now() - resume.spent; // time away does not count
+	running = !from;
 	startClock();
 	const results = RESULTS;
 	if (from) {
@@ -3806,7 +3826,7 @@ async function runUnit({from = null, resume = null} = {}) {
 		return summary(results);
 	}
 	FEED.phase = 0;
-	FEED.emit('start', {});
+	if (!resume) FEED.emit('start', {});
 	// A main-task lesson (DATA.mission): its own flow, from the entry check to the achievement card.
 	if (MS) { await runMission(); return; }
 	if (!passed('entry')) { await runEntry(); mark('entry'); }
@@ -3886,6 +3906,7 @@ async function runUnit({from = null, resume = null} = {}) {
 }
 
 function summary(results) {
+	forget();
 	finalBar = true;
 	clearInterval(clockTimer);
 	stage.replaceChildren();
@@ -3986,7 +4007,13 @@ function welcome() {
 		PILOT ? codeBox : null,
 	].filter(Boolean)));
 	if (PILOT) return askCode();
-	next('מתחילים', 'מוכנים? לחצו כדי להתחיל', '').then(() => runUnit());
+	const saved = TEACHER ? null : loadSaved(SID);
+	if (!saved?.M?.phases?.length && !saved?.results?.length || Date.now() - (saved.at ?? 0) > 21 * 864e5) { next('מתחילים', 'מוכנים? לחצו כדי להתחיל', '').then(() => runUnit()); return; }
+	// Back again: continue from the same part, or start over.
+	const over = el('button', {type: 'button', className: 'btn ghost', textContent: 'להתחיל מההתחלה'});
+	over.addEventListener('click', () => { forget(); location.reload(); });
+	stage.querySelector('.card').append(el('div', {className: 'row'}, [over]));
+	next('ממשיכים מאיפה שעצרתי', 'שמרנו לכם את המקום', '').then(() => runUnit({resume: saved}));
 }
 
 // The student's code (from the slip the teacher handed out). Names never reach this page.

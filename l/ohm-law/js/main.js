@@ -9,6 +9,8 @@ import * as St from './stage.js?v=2612-1826';
 import * as T from './content.js?v=2612-1826';
 import {CLASS_KEYS} from './classes.js?v=2612-1826';
 import {FEED, ask, begin} from './feed.js?v=2612-1826';
+import {progress} from './resume.js?v=3012-r1';
+const P = progress('ohm-law');
 
 begin('ohm-law', 21);
 
@@ -41,7 +43,8 @@ const showName = () => {
 	$('#who').textContent = NICK ? `${NICK}${CLASS ? ' · ' + CLASS.title : ''}` : '';
 };
 showName();
-$('#notme').onclick = () => { NICK = ''; store('ahub:nick'); showName(); $('#nick').value = ''; $('#nick').focus(); };
+P.offer($('#go'));
+$('#notme').onclick = () => { NICK = ''; store('ahub:nick'); showName(); P.offer($('#go')); $('#nick').value = ''; $('#nick').focus(); };
 
 // ---- Voice and captions ----------------------------------------------------------------------------
 const hashText = (s) => { let h = 5381; for (const ch of s) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(16); };
@@ -104,12 +107,16 @@ async function playBeat(b) {
 // Talk over the work panel (the panel stays; the caption shows what is said).
 async function say(b) { $('#cap').hidden = false; await playBeat(b); }
 async function playVideo(list, {keepWork = false} = {}) {
+	const id = (i) => `v-${hashText(list[i].beats[0]?.s ?? '')}`; // a finished part is not played again on a return
+	if (list.every((_, i) => P.done(id(i)))) return;
 	if (!keepWork) { document.body.classList.remove('work', 'lab'); work.hidden = true; }
 	$('#ctrl').hidden = false; $('#cap').hidden = false;
 	for (let i = 0; i < list.length; i++) {
+		if (P.done(id(i))) continue;
 		restart = false;
 		for (const b of list[i].beats) { await playBeat(b); if (restart) break; }
 		if (restart) { i--; continue; }
+		P.mark(id(i));
 	}
 	$('#ctrl').hidden = true;
 }
@@ -176,13 +183,14 @@ function noteHTML(lines, {from = 0, meas = STATE.meas, curve = false} = {}) {
 // Show a notebook section, say how to write it, wait for "כתבתי ✓".
 async function notebook(lines, talk, {head = '', label = 'כתבתי ✓', extra = ''} = {}) {
 	const t0 = Date.now(), part = Object.keys(T.NOTEBOOK).find((k) => T.NOTEBOOK[k] === lines);
+	if (P.done(`n-${part}`) && part !== 'graph') return;
 	screen(`${head}${noteHTML(lines)}${extra}<div class="row"><button class="b y big" id="wrote">${label}</button></div>`);
 	const btn = $('#wrote'); btn.disabled = true;
 	$('#ctrl').hidden = false;
 	for (const b of talk ?? []) await say(b);
 	$('#ctrl').hidden = true;
 	await waitButton(btn, writeSec(lines.map((l) => l.t ?? '').join(' ')), label);
-	FEED.emit('copy', {id: `note-${part}`, sec: Math.round((Date.now() - t0) / 1000)});
+	FEED.emit('copy', {id: `note-${part}`, sec: Math.round((Date.now() - t0) / 1000)}); P.mark(`n-${part}`);
 }
 
 // ---- Start -----------------------------------------------------------------------------------------
@@ -190,13 +198,18 @@ $('#go').onclick = async () => {
 	if (!NICK) { const v = $('#nick').value.trim(); if (v.length < 2) { $('#nick').focus(); $('#nick').placeholder = 'כתבו שם כדי להתחיל'; return; } NICK = v; store('ahub:nick', v); showName(); }
 	$('#intro').hidden = true;
 	AU.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; AU.play().catch(() => {});
-	await voiceReady; FEED.emit('start');
+	await voiceReady; if (!P.load()) FEED.emit('start');
+	if (P.data.items) STATE.items = P.data.items;
 	const j = q.get('jump') ?? '';
 	const ORDER = ['', 'page1', 'lab', 'graph', 'concl', 'ohm', 'q', 'end'];
 	const from = Math.max(0, ORDER.indexOf(j));
 	if (from > 2) { STATE.hyp = 'down'; STATE.meas = T.PHYS.fracs.map((f) => ({f, I: T.I_of(f), read: St.fmt(T.I_of(f))})); }
 	const steps = [video, page1, experiment, results, conclusions, ohm, questions, finish];
-	for (let k = from; k < steps.length; k++) await steps[k]();
+	if (P.data.hyp) STATE.hyp = P.data.hyp;
+	if (P.data.meas) STATE.meas = P.data.meas;
+	if (P.data.concl) STATE.concl = P.data.concl;
+	const keep = () => Object.assign(P.data, {hyp: STATE.hyp, meas: STATE.meas, concl: STATE.concl, items: STATE.items});
+	for (let k = from; k < steps.length; k++) { if (P.done(`s${k}`)) continue; await steps[k](); if (k < steps.length - 1) { keep(); P.mark(`s${k}`); } }
 };
 
 async function video() { STATE.stage = 'video'; chips(0); await playVideo(T.VIDEO); }
@@ -219,11 +232,12 @@ async function experiment() {
 	await notebook(T.NOTEBOOK.table, T.NOTE_TALK.table, {head: '<h2>מכינים טבלה</h2><p>משרטטים במחברת את הטבלה, עם הכותרת והעמודות. את עמודת הזרם ממלאים בזמן הניסוי.</p>', label: 'הטבלה מוכנה ✓'});
 	await St.circuit({f: 0.25, closed: false}); St.lab(true); St.inset(true);
 	St.view('all');
-	STATE.meas = [];
-	for (let n = 0; n < 4; n++) {
+	if (!P.data.meas) STATE.meas = [];
+	for (let n = STATE.meas.length; n < 4; n++) {
 		const f = T.PHYS.fracs[n];
 		await measure(n, f);
 		if (n === 0) await swapCheck(f);
+		P.data.meas = STATE.meas; P.mark(`m${n}`);
 	}
 	St.inset(false);
 	labScreen(-1);
@@ -302,7 +316,7 @@ async function conclusions() {
 	St.card({kick: 'הטבלה שלכם', list: STATE.meas.map((m) => `[[R = ${St.fmt(T.PHYS.Rfull * m.f)} Ω]] ← [[I = ${m.read} A]]`)});
 	screen(noteHTML(T.NOTEBOOK.conclusions));
 	await say(T.NOTE_TALK.conclusions);
-	for (const c of T.CONCLUSIONS) await conclusion(c);
+	for (const c of T.CONCLUSIONS) await P.once(`c${c.n}`, async () => { await conclusion(c); P.data.concl = STATE.concl; });
 	St.card(null);
 }
 async function conclusion(c) {
@@ -339,11 +353,12 @@ async function ohm() {
 	await playVideo(T.OHM);
 	await notebook(T.NOTEBOOK.ohm, [], {head: '<h2>סעיף 7: חוק אוהם</h2>'});
 	for (const ex of T.EXAMPLES) {
+		if (P.done(ex.id)) continue;
 		await playVideo([ex]);
 		screen(`<h2>מעתיקים את ${ex.title} למחברת</h2><p>הדוגמה על הלוח. מעתיקים שורה אחרי שורה, לפי הסדר: נתונים, מבוקש, נוסחה, הצבה, תשובה.</p><div class="row"><button class="b y big" id="cp">העתקתי ✓</button></div>`);
 		say(T.COPY_TALK);
 		await waitButton($('#cp'), 90 / RATES[rateI][0] * (rateI === 1 ? 1.33 : rateI === 2 ? 0.67 : 1), 'העתקתי ✓');
-		FEED.emit('copy', {id: ex.id});
+		FEED.emit('copy', {id: ex.id}); P.mark(ex.id);
 	}
 	St.board(null);
 }
@@ -354,8 +369,8 @@ async function questions() {
 	St.board(null); St.card({kick: 'חוק אוהם', list: ['[[I = V / R]]', '[[V = I · R]]', '[[R = V / I]]']});
 	screen('<h2>שאלות</h2>');
 	await say(T.Q_TALK.intro);
-	STATE.items = [];
-	for (let i = 0; i < T.QUESTIONS.length; i++) await question(T.QUESTIONS[i], i);
+	STATE.items = P.data.items ?? [];
+	for (let i = 0; i < T.QUESTIONS.length; i++) await P.once('q-' + T.QUESTIONS[i].id, async () => { await question(T.QUESTIONS[i], i); P.data.items = STATE.items; });
 	St.card(null);
 }
 const same = (a, b) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
@@ -407,7 +422,7 @@ async function finish() {
 	STATE.stage = 'end'; chips(7);
 	await playVideo(T.END);
 	await notebook(T.NOTEBOOK.summary, [T.NOTE_TALK.summary], {head: '<h2>סעיף 10: סיכום</h2>'});
-	STATE.done = true; FEED.emit('finish');
+	STATE.done = true; FEED.emit('finish'); P.clear();
 	const first = STATE.items.filter((r) => r.first).length, n = STATE.items.length;
 	store('ahub:ohm-law', {hyp: STATE.hyp, meas: STATE.meas.map((m) => m.read), concl: STATE.concl.filter((c) => c.first).length, first, n, at: Date.now(), cls: CLASS?.id ?? null});
 	St.card({kick: 'יוצאים עם משפט אחד', ...T.SENTENCE});

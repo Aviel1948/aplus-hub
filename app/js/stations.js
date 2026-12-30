@@ -1,6 +1,7 @@
 // Lessons that have a deepening station for the RayNeo glasses: l/<lesson-id>/station/.
 export const STATIONS = {
 	'net-force': 'עמדת העומק: שקול כוחות',
+	'parallelogram': 'שתי גוררות ואונייה אחת: סרט של דקה וחצי',
 	'cosmos-world': 'מכונת הזמן: סרט של 3 דקות',
 };
 // Printable activities for the teacher: a public PDF inside the lesson's folder.

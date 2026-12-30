@@ -1479,15 +1479,22 @@ async function runTask(i) {
 	}
 }
 
-async function runLesson() {
+// Leave and come back: the finished steps are kept on this device, per student.
+const PROG = (() => { let who = 'guest'; try { who = JSON.parse(localStorage.getItem('ahub:student'))?.id ?? 'guest'; } catch {} return `ahub:prog:bdac:${who}`; })();
+const progLoad = () => { try { const p = JSON.parse(localStorage.getItem(PROG)); return p && p.next > 0 && Date.now() - p.at < 21 * 864e5 ? p : null; } catch { return null; } };
+const progSave = (next) => { try { localStorage.setItem(PROG, JSON.stringify({next, level, streak, results, known, detourLog, feedbackLog, at: Date.now()})); } catch {} };
+const progClear = () => { try { localStorage.removeItem(PROG); } catch {} };
+async function runLesson(back = null) {
 	results.length = 0;
 	detourLog.length = 0;
 	feedbackLog.length = 0;
 	for (const t of TASKS) t.detours = 0;
 	for (const k of Object.keys(known)) delete known[k];
-	for (let i = 0; i < TASKS.length; i++) {
+	if (back) { results.push(...back.results); detourLog.push(...back.detourLog); feedbackLog.push(...back.feedbackLog); Object.assign(known, back.known); level = back.level; streak = back.streak; }
+	for (let i = back?.next ?? 0; i < TASKS.length; i++) {
 		if (TASKS[i].skipFast && level === 3) continue;
 		await runTask(i);
+		progSave(i + 1);
 	}
 	taskIndex = TASKS.length;
 	renderProgress('סיום');
@@ -1496,6 +1503,7 @@ async function runLesson() {
 }
 
 function summary() {
+	progClear();
 	const clean = results.filter((r) => !r.mistakes && !r.hints && !r.revealed).length;
 	const hints = results.reduce((a, r) => a + r.hints, 0);
 	const mistakes = results.reduce((a, r) => a + r.mistakes, 0);
@@ -1557,7 +1565,14 @@ function welcome() {
 			figure({}),
 		]),
 	]));
-	start.addEventListener('click', () => runLesson(), {once: true});
+	const saved = progLoad();
+	if (saved) {
+		start.textContent = 'ממשיכים מאיפה שעצרתי';
+		const over = el('button', {type: 'button', className: 'btn ghost', textContent: 'להתחיל מההתחלה'});
+		over.addEventListener('click', () => { progClear(); location.reload(); });
+		start.after(over);
+	}
+	start.addEventListener('click', () => runLesson(saved), {once: true});
 }
 
 // ---------------------------------------------------------------------------

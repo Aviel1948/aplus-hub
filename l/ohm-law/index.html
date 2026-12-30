@@ -104,7 +104,7 @@ header .sp{flex:1}
 .sent .pre,.sent .post{color:var(--dim);font-weight:700}
 #intro .name input{width:min(280px,70vw);font:700 20px Heebo,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:#0a1036;color:#fff}
 .cls{display:inline-block;padding:4px 12px;border-radius:99px;background:rgba(61,220,151,.15);border:1px solid var(--net);font-weight:700}
-body.work #stage{max-height:34vh;width:auto;max-width:100%}
+body.work #stage{max-height:34vh;width:100%}
 body.work #cap{display:none}
 body.work .stage-steps{display:none}
 @media (orientation:landscape) and (min-width:900px){body.work main{grid-template-columns:1.25fr 1fr;align-items:start}body.work header,body.work #chips{grid-column:1/-1}body.work #stage{max-height:none;width:100%;position:sticky;top:10px}body.work #work{grid-row:span 3}}
@@ -157,6 +157,7 @@ body.lab #cap{display:none}
 body.work #cap:not([hidden]){display:block;min-height:0;font-size:16px}
 [hidden]{display:none!important}
 .gv{display:inline-block;margin-inline-start:8px;padding:1px 10px;border-radius:8px;background:rgba(255,255,255,.08)}
+@media (max-width:560px){.paper .ttl{flex-wrap:wrap}.paper .ttl .date{position:static;width:100%;text-align:end}}
 </style>
 </head>
 <body>
@@ -183,6 +184,6 @@ body.work #cap:not([hidden]){display:block;min-height:0;font-size:16px}
 </main>
 <audio id="voice" preload="auto"></audio>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<script type="module" src="js/main.js?v=2612-1826"></script>
+<script type="module" src="js/main.js?v=3012-r1"></script>
 <script type="module" src="../../app/js/feed-bridge.js?v=2612-1826"></script></body>
 </html>

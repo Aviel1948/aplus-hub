@@ -353,6 +353,19 @@ export const LESSONS = [
 		"codes": [
 			"G8-PHY-SPC-01"
 		]
+	},
+	{
+		"num": 26,
+		"id": "parallelogram",
+		"title": "כלל המקבילית וכוח שקול",
+		"subject": "פיזיקה",
+		"grade": "ח׳",
+		"minutes": 45,
+		"path": "l/parallelogram/",
+		"classes": [
+			"h-mada"
+		],
+		"codes": []
 	}
 ];
 export const CLASSES = [

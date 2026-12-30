@@ -9,6 +9,8 @@ import * as T from './content.js?v=2612-1826';
 import * as N from './net.js?v=2612-1826';
 import {CLASS_KEYS} from './classes.js?v=2612-1826';
 import {FEED, ask, begin} from './feed.js?v=2612-1826';
+import {progress} from './resume.js?v=3012-r1';
+const P = progress('resistors');
 
 begin('resistors', 23);
 
@@ -41,7 +43,8 @@ const showName = () => {
 	$('#who').textContent = NICK ? `${NICK}${CLASS ? ' · ' + CLASS.title : ''}` : '';
 };
 showName();
-$('#notme').onclick = () => { NICK = ''; store('ahub:nick'); showName(); $('#nick').value = ''; $('#nick').focus(); };
+P.offer($('#go'));
+$('#notme').onclick = () => { NICK = ''; store('ahub:nick'); showName(); P.offer($('#go')); $('#nick').value = ''; $('#nick').focus(); };
 
 // ---- Voice and captions ----------------------------------------------------------------------------
 const hashText = (s) => { let h = 5381; for (const ch of s) h = ((h * 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(16); };
@@ -102,12 +105,16 @@ async function playBeat(b) {
 // Talk over the work panel (the panel stays; the caption shows what is said).
 async function say(b) { $('#cap').hidden = false; await playBeat(b); }
 async function playVideo(list, {keepWork = false} = {}) {
+	const id = (i) => `v-${hashText(list[i].beats[0]?.s ?? '')}`; // a finished part is not played again on a return
+	if (list.every((_, i) => P.done(id(i)))) return;
 	if (!keepWork) { document.body.classList.remove('work', 'lab'); work.hidden = true; }
 	$('#ctrl').hidden = false; $('#cap').hidden = false;
 	for (let i = 0; i < list.length; i++) {
+		if (P.done(id(i))) continue;
 		restart = false;
 		for (const b of list[i].beats) { await playBeat(b); if (restart) break; }
 		if (restart) { i--; continue; }
+		P.mark(id(i));
 	}
 	$('#ctrl').hidden = true;
 }
@@ -164,7 +171,8 @@ async function dictate(lines) {
 	const steps = []; let cur = [];
 	for (const l of lines) { cur.push(l); if ((l.s && l.kind !== 'h') || l.kind === 'table') { steps.push(cur); cur = []; } }
 	let done = 0;
-	for (const st of steps) {
+	for (const [n, st] of steps.entries()) {
+		if (P.done(`d-${part}-${n}`)) { done += st.length; continue; }
 		screen(`<h2>כותבים במחברת</h2><p class="dim">שומעים שורה, כותבים אותה, ואז לוחצים "כתבתי".</p>${paper(lines.slice(0, done + st.length), done)}<div class="row stick"><button class="b y big" id="wrote">כתבתי ✓</button><button class="b" id="rep">לשמוע שוב</button></div>`);
 		$('#cap').hidden = true;
 		const btn = $('#wrote'); let on = true;
@@ -173,7 +181,7 @@ async function dictate(lines) {
 		$('#rep').onclick = () => { speak.cancel?.(); AU.pause(); read(); };
 		read();
 		await waitButton(btn, lineSec(st), 'כתבתי ✓');
-		on = false; speak.cancel?.(); AU.pause(); done += st.length;
+		on = false; speak.cancel?.(); AU.pause(); done += st.length; P.mark(`d-${part}-${n}`);
 	}
 	document.body.classList.remove('note'); $('#cap').hidden = false;
 	FEED.emit('copy', {id: `dict-${part}`, sec: Math.round((Date.now() - t0) / 1000)});
@@ -184,7 +192,8 @@ $('#go').onclick = async () => {
 	if (!NICK) { const v = $('#nick').value.trim(); if (v.length < 2) { $('#nick').focus(); $('#nick').placeholder = 'כתבו שם כדי להתחיל'; return; } NICK = v; store('ahub:nick', v); showName(); }
 	$('#intro').hidden = true;
 	AU.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; AU.play().catch(() => {});
-	await voiceReady; FEED.emit('start');
+	await voiceReady; if (!P.load()) FEED.emit('start');
+	if (P.data.items) STATE.items = P.data.items;
 	const steps = {
 		'': async () => { chips(0); await playVideo(T.OPEN); await dictate(T.DICT.basics); },
 		series: async () => { chips(1); await playVideo(T.SERIES); },
@@ -196,11 +205,12 @@ $('#go').onclick = async () => {
 		q: questions, end: finish,
 	};
 	let go = false; const j = q.get('jump') ?? '';
-	for (const [id, f] of Object.entries(steps)) { if (id === j) go = true; if (go) { STATE.stage = id || 'open'; St.clearAll(); await f(); } }
+	for (const [id, f] of Object.entries(steps)) { if (id === j) go = true; if (go && !P.done(`s-${id}`)) { STATE.stage = id || 'open'; St.clearAll(); await f(); P.data.items = STATE.items; if (id !== 'end') P.mark(`s-${id}`); } }
 };
 
 // ---- The student connects the circuit ----------------------------------------------------------------------
 async function build(b) {
+	if (P.done('b-' + b.net)) return;
 	const net = T.NETS[b.net](), ids = N.leaves(net).map((n) => n.id), want = N.canon(net);
 	screen(`<h2>${b.title}</h2><p class="q">${rich(b.text)}</p><p class="dim">נוגעים בנקודה צהובה, ואז בנקודה שנייה: נוצר תיל. נוגעים שוב באותן שתי נקודות: התיל נעלם.</p><div id="fb"></div><div class="row" id="bt"><button class="b y" id="chk">בדיקה</button><button class="b" id="un">ביטול תיל</button><button class="b" id="rs">להתחיל מחדש</button></div>`, 'lab');
 	const fb = $('#fb'), B = St.build(net, b.V);
@@ -227,10 +237,12 @@ async function build(b) {
 	fb.innerHTML = `<div class="fb good">${b.net === 'S' ? 'חיבור בטור: אותו זרם בשני הנגדים.' : b.net === 'P' ? 'חיבור במקביל: הזרם מתחלק בין שני הענפים.' : 'מעגל משולב: כל הזרם עובר ב-' + rich('[[R1]]') + ', ואז מתפצל.'}<div class="row" style="margin-top:8px"><button class="b y" id="nx">הבא ←</button></div></div>`;
 	say(T.BUILD_TALK.good);
 	await waitButton($('#nx'), 3, 'הבא ←');
+	P.data.items = STATE.items; P.mark('b-' + b.net);
 }
 
 // ---- A worked example: the board, then the notebook ----------------------------------------------------------
 async function example(ex) {
+	if (P.done('ex-' + ex.net)) return;
 	St.clearAll(); await playVideo([ex]);
 	const lines = ex.beats.flatMap((b) => (b.do ?? []).flatMap(([c, a]) => (c === 'line' ? [a] : c === 'board' ? a.lines : [])));
 	St.board(null);
@@ -239,7 +251,7 @@ async function example(ex) {
 	speak({...T.COPY_TALK, c: ''});
 	await waitButton($('#cp'), [90, 120, 60][rateI], 'העתקתי ✓');
 	document.body.classList.remove('note');
-	FEED.emit('copy', {id: ex.net});
+	FEED.emit('copy', {id: ex.net}); P.mark('ex-' + ex.net);
 }
 
 // ---- Questions --------------------------------------------------------------------------------------------------
@@ -252,6 +264,7 @@ async function questions() {
 }
 const near = (a, b) => Math.abs(a - b) <= 0.011;
 async function question(it, i, n) {
+	if (P.done('q-' + it.id)) return;
 	const rec = {id: it.id, first: true}, t = it.kind === 'reduce' ? null : ask(it.id, it.skill); STATE.items.push(rec);
 	const net = T.NETS[it.net]();
 	St.clearAll(); St.circuit({net, V: it.V ?? null});
@@ -276,6 +289,7 @@ async function question(it, i, n) {
 	$('#fb').innerHTML = `<div class="fb good">${rec.first ? 'נכון מהניסיון הראשון!' : 'הפתרון:'}${it.solve ? '<br>' + it.solve.map(rich).join('<br>') : ''}<div class="row" style="margin-top:8px"><button class="b y" id="nx">${it.kind === 'mc' ? 'הבא ←' : 'כתבתי במחברת, הבא ←'}</button></div></div>`;
 	$('#nx').scrollIntoView({block: 'nearest'});
 	await click($('#nx'));
+	P.data.items = STATE.items; P.mark('q-' + it.id);
 }
 // A number in #ans: a hint after the first miss, the solution after the second.
 async function askNum(want, hint, mis, solve, rec, t, tag) {
@@ -332,7 +346,7 @@ async function reduceSteps(it, net, rec, top, i) {
 // ---- The end -------------------------------------------------------------------------------------------------------
 async function finish() {
 	chips(5); await playVideo(T.END); await dictate(T.DICT.summary);
-	STATE.done = true; FEED.emit('finish');
+	STATE.done = true; FEED.emit('finish'); P.clear();
 	const first = STATE.items.filter((r) => r.first).length, n = STATE.items.length;
 	store('ahub:resistors', {first, n, at: Date.now(), cls: CLASS?.id ?? null});
 	St.circuit({net: T.NETS.ch(), V: 30, meters: 'I'});

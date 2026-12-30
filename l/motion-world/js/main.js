@@ -429,7 +429,15 @@ async function runBeat(b, s0) {
 async function playSeq(beats, s0 = scn.b, {wb: onBoard = false} = {}) {
 	const before = [], base = WB.lines.length;
 	let s = s0, i = 0;
+	const first = SEQ++ === 0; // the first explanation after a save point: its place is kept beat by beat
+	if (first && RESUME_BEAT) {
+		const to = Math.min(RESUME_BEAT, beats.length - 1); RESUME_BEAT = 0;
+		for (; i < to; i++) { before[i] = s; if (beats[i].set) s = nextState(s, beats[i].set); if (onBoard && paceOk(beats[i]) && beats[i].w) wbAdd(beats[i].w, {anim: false}); }
+		sceneSet(s);
+		for (let j = i - 1; j >= 0; j--) if (beats[j].shot) { flyTo(beats[j].shot, 0.6); break; }
+	}
 	while (i < beats.length) {
+		if (first && i > 0) savePos(CUR, CURSUB, i);
 		before[i] = s;
 		if (!paceOk(beats[i])) { if (beats[i].set) { s = nextState(s, beats[i].set); sceneTo(s, 1.2); } i++; continue; }
 		const r = await runBeat(beats[i], s);
@@ -697,9 +705,14 @@ function stateBefore(n) {
 // and the refresh of what the entry questions ask.
 async function partOpening() {
 	dots(0);
-	await chapter('פתיחה', C.LESSON.title, 'מה רואים היום, ומה נעשה בשיעור');
-	scn.b = await playSeq(C.OPEN_WORLD, scn.b);
-	await boardSeq(C.TODAY);
+	const k = takeSub();
+	if (k < 2) {
+		await chapter('פתיחה', C.LESSON.title, 'מה רואים היום, ומה נעשה בשיעור');
+		scn.b = await playSeq(C.OPEN_WORLD, scn.b);
+		savePos(0, 2);
+	} else for (const b of C.OPEN_WORLD) if (b.set) scn.b = nextState(scn.b, b.set);
+	if (k >= 2) sceneSet(scn.b);
+	if (k < 3) { await boardSeq(C.TODAY); savePos(0, 3); }
 	await boardSeq(C.REFRESH);
 	await boardClose();
 }
@@ -933,31 +946,32 @@ const ORDER = ['open', 'entry', 'c1', 'c2', 'c3', 'ex1', 'c4', 'c5', 'final', 'e
 const POS_KEY = (() => { let who = 'guest'; try { who = JSON.parse(localStorage.getItem('ahub:student'))?.id ?? 'guest'; } catch {}
 	return `ahub:pos:${location.pathname.split('/l/')[1]?.split('/')[0] || C.LESSON.id}:${who}`; })();
 const KEEP = ['level', 'know', 'plus', 'streak', 'bestStreak', 'cards', 'gift', 'firstTry', 'asked', 'badges', 'misHits', 'path', 'rank', 'section', 'sections', 'helped', 'bonus', 'photos', 'copies', 'paceLog'];
+let CURSUB = 0, SEQ = 0, RESUME_BEAT = 0, RESUME_PART = -1; // the beat inside the explanation that is playing now
 let CUR = 0, RESUME_SUB = 0; // the part now, and where inside it a returning student continues (once)
-function savePos(part, sub = 0) {
-	CUR = part;
+function savePos(part, sub = 0, beat = 0) {
+	CUR = part; CURSUB = sub; if (!beat) SEQ = 0; if (part !== RESUME_PART) RESUME_BEAT = 0;
 	window.AHUB_PLACE = ORDER[part] + (sub ? `·${sub}` : ''); // for the teacher's live screen (feed-bridge pings it)
 	if (FAST || BOT) return;
-	try { localStorage.setItem(POS_KEY, JSON.stringify({part, sub, at: Date.now(), pace, st: Object.fromEntries(KEEP.filter((k) => k in st).map((k) => [k, st[k]]))})); } catch {}
+	try { localStorage.setItem(POS_KEY, JSON.stringify({part, sub, beat, at: Date.now(), pace, st: Object.fromEntries(KEEP.filter((k) => k in st).map((k) => [k, st[k]]))})); } catch {}
 }
 function loadPos() {
 	try {
 		const p = JSON.parse(localStorage.getItem(POS_KEY));
-		return p && p.part > 0 && p.part < ORDER.length - 1 && Date.now() - p.at < 21 * 864e5 ? p : null;
+		return p && (p.part > 0 || p.sub > 0 || p.beat > 0) && p.part < ORDER.length - 1 && Date.now() - p.at < 21 * 864e5 ? p : null;
 	} catch { return null; }
 }
 const clearPos = () => { try { localStorage.removeItem(POS_KEY); } catch {} };
-const takeSub = () => { const k = RESUME_SUB; RESUME_SUB = 0; return k; };
+const takeSub = () => { const k = RESUME_SUB; RESUME_SUB = 0; if (k) savePos(CUR, k); return k; };
 const SCENE_AT = [0, 0, 1, 2, 3, 4, 4, 5, 6, 6];
 async function run() {
 	const SAVED = START || FAST || BOT ? null : loadPos();
 	const jump = START ?? (SAVED ? ORDER[SAVED.part] : 'open');
 	const from = Math.max(0, ORDER.indexOf(jump));
 	sceneSet(stateBefore(SCENE_AT[from]));
-	if (SAVED) { RESUME_SUB = SAVED.sub ?? 0; Object.assign(st, SAVED.st); if (['fast', 'slow', 'normal'].includes(SAVED.pace)) pace = SAVED.pace; }
+	if (SAVED) { RESUME_SUB = SAVED.sub ?? 0; RESUME_BEAT = SAVED.beat ?? 0; RESUME_PART = SAVED.part; Object.assign(st, SAVED.st); if (['fast', 'slow', 'normal'].includes(SAVED.pace)) pace = SAVED.pace; }
 	else if (from > 1) st.level = 2;
 	$('#top').classList.add('on'); $('#pace').classList.add('on'); paintPace(); setTrack(); setPlus(); dots(from);
-	if (from === 0 && !NO_ONB) await onboarding();
+	if (from === 0 && !SAVED && !NO_ONB) await onboarding();
 	if (from <= 0) { savePos(0); await partOpening(); }
 	if (from <= 1) { savePos(1); await partEntry(); }
 	if (from <= 2) { savePos(2); await partConcept(C.CONCEPTS[0], 0, 2); }
