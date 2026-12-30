@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>מכונת הכוכבים · A⁺-Hub</title>
+<style>
+@font-face{font-family:Heebo;font-weight:400;src:url(fonts/heebo-hebrew-400.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010}
+@font-face{font-family:Heebo;font-weight:700;src:url(fonts/heebo-hebrew-700.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010}
+@font-face{font-family:Heebo;font-weight:400;src:url(fonts/heebo-latin-400.woff2) format('woff2');unicode-range:U+0000-00FF}
+@font-face{font-family:Heebo;font-weight:700;src:url(fonts/heebo-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:#f3f5f8;font:400 20px/1.55 Heebo,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button,a.btn{font:inherit;color:inherit;cursor:pointer;text-decoration:none}
+body{display:grid;grid-template-rows:auto 1fr;height:100dvh}
+header{display:flex;gap:10px;align-items:center;padding:10px 14px}header img{height:26px}
+#map{display:flex;gap:4px;flex:1;justify-content:center}
+#map button{border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:14px;line-height:1.2;padding:4px 7px;min-height:48px;opacity:.6;border-radius:12px}
+#map b{width:26px;height:26px;border-radius:50%;border:2px solid var(--ln);display:grid;place-items:center;font-size:14px}
+#map .open{opacity:1}#map .now{opacity:1;background:var(--card);font-weight:700}#map .now b{background:var(--ac);color:#111;border-color:var(--ac)}
+.tb{border:1px solid var(--ln);background:none;border-radius:12px;min-height:48px;padding:4px 14px;font-size:16px}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(330px,1fr);gap:12px;padding:0 14px 14px;min-height:0}
+#stage{min-width:0;min-height:0;position:relative;overflow:hidden}#stage canvas{position:absolute;inset:0;display:block}
+#panel{background:var(--card);border-radius:20px;padding:20px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+h2{margin:0;font-size:18px;font-weight:700;color:var(--ac)}h3{margin:10px 0 6px;font-size:17px}p{margin:0}
+.say{font-size:23px;line-height:1.5}.big{font-size:22px;font-weight:700}.f{font-size:34px;font-weight:700;text-align:center;color:var(--ac)}
+.n{direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+#b{display:grid;gap:10px;margin-top:auto}#x{display:grid;gap:10px}#x:empty{display:none}
+.btn{display:block;text-align:center;border:2px solid var(--ln);background:none;border-radius:16px;min-height:60px;padding:12px 16px;font-size:21px;font-weight:700}
+.btn.main{background:var(--ac);border-color:var(--ac);color:#111}.btn.num{font-size:28px}.btn:disabled{opacity:.35}
+#b:has(.num){grid-template-columns:repeat(3,1fr)}
+.row{display:flex;flex-wrap:wrap;gap:8px}.sw{border:2px solid var(--ln);background:none;border-radius:14px;min-height:52px;min-width:52px;padding:6px 12px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:18px}
+.sw i{width:18px;height:18px;border-radius:50%}.sw.dot i{width:28px;height:28px}.sw.on{border-color:#fff;box-shadow:0 0 0 2px #fff;font-weight:700}
+.cnt{display:flex;justify-content:space-around;gap:10px;font-size:20px;border:1px solid var(--ln);border-radius:14px;padding:10px;font-variant-numeric:tabular-nums}.cnt b{font-size:26px}.cnt.col{flex-direction:column;align-items:center}
+#tools .btn{flex:1 1 40%;min-height:54px;font-size:18px;padding:8px}
+.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.gal img{width:100%;border-radius:50%;display:block}
+#panel.busy .row,#panel.busy #b{opacity:.4;pointer-events:none}
+#rest{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;gap:26px;text-align:center;font-size:26px;z-index:5}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:minmax(0,.72fr) minmax(0,1fr)}header{flex-wrap:wrap}#map{order:3;flex-basis:100%}header img{margin-inline-end:auto}}
+@media (max-width:640px){#map span{display:none}.say{font-size:19px}main{grid-template-columns:1fr;grid-template-rows:42% minmax(0,1fr)}}
+</style></head>
+<body>
+<header><img src="brand/logo-white.svg" alt="A⁺-Hub"><nav id="map" aria-label="שלבי הלומדה"></nav><button class="tb" id="snd-b"></button><button class="tb" id="pause-b">הפסקה</button></header>
+<main><div id="stage"></div><section id="panel" aria-live="polite"></section></main>
+<div id="rest" hidden><div>הפסקה.<br>הכול נשמר. אפשר לחזור מתי שרוצים.</div><button class="btn main" id="back-b">אני חוזרת</button></div>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<script type="module" src="js/main.js"></script>
+</body></html>
