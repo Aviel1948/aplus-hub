@@ -29,8 +29,8 @@ form { display: grid; gap: 16px; }
 		<!-- 1 · class code (it opens the class list) -->
 		<form id="f1" novalidate>
 			<label>קוד כיתה
-				<input id="code" class="code" maxlength="6" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="H7K2QX" required>
-				<span class="dim">6 תווים. הקוד כתוב על הלוח ובמסך המורה. סרקתם את הברקוד של הכיתה? הקוד כבר כאן.</span>
+				<input id="code" class="code" maxlength="9" autocomplete="off" autocapitalize="characters" inputmode="text" placeholder="H7K2QX" required>
+				<span class="dim">6 תווים, ולפעמים גם מקף ומספר הלומדה. הקוד כתוב על הלוח ובמסך המורה. סרקתם את הברקוד של הכיתה? הקוד כבר כאן.</span>
 			</label>
 			<div class="err" id="err1" role="alert"></div>
 			<button class="btn" id="go1">ממשיכים ←</button>
@@ -80,13 +80,13 @@ import {setOnly} from '../js/stations.js';
 header('../');
 const q = new URLSearchParams(location.search);
 // ?next: a lesson of this site to go back to after signing in (the lesson sent the student here).
-const next = (() => {
+let next = (() => {
 	const n = q.get('next'); if (!n) return null;
 	try { const u = new URL(n, location.href); return u.origin === location.origin && /\/l\/[a-z0-9-]+\//.test(u.pathname) ? u.pathname + u.search : null; } catch { return null; }
 })();
 if (DEMO) { $('#demo').hidden = false; $('#demoin').onclick = async (e) => { e.preventDefault(); await demoLoginAs(); location.href = next ?? '../me/'; }; }
 // A lesson's own QR (?c=…&next=…/l/<id>/): the screen names the lesson, and only that lesson is offered.
-const lesson = LESSONS.find((l) => l.id === next?.match(/\/l\/([a-z0-9-]+)\//)?.[1]);
+let lesson = LESSONS.find((l) => l.id === next?.match(/\/l\/([a-z0-9-]+)\//)?.[1]);
 setOnly(next ? lesson?.id : null);
 if (lesson) { $('#lsn').hidden = false; $('#lsn b').textContent = lesson.title; }
 if (next) {
@@ -103,7 +103,7 @@ const MSG = {
 	too_many: 'נוספו כבר הרבה שמות מהמכשיר הזה. פנו למורה.',
 	server: 'יש בעיה בחיבור. נסו שוב עוד רגע, או היכנסו בגישה פתוחה.',
 };
-let CODE = '', NAMES = [];
+let CODE = '', NAMES = [], byCode = false;
 const step = (n) => { $('#f1').hidden = n !== 1; $('#s2').hidden = n !== 2; $('#f3').hidden = n !== 3; };
 
 async function loadClass(code) {
@@ -156,8 +156,18 @@ $('#f3').addEventListener('submit', async (ev) => {
 $('#f1').addEventListener('submit', (ev) => {
 	ev.preventDefault();
 	const code = $('#code').value.trim().toUpperCase();
-	if (!/^[A-Z0-9]{6}$/.test(code)) { $('#err1').textContent = 'קוד הכיתה הוא 6 תווים.'; return; }
-	loadClass(code);
+	// "H7K2QX-25": the class code and a lesson's number open that lesson only, like its barcode.
+	const m = /^([A-Z0-9]{6})(?:[-־–\s]+(\d{1,2}))?$/.exec(code);
+	if (!m) { $('#err1').textContent = 'קוד הכיתה הוא 6 תווים, ואפשר להוסיף מקף ומספר לומדה.'; return; }
+	if (byCode) { byCode = false; next = lesson = null; setOnly(null); $('#lsn').hidden = true; } // an earlier lesson code no longer counts
+	if (m[2]) {
+		byCode = true;
+		lesson = LESSONS.find((l) => l.num === +m[2]);
+		if (!lesson) { $('#err1').textContent = `אין לומדה מספר ${m[2]}. בדקו את הקוד מול המורה.`; return; }
+		next = new URL(`../../${lesson.path}`, location.href).pathname; setOnly(lesson.id);
+		$('#lsn').hidden = false; $('#lsn b').textContent = lesson.title;
+	}
+	loadClass(m[1]);
 });
 // Open access: a fixed code so a class can always work. The lessons then save nothing (feed-bridge.js).
 $('#f4').addEventListener('submit', (ev) => {

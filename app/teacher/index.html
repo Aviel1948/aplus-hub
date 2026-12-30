@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" class="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>A⁺-Hub · האזור של המורה</title>
+<title>A⁺-Hub · דף הבית של המורה</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
 <link rel="stylesheet" href="../css/app.css">
 <script src="../js/icons.js"></script>
@@ -25,43 +25,123 @@
 .spark i { flex: 1; background: var(--info); border-radius: 4px 4px 0 0; min-height: 3px; }
 .growth { display: flex; align-items: center; gap: 10px; }
 [hidden] { display: none !important; }
-/* Phone first: compact class cards, lessons folded, one sheet per lesson, tabs at the bottom. */
-.cls-top { display: flex; align-items: baseline; gap: 8px; }
-.cls-top h2 { margin: 0; }
-.cls-acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-.cls-acts .btn { justify-content: center; text-align: center; min-height: 48px; padding: 8px 6px; }
-details.ls { border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
-details.ls > summary { list-style: none; cursor: pointer; padding: 12px 14px; font-weight: 800; display: flex; gap: 8px; align-items: center; min-height: 48px; }
-details.ls > summary::-webkit-details-marker { display: none; }
-details.ls > summary::after { content: '▾'; margin-inline-start: auto; transition: transform .2s; }
-details.ls[open] > summary::after { transform: rotate(180deg); }
-.ls-list { display: grid; gap: 6px; padding: 0 8px 8px; }
-.ls-row { font: inherit; color: inherit; text-align: start; display: flex; gap: 10px; align-items: center; width: 100%; padding: 12px; min-height: 52px; border-radius: 12px; background: var(--card); border: 1px solid var(--line); cursor: pointer; }
-.ls-row .t { flex: 1; line-height: 1.3; }
-.ls-row .f { font-size: 12px; color: var(--soft); white-space: nowrap; }
-.sheet-acts { display: grid; gap: 8px; }
-.sheet-acts a, .sheet-acts button { font: inherit; color: inherit; text-decoration: none; display: flex; gap: 12px; align-items: center; padding: 14px; min-height: 56px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); cursor: pointer; text-align: start; }
-.sheet-acts .ic { font-size: 22px; width: 28px; text-align: center; }
-.sheet-acts small { display: block; color: var(--soft); font-size: 13px; }
-.sheet-acts .main { background: var(--plus); color: var(--deep); border-color: transparent; font-weight: 800; }
-.sheet-sec { font-size: 13px; color: var(--soft); font-weight: 800; margin: 6px 2px 0; }
+/* Home: find a lesson → today's classes → the library by grade. */
+.wrap { padding-top: 6px; }
+:focus-visible { outline: 3px solid #8DB4F7; outline-offset: 2px; }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.top { width: min(1180px, 94vw); margin: 0 auto; }
+.tabs { gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+.tabs button { display: inline-flex; gap: 8px; align-items: center; background: none; border-radius: 0; padding: 10px 14px; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.light .tabs button[aria-selected="true"] { background: none; color: var(--info); border-bottom-color: var(--info); }
+.btn.small { gap: 7px; }
+.sec { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 30px 0 12px; }
+.sec h2 { font-size: 24px; }
+
+/* Find a lesson: type, or open the list and pick. */
+.finder { position: relative; }
+.finder svg.i { position: absolute; inset-inline-start: 18px; top: 18px; width: 24px; height: 24px; color: var(--info); pointer-events: none; }
+.light .finder input { width: 100%; min-height: 60px; padding: 12px 54px 12px 110px; font-size: 19px; font-weight: 500; border: 2px solid #B9CDF0; border-radius: 16px; }
+.light .finder input:focus { border-color: var(--info); outline: 4px solid #D6E4FC; outline-offset: 0; }
+.finder .all { position: absolute; inset-inline-end: 9px; top: 10px; font: inherit; font-size: 15px; font-weight: 700; border: 0; background: #E3EDFD; color: var(--info); border-radius: 10px; min-height: 40px; padding: 0 12px; cursor: pointer; }
+.flist { position: absolute; inset-inline: 0; top: calc(100% + 6px); z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 50px rgba(20, 36, 92, .2); max-height: min(440px, 60vh); overflow: auto; padding: 6px; }
+.flist .g { font-size: 14px; font-weight: 800; color: var(--dim); padding: 10px 12px 4px; }
+.flist button { font: inherit; font-size: 16px; color: inherit; width: 100%; text-align: start; display: flex; gap: 12px; align-items: center; padding: 9px 12px; min-height: 46px; border: 0; background: none; border-radius: 10px; cursor: pointer; }
+.flist button b { flex: 1; font-weight: 700; line-height: 1.3; }
+.flist button:hover, .flist button.on { background: #E6EFFD; }
+.flist .none { padding: 18px 12px; color: var(--soft); }
+
+/* A grade has one colour everywhere on this screen. */
+.gr { --g: #2563D9; --gb: #E1ECFD; display: inline-flex; align-items: center; border-radius: 8px; padding: 2px 10px; font-size: 14px; font-weight: 800; color: var(--g); background: var(--gb); white-space: nowrap; }
+[data-g="7"] { --g: #0B7A75; --gb: #DAF3F0; } [data-g="8"] { --g: #1F5FCC; --gb: #E1ECFD; } [data-g="9"] { --g: #6A3FC4; --gb: #ECE4FC; }
+[data-g="10"] { --g: #8A5A00; --gb: #FFF0CC; } [data-g="11"] { --g: #A33C12; --gb: #FDE6DB; } [data-g="12"] { --g: #A8285F; --gb: #FBE1EC; }
+.meta { display: flex; gap: 6px 14px; align-items: center; flex-wrap: wrap; color: var(--soft); font-size: 15px; }
+.meta .tm { display: inline-flex; gap: 5px; align-items: center; } .meta .tm svg { width: 17px; height: 17px; }
+
+/* My classes: pick today's lesson, then show its barcode or go live. */
+.home { display: grid; grid-template-columns: minmax(0, 1fr) 316px; gap: 30px; align-items: start; }
+.classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 12px; }
+[data-tab="mycls"] { display: none !important; }
+@media (max-width: 1040px) {
+	.home { grid-template-columns: minmax(0, 1fr); } [data-tab="mycls"] { display: inline-flex !important; }
+	#tab-classes .h-cls, #tab-classes.cls-only .h-lib { display: none; } #tab-classes.cls-only .h-cls { display: block; }
+}
+.cls-card { padding: 0; overflow: hidden; border-top: 4px solid var(--g); display: flex; flex-direction: column; }
+.cls-card .hd { display: flex; align-items: center; gap: 8px; padding: 12px 16px 2px; }
+.cls-card .hd h3 { font-size: 21px; font-weight: 900; line-height: 1.2; }
+.light .code { color: var(--ink); }
+.codebtn { font: inherit; font-size: 15px; cursor: pointer; border: 1px dashed #A9BEE2; background: var(--surface); border-radius: 8px; padding: 3px 6px 3px 10px; margin-inline-start: auto; }
+.cls-card .st { padding: 0 16px 10px; color: var(--soft); font-size: 15px; display: flex; gap: 4px 12px; flex-wrap: wrap; }
+.cls-card .st .hot { color: var(--almost); font-weight: 700; }
+.lnk { white-space: nowrap; font: inherit; font-size: inherit; font-weight: 700; color: var(--info); background: none; border: 0; padding: 4px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #A9C4F3; }
+.cls-card .td { padding: 2px 16px 12px; display: grid; gap: 8px; margin-top: auto; }
+.cls-card label { font-size: 14px; color: var(--soft); gap: 4px; }
+.light .cls-card select { font-size: 16px; font-weight: 700; min-height: 46px; padding: 6px 10px; border-radius: 12px; width: 100%; text-overflow: ellipsis; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cls-card .ft { display: flex; gap: 14px; padding: 8px 16px; background: var(--surface); border-top: 1px solid var(--line); font-size: 15px; }
+
+/* The library: one grade at a time. */
+.grades { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.grades button { font: inherit; font-weight: 800; font-size: 17px; color: var(--soft); background: #fff; border: 1px solid var(--line); border-radius: 12px; min-height: 48px; padding: 0 16px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+.grades button small { font-size: 14px; font-weight: 700; color: var(--dim); }
+.grades button[aria-pressed="true"] { background: var(--g, var(--info)); border-color: var(--g, var(--info)); color: #fff; } .grades button[aria-pressed="true"] small { color: #fff; }
+.light .grades select { font-size: 16px; min-height: 48px; padding: 6px 12px; border-radius: 12px; border-color: var(--line); margin-inline-start: auto; }
+.lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; }
+.les { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
+.les h3 { font-size: 18px; line-height: 1.3; }
+.les h3 button { font: inherit; color: inherit; text-align: start; background: none; border: 0; padding: 0; cursor: pointer; } .les h3 button:hover { color: var(--info); text-decoration: underline; text-underline-offset: 4px; }
+.les p { margin: 0; font-size: 15px; color: var(--soft); line-height: 1.45; }
+.les .to { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: auto; padding-top: 4px; }
+.qbtn { font: inherit; font-size: 15px; font-weight: 800; color: var(--info); background: #E9F1FE; border: 1px solid #C2D6F8; border-radius: 10px; min-height: 40px; padding: 0 12px; display: inline-flex; gap: 7px; align-items: center; cursor: pointer; }
+.qbtn:hover { background: #D9E7FD; }
+.qbtn.add { color: var(--ink); background: #fff; border-color: #C4D4EC; }
+
+/* One lesson */
+dialog { width: min(780px, 94vw); }
+.x { margin-inline-start: auto; font: inherit; border: 0; background: var(--surface); border-radius: 10px; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; color: var(--soft); flex: none; }
+.dhead { display: flex; gap: 12px; align-items: start; } .dhead h2 { font-size: 24px; margin-bottom: 6px; }
+.acl { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.acl > div { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; padding: 8px 14px; min-height: 58px; border-top: 1px solid var(--line); } .acl > div:first-child { border-top: 0; }
+.acl > div.on { background: #F3F8FF; }
+.acl .nm { display: flex; gap: 12px; align-items: center; font-weight: 700; cursor: pointer; min-height: 42px; flex: 1 1 200px; }
+.acl .nm small { font-weight: 500; color: var(--dim); }
+.sw { appearance: none; width: 46px; height: 27px; min-height: 0 !important; padding: 0 !important; border-radius: 99px !important; border: 0 !important; background: #B8C6DF !important; position: relative; cursor: pointer; flex: none; margin: 0; transition: background .15s; }
+.sw::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 21px; height: 21px; border-radius: 50%; background: #fff; transition: inset-inline-start .15s; }
+.sw:checked { background: var(--info) !important; } .sw:checked::after { inset-inline-start: 22px; }
+.files { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px; }
+.files > * { font: inherit; color: inherit; text-decoration: none; text-align: start; display: flex; gap: 12px; align-items: center; padding: 10px 14px; min-height: 56px; border: 1px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; font-weight: 700; line-height: 1.3; }
+.files > *:hover { border-color: var(--info); background: #F7FAFF; } .files svg { color: var(--info); }
+.files small { display: block; font-weight: 500; color: var(--soft); }
+
+/* The barcode of one lesson for one class, ready to project */
+.qrw { display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 26px; align-items: center; }
+.qrbox { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 16px; }
+.qcode { font-size: 40px; font-weight: 900; letter-spacing: .06em; direction: ltr; text-align: right; line-height: 1.15; display: block; font-variant-numeric: tabular-nums; }
+.pick { display: flex; gap: 6px; flex-wrap: wrap; }
+.pick button { font: inherit; font-weight: 700; font-size: 16px; padding: 0 14px; min-height: 42px; border-radius: 10px; border: 1px solid #C4D4EC; background: #fff; color: var(--ink); cursor: pointer; } .pick button[aria-pressed="true"] { background: var(--info); border-color: var(--info); color: #fff; }
+dialog.full { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+dialog.full .dlg { min-height: 100%; align-content: center; padding: 3vh 5vw; } dialog.full .qrw { grid-template-columns: min(66vh, 48vw) 1fr; gap: 4vw; } dialog.full h2 { font-size: clamp(28px, 3.6vw, 54px); } dialog.full .qcode { font-size: clamp(40px, 6vw, 96px); } dialog.full .qtx { font-size: clamp(18px, 1.8vw, 28px); }
+.toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; font-weight: 700; padding: 12px 20px; border-radius: 12px; z-index: 99; }
 @media (max-width: 700px) {
 	.wrap { padding-bottom: 92px; }
-	.tabs { position: fixed; inset: auto 0 0 0; z-index: 30; margin: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); gap: 4px; flex-wrap: nowrap; background: var(--deep, #0b1030); border-top: 1px solid var(--line); }
-	.tabs button { flex: 1; padding: 8px 4px; font-size: 12.5px; line-height: 1.2; }
+	.tabs { position: fixed; inset: auto 0 0 0; z-index: 30; margin: 0; padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); flex-wrap: nowrap; background: #fff; border-top: 1px solid var(--line); border-bottom: 0; }
+	.tabs button { flex: 1; flex-direction: column; gap: 2px; padding: 6px 4px; font-size: 13px; line-height: 1.2; border-bottom: 0; }
 	dialog { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; margin: 0; border-radius: 0; }
 	.dlg { padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); }
-	.cls-card .k .stat b { font-size: 22px; }
+	.qrw, dialog.full .qrw { grid-template-columns: 1fr; gap: 14px; text-align: center; } .qrw .qrbox { max-width: 330px; margin: 0 auto; } .qrw .row { justify-content: center; } .qrw .qcode { text-align: center; }
+	.grades { flex-wrap: nowrap; overflow-x: auto; margin-inline: -3vw; padding-inline: 3vw; } .grades button { flex: none; padding: 0 13px; } .light .grades select { flex: none; margin: 0; }
+	.top .who span { display: none; }
 }
-@media print { header .who, .tabs, .no-print { display: none !important; } body { background: #fff; color: #000; } }
+@media print { header .who, .tabs, .no-print { display: none !important; } body { background: #fff; color: #000; } body:has(dialog[open]) > :not(dialog) { display: none !important; } dialog { position: static; width: auto; box-shadow: none; } }
+@media (max-width: 620px) { .grades { flex-wrap: wrap; overflow: visible; } .grades > button { flex: 1; min-width: 0; padding-inline: 8px; } .grades select { flex: 1 1 100%; width: 100%; min-width: 0; margin: 0; } .home > *, .les { min-width: 0; } }
 </style>
 </head>
 <body>
 <main class="wrap">
 	<div class="tabs" role="tablist">
-		<button role="tab" data-tab="classes" aria-selected="true">👥 הכיתות שלי</button>
-		<button role="tab" data-tab="impact" aria-selected="false">📊 השפעה לאורך השנה</button>
-		<button role="tab" data-tab="materials" aria-selected="false">📖 חומרי מורה</button>
+		<button role="tab" data-tab="classes" aria-selected="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>דף הבית</button>
+		<button role="tab" data-tab="mycls" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5M16 5a3.5 3.5 0 0 1 0 6.5M18 14c2.2 .8 3.5 2.9 3.5 6"/></svg>הכיתות שלי</button>
+		<button role="tab" data-tab="impact" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16M9 16v-4M13.5 16V8M18 16v-6"/></svg>נתוני השנה</button>
+		<button role="tab" data-tab="materials" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg>מערכי שיעור</button>
 	</div>
 	<section id="tab-classes"></section>
 	<section id="tab-class" hidden></section>
@@ -76,6 +156,7 @@ import {header, $, $$, esc, pct, n1, ago, bar} from '../js/ui.js';
 import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, setMission, resetPin, lessonChoices, setLessonAssigned, classRoster, parseRoster, addStudents, removeStudent, lessonMarks, setLessonMark, DEMO} from '../js/api.js';
 import {avatarImg, HEROES} from '../js/model.js';
 import {LESSONS} from '../js/lessons-data.js';
+import {LIBRARY, GRADES, byId, gradeOf, gradeName, timeText, search} from '../js/library.js';
 import {PLANS, planUrl} from '../js/plans.js';
 import {SITE} from '../js/config.js';
 import {STATIONS, ACTIVITIES} from '../js/stations.js?v=2712-yard';
@@ -83,11 +164,11 @@ import QR from '../js/vendor/qrcode.js';
 
 const T = teacherSession();
 if (!T) location.replace('login/');
-header('../', `<span>🏫 ${esc(T?.name ?? '')}</span>${T?.admin ? '<a class="btn ghost small" href="../admin/">⚙ ניהול</a>' : ''}<button class="btn ghost small" id="out">יציאה</button>`);
+header('../', `<span>${esc(T?.name ?? '')}</span>${T?.admin ? '<a class="btn ghost small" href="../admin/">ניהול</a>' : ''}<button class="btn ghost small" id="out">יציאה</button>`);
 $('#out').onclick = () => { logout(); location.href = '../'; };
 
 const show = (id) => { for (const s of ['classes', 'class', 'impact', 'materials']) $(`#tab-${s}`).hidden = s !== id; };
-$$('[data-tab]').forEach((b) => b.onclick = () => { $$('[data-tab]').forEach((x) => x.setAttribute('aria-selected', x === b)); show(b.dataset.tab); if (b.dataset.tab === 'impact') renderImpact(); if (b.dataset.tab === 'materials') renderMaterials(); });
+$$('[data-tab]').forEach((b) => b.onclick = () => { $$('[data-tab]').forEach((x) => x.setAttribute('aria-selected', x === b)); const mine = b.dataset.tab === 'mycls'; show(mine ? 'classes' : b.dataset.tab); $('#tab-classes').classList.toggle('cls-only', mine); if (b.dataset.tab === 'impact') renderImpact(); if (b.dataset.tab === 'materials') renderMaterials(); });
 const joinUrl = (code) => `${SITE}app/join/?c=${code}`;
 // A lesson's own QR: class list → name → straight into this lesson, and no other lesson is offered.
 const lessonUrl = (code, l) => `${joinUrl(code)}&next=${encodeURIComponent(new URL(l.path, SITE).pathname)}`;
@@ -95,111 +176,181 @@ const stationUrl = (l) => `${SITE}${l.path}station/`;
 const avatar = (s) => s.avatar?.hero && HEROES[s.avatar.hero] ? `<img class="mini" src="${avatarImg(s.avatar.hero, '../')}" alt="">` : '<span class="mini" style="display:inline-grid;place-items:center">🎒</span>';
 const kpi = (big, label, small = '') => `<div class="kpi stat"><b>${big}</b><span>${label}</span>${small ? `<small>${small}</small>` : ''}</div>`;
 
-// ── The class list ────────────────────────────────────────────────────────
+// ── Home: find a lesson, my classes, the library ──────────────────────────
+const I = {
+	search: '<circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/>', qr: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2M14 20h2M18 18h2v2h-2"/>',
+	live: '<circle cx="12" cy="12" r="2.5"/><path d="M7.5 7.5a6.4 6.4 0 0 0 0 9M16.5 7.5a6.4 6.4 0 0 1 0 9M4.6 4.6a10.5 10.5 0 0 0 0 14.8M19.4 4.6a10.5 10.5 0 0 1 0 14.8"/>',
+	clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>', plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+	file: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>', key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/>', print: '<path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/>', copy: '<path d="M9 9h11v11H9zM5 15H4V4h11v1"/>',
+	big: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', check: '<path d="M4 12.5l5 5L20 6.5"/>', glasses: '<path d="M3 9h18v5a3 3 0 0 1-3 3h-2.5L13 14h-2l-2.5 3H6a3 3 0 0 1-3-3z"/>', yard: '<path d="M19 20V8M3 20h18"/><circle cx="19" cy="5" r="2.5"/><circle cx="12" cy="17.5" r="2.5"/><circle cx="6" cy="18.5" r="1.5"/>', back: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+};
+const ic = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+const X = `<button class="x" data-close aria-label="סגירה">${ic('x')}</button>`;
+const openDlg = (html) => { $('#dlg').classList.remove('full'); $('#dlgbody').innerHTML = html; if (!$('#dlg').open) $('#dlg').showModal(); $('#dlg').scrollTop = 0; };
+const toast = (t) => { $('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; ($('#dlg').open ? $('#dlg') : document.body).append(d); setTimeout(() => d.remove(), 2600); };
+const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem('ahub:th:' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('ahub:th:' + k, JSON.stringify(v)); } catch {} }};
+const viewUrl = (l) => `${SITE}${l.path}?preview`; // a preview saves nothing
+const gradeTag = (l) => `<span class="gr" data-g="${l.gradeId}">כיתה ${esc(l.grade)}</span>`;
+const meta = (l) => `<div class="meta">${gradeTag(l)}<span class="tm">${ic('clock')}${timeText(l)}</span><span>${esc(l.subject)}</span></div>`;
+
 let CLASSES = [];
-async function renderClasses() {
-	CLASSES = await teacherClasses();
-	const wide = matchMedia('(min-width: 701px)').matches;
-	$('#tab-classes').innerHTML = `<div class="grid g3">${CLASSES.map((c) => `
-		<article class="card cls-card">
-			<div class="cls-top"><h2>${esc(c.title)}</h2><span class="sp"></span><span class="dim">${esc(c.year ?? '')}</span></div>
-			<div class="k">
-				<div class="stat"><b>${c.students}</b><span>תלמידים</span></div>
-				<div class="stat"><b>${c.activeWeek}</b><span>פעילים השבוע</span></div>
-				<div class="stat"><b style="color:${c.attention ? 'var(--almost)' : 'var(--ok)'}">${c.attention}</b><span>צריכים אותך</span></div>
-			</div>
-			<div class="cls-acts">
-				<a class="btn small" href="live/?class=${encodeURIComponent(c.id)}">📡 LIVE</a>
-				<button class="btn ghost small" data-qr="${esc(c.id)}">🔳 ברקוד</button>
-				<button class="btn ghost small" data-open="${esc(c.id)}">📊 נתונים</button>
-			</div>
-			<div class="row"><span class="dim">קוד כיתה</span><span class="code">${esc(c.code)}</span><span class="sp"></span><button class="btn ghost small" data-roster="${esc(c.id)}">👥 תלמידים${c.students ? ` (${c.students})` : ''}</button></div>
-			<details class="ls" ${wide ? 'open' : ''}><summary>📚 הלומדות של הכיתה <span class="dim" data-cn="${esc(c.id)}"></span></summary>
-				<div class="ls-list" data-cl="${esc(c.id)}"><span class="dim">טוען לומדות…</span></div>
-			</details>
-			${c.students ? '' : '<span class="dim" style="color:var(--almost)">הרשימה ריקה: תלמידים לא יוכלו להיכנס עד שתוסיפו שמות.</span>'}
-		</article>`).join('')}</div>`;
-	CLASSES.forEach(fillLessons);
-}
-// A lesson opened from here is a preview: ?preview keeps it from saving anything.
-const viewUrl = (l) => `${SITE}${l.path}?preview`;
-const LS = new Map(); // class id → its lessons
-async function fillLessons(c) {
-	const box = document.querySelector(`[data-cl="${c.id}"]`); if (!box) return;
-	let L; try { L = (await lessonChoices(c.id)).filter((l) => l.assigned); } catch { box.innerHTML = '<span class="dim">לא הצלחנו לטעון את הלומדות</span>'; return; }
-	LS.set(c.id, L);
-	const cn = document.querySelector(`[data-cn="${c.id}"]`); if (cn) cn.textContent = `(${L.length})`;
-	box.innerHTML = L.map((l) => `<button class="ls-row" data-sheet="${esc(c.id)}|${esc(l.id)}"><span aria-hidden="true">📘</span><span class="t">${esc(String(l.num))}. ${esc(l.title)}</span>${PLANS[l.id] ? `<span class="f">📄 ${PLANS[l.id].length}</span>` : ''}<span aria-hidden="true">‹</span></button>`).join('')
-		+ `<button class="ls-row" data-lessons="${esc(c.id)}" style="justify-content:center;color:var(--soft)">➕ שיוך או הסרה של לומדות</button>`;
-	if (!L.length) box.insertAdjacentHTML('afterbegin', '<span class="dim" style="padding:4px 6px">עוד אין לומדות לכיתה.</span>');
-}
-document.addEventListener('click', async (e) => {
-	const sh = e.target.closest('[data-sheet]'); if (sh) { const [cid, lid] = sh.dataset.sheet.split('|'); return openSheet(CLASSES.find((x) => x.id === cid), lid); }
-	const lq = e.target.closest('[data-lqr]'); if (lq) { const [cid, lid, kind] = lq.dataset.lqr.split('|'); return showLessonQR(CLASSES.find((c) => c.id === cid), lid, kind); }
-	const q = e.target.closest('[data-qr]'); if (q) return showQR(CLASSES.find((c) => c.id === q.dataset.qr));
-	const o = e.target.closest('[data-open]'); if (o) return openClass(o.dataset.open);
-	const ls = e.target.closest('[data-lessons]'); if (ls) return openLessons(CLASSES.find((c) => c.id === ls.dataset.lessons));
-	const ro = e.target.closest('[data-roster]'); if (ro) return openRoster(CLASSES.find((c) => c.id === ro.dataset.roster));
-	const mk = e.target.closest('[data-marks]'); if (mk) { const [cid, lid] = mk.dataset.marks.split('|'); return openMarks(CLASSES.find((c) => c.id === cid), lid); }
-	const st = e.target.closest('[data-student]'); if (st) return openStudent(st.dataset.student);
-	const ct = e.target.closest('[data-contact]'); if (ct) { await logContact(ct.dataset.contact); ct.textContent = 'נרשם ✓'; ct.disabled = true; }
-});
-// ── One lesson, everything the teacher needs on one screen: open it, its files, who submitted, go live ──
-const PART_ICON = (t) => /תשובות|פתרונות/.test(t) ? '🔑' : /דף עבודה/.test(t) ? '📝' : /אחרי|סגירה/.test(t) ? '🏁' : '🧭';
-const PART_NOTE = (t) => /תשובות|פתרונות/.test(t) ? 'למורה בלבד, קובץ נפרד' : /דף עבודה/.test(t) ? 'לשליחה לתלמידים לעבודה עצמית' : /אחרי|סגירה/.test(t) ? 'לכתיבה על הלוח בסוף השיעור' : 'לכתיבה על הלוח לפני הלומדה';
-// a stick, a string and stones: the yard activity
-const YARD_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M20 20V7" stroke="#9a6b3f" stroke-width="2" stroke-linecap="round"/><circle cx="20" cy="5" r="3" fill="#ffc21f"/><path d="M2 20h18" stroke="currentColor" stroke-width="1.2"/><ellipse cx="14.5" cy="18.6" rx="2" ry="1.5" fill="#2f86d6"/><ellipse cx="5.5" cy="18" rx="3" ry="2.2" fill="#8b8378"/></svg>';
-function openSheet(c, lessonId) {
-	const l = (LS.get(c.id) || []).find((x) => x.id === lessonId) || LESSONS.find((x) => x.id === lessonId);
-	if (!l) return;
-	const parts = PLANS[l.id] || [];
-	$('#dlgbody').innerHTML = `<div class="row"><h2 style="margin:0">${esc(String(l.num))}. ${esc(l.title)}</h2><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה ✕</button></div>
-		<p class="muted" style="margin:0">${esc(c.title)}</p>
-		<div class="sheet-acts">
-			<a class="main" href="live/?class=${encodeURIComponent(c.id)}&lesson=${encodeURIComponent(l.id)}"><span class="ic">📡</span><span>מתחילים שיעור LIVE עם הלומדה<small style="color:inherit;opacity:.8">ברקוד לכיתה, מעקב חי, חידון כיתתי</small></span></a>
-			<button data-lqr="${esc(c.id)}|${esc(l.id)}|lesson"><span class="ic">🔳</span><span>ברקוד ללומדה הזו<small>התלמיד סורק, בוחר את השם שלו ונכנס ישר אליה. לומדות אחרות לא מוצגות</small></span></button>
-			<a href="${esc(viewUrl(l))}"><span class="ic">👁</span><span>צפייה בלומדה<small>כמו שהתלמידים רואים, בלי לשמור נתונים</small></span></a>
-			${STATIONS[l.id] ? `<div class="sheet-sec">עמדת ההעמקה · משקפי RayNeo</div>
-			<a href="${esc(stationUrl(l))}"><span class="ic">🥽</span><span>פתיחת עמדת ההעמקה<small>${esc(STATIONS[l.id])}</small></span></a>
-			<button data-lqr="${esc(c.id)}|${esc(l.id)}|station"><span class="ic">🔳</span><span>ברקוד לעמדה<small>סורקים במכשיר שמחובר למשקפיים</small></span></button>
-			<div class="sheet-sec">מעקב</div>` : ''}
-			<button data-marks="${esc(c.id)}|${esc(l.id)}"><span class="ic">✔</span><span>מי הגיש<small>מסמנים בסוף השיעור, הגשה = 100</small></span></button>
-			${parts.length || ACTIVITIES[l.id] ? '<div class="sheet-sec">קבצים למורה · פותחים, מדפיסים או משתפים</div>' : '<div class="sheet-sec">ללומדה הזו עוד אין קבצים</div>'}
-			${ACTIVITIES[l.id] ? `<a href="${esc(SITE + l.path + ACTIVITIES[l.id].file)}" target="_blank" rel="noopener"><span class="ic">${YARD_ICON}</span><span>${esc(ACTIVITIES[l.id].title)}<small>${esc(ACTIVITIES[l.id].note)} · ${ACTIVITIES[l.id].pages} עמ׳</small></span></a>` : ''}
-			${parts.map((p, k) => `<a href="${esc(planUrl(l.id, k))}"><span class="ic">${PART_ICON(p.title)}</span><span>${esc(p.title)}<small>${PART_NOTE(p.title)} · ${p.pages.length} עמ׳</small></span></a>`).join('')}
+const ASG = new Map();     // class id → Set of its lessons (from the server)
+let AVAIL = null;          // the lessons the server can assign
+const cls = (id) => CLASSES.find((c) => c.id === id);
+const lessonsOf = (cid) => LIBRARY.filter((l) => ASG.get(cid)?.has(l.id));
+const classesOf = (lid) => CLASSES.filter((c) => ASG.get(c.id)?.has(lid));
+// The lesson chosen for a class's next class: the teacher's last choice, or its newest lesson.
+const todayOf = (cid) => { const L = lessonsOf(cid), t = store.get('today', {})[cid]; return L.find((l) => l.id === t) ?? L.at(-1) ?? null; };
+const setToday = (cid, lid) => store.set('today', {...store.get('today', {}), [cid]: lid});
+
+const F = {grade: store.get('grade', 8), cls: null, subject: ''};
+
+function drawShell() {
+	$('#tab-classes').innerHTML = `
+		<div class="finder" id="finder">${ic('search')}<input id="fq" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="flist" aria-label="חיפוש לומדה" placeholder="חיפוש לומדה: שם, נושא או כיתה"><button class="all" id="fall" type="button">כל הרשימה</button><div class="flist" id="flist" role="listbox" hidden></div></div>
+		<div class="home">
+			<section class="h-lib"><div class="sec" id="libtop"><h2>כל הלומדות</h2><span class="muted">${LIBRARY.length} לומדות, לפי כיתה</span></div>
+				<div class="grades" id="grades"></div><div class="lib" id="lib"></div></section>
+			<section class="h-cls"><div class="sec"><h2>הכיתות שלי</h2></div>
+				<div class="classes" id="classes"><p class="muted">טוען את הכיתות…</p></div></section>
 		</div>`;
-	if (!$('#dlg').open) $('#dlg').showModal();
+	wireFinder(); drawLib();
 }
-async function showLessonQR(c, lessonId, kind) {
-	const l = (LS.get(c.id) || []).find((x) => x.id === lessonId) || LESSONS.find((x) => x.id === lessonId), st = kind === 'station';
-	const url = st ? stationUrl(l) : lessonUrl(c.code, l), svg = await QR.toString(url, {type: 'svg', margin: 1, errorCorrectionLevel: 'M'});
-	$('#dlgbody').innerHTML = `<h2>${st ? 'עמדת ההעמקה' : 'ברקוד ללומדה'}: ${esc(l.title)}</h2><p class="muted" style="margin:0">${st ? esc(STATIONS[l.id]) + '. סורקים במכשיר שמחובר למשקפי RayNeo, בלי כניסה ובלי שם.' : `${esc(c.title)} · סורקים, בוחרים שם ונכנסים ישר ללומדה הזו.`}</p><div class="qrbox">${svg}</div>${st ? '' : `<p style="text-align:center;margin:0">קוד כיתה: <span class="code">${esc(c.code)}</span></p>`}<div class="row no-print"><button class="btn small" onclick="print()">🖨 הדפסה</button><span class="sp"></span><button class="btn ghost small" data-sheet="${esc(c.id)}|${esc(l.id)}">חזרה ללומדה</button></div>`;
-	if (!$('#dlg').open) $('#dlg').showModal();
+async function renderClasses() {
+	if (!$('#classes')) drawShell();
+	try { CLASSES = (await teacherClasses()).sort((a, b) => gradeOf(a.title) - gradeOf(b.title) || a.title.localeCompare(b.title, 'he')); } catch { $('#classes').innerHTML = '<p class="err">לא הצלחנו לטעון את הכיתות. בדקו את החיבור לאינטרנט ורעננו את הדף.</p>'; return; }
+	drawClasses();
+	await Promise.all(CLASSES.map(loadAssigned));
+	drawClasses(); drawLib();
 }
-async function showQR(c) {
-	const svg = await QR.toString(joinUrl(c.code), {type: 'svg', margin: 1, errorCorrectionLevel: 'M'});
-	$('#dlgbody').innerHTML = `<h2>ברקוד לכיתה ${esc(c.title)}</h2><p class="muted" style="margin:0">תלמיד שסורק נכנס לכיתה ורואה את כל הלומדות שלה. לשיעור עדיף הברקוד של הלומדה עצמה: לוחצים על שם הלומדה ואז על "ברקוד ללומדה הזו".</p><div class="qrbox">${svg}</div><p style="text-align:center;margin:0">קוד כיתה: <span class="code">${esc(c.code)}</span></p><p class="dim" style="text-align:center;margin:0;direction:ltr">${esc(joinUrl(c.code))}</p><div class="row no-print"><button class="btn small" onclick="print()">🖨 הדפסה</button><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>`;
-	$('#dlg').showModal();
+async function loadAssigned(c) {
+	try { const L = await lessonChoices(c.id); ASG.set(c.id, new Set(L.filter((l) => l.assigned).map((l) => l.id))); AVAIL = new Set([...(AVAIL ?? []), ...L.map((l) => l.id)]); }
+	catch { ASG.delete(c.id); }
+}
+function drawClasses() {
+	$('#classes').innerHTML = CLASSES.map((c) => {
+		const L = lessonsOf(c.id), t = todayOf(c.id), ready = ASG.has(c.id);
+		return `<article class="card cls-card" data-g="${gradeOf(c.title)}">
+			<div class="hd"><h3>${esc(c.title)}</h3><button class="codebtn" data-copy="${esc(c.code)}" title="העתקת קוד הכיתה"><span class="code">${esc(c.code)}</span></button></div>
+			<div class="st">${c.students ? (c.attention ? `<button class="lnk hot" data-open="${esc(c.id)}">${c.attention === 1 ? 'תלמיד אחד צריך אותך' : `${c.attention} תלמידים צריכים אותך`}</button>` : '') : `<span class="hot">אין תלמידים ברשימה</span><button class="lnk" data-roster="${esc(c.id)}">הוספת שמות</button>`}</div>
+			<div class="td">${!ready ? '<span class="muted">טוען לומדות…</span>' : !t ? '<span class="muted">עוד לא שויכו לומדות לכיתה.</span><button class="btn small" data-golib="' + gradeOf(c.title) + '">בחירת לומדה</button>' : `
+				<label>הלומדה לשיעור<select data-today="${esc(c.id)}">${[...L].reverse().map((l) => `<option value="${esc(l.id)}" ${l === t ? 'selected' : ''}>${esc(l.title)}</option>`).join('')}</select></label>
+				<div class="two"><button class="btn small" data-qrl="${esc(c.id)}|${esc(t.id)}">${ic('qr')}ברקוד</button><a class="btn ghost small" href="live/?class=${encodeURIComponent(c.id)}&lesson=${encodeURIComponent(t.id)}">${ic('live')}שיעור חי</a></div>`}</div>
+			<div class="ft"><button class="lnk" data-clib="${esc(c.id)}">${L.length === 1 ? 'לומדה אחת' : `${L.length} לומדות`}</button><button class="lnk" data-roster="${esc(c.id)}">${c.students ? `${c.students} תלמידים` : 'תלמידים'}</button><button class="lnk" data-open="${esc(c.id)}">נתונים</button></div>
+		</article>`; }).join('');
 }
 
-// ── Which lessons a class has: a switch per lesson, saved at once ─────────
-async function openLessons(c) {
-	$('#dlgbody').innerHTML = `<h2>הלומדות של ${esc(c.title)}</h2><p class="muted">טוען…</p>`;
-	$('#dlg').showModal();
-	let L;
-	try { L = await lessonChoices(c.id); } catch { $('#dlgbody').innerHTML = `<h2>הלומדות של ${esc(c.title)}</h2><p class="err">לא הצלחנו לטעון. נסו שוב.</p><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button>`; return; }
-	$('#dlgbody').innerHTML = `<div class="row"><h2>הלומדות של ${esc(c.title)}</h2><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>
-		<p class="muted" style="margin:0">תלמידי הכיתה רואים רק את הלומדות המסומנות, והנתונים שלהם נשמרים רק בהן. הסרה לא מוחקת עבודה שכבר נעשתה.</p>
-		<div class="grid" style="gap:6px;margin-top:10px">${L.map((l) => `<label class="row" style="gap:10px;font-weight:500;padding:8px 10px;border-radius:12px;background:var(--surface);border:1px solid var(--line)">
-			<input type="checkbox" data-assign="${esc(l.id)}" ${l.assigned ? 'checked' : ''} style="min-height:auto;width:22px;height:22px">
-			<span>${esc(String(l.num))}. ${esc(l.title)}</span><span class="sp"></span><span class="dim" data-st="${esc(l.id)}"></span><a class="btn ghost small" href="${esc(viewUrl(l))}">👁 צפייה</a></label>`).join('')}</div>`;
-	$('#dlgbody').querySelectorAll('[data-assign]').forEach((box) => box.addEventListener('change', async () => {
-		const st = $('#dlgbody').querySelector(`[data-st="${box.dataset.assign}"]`);
-		box.disabled = true; st.textContent = 'שומר…';
-		try { await setLessonAssigned(c.id, box.dataset.assign, box.checked); st.textContent = box.checked ? 'שויכה ✓' : 'הוסרה ✓'; }
-		catch { box.checked = !box.checked; st.textContent = 'לא נשמר, נסו שוב'; }
-		finally { box.disabled = false; fillLessons(c); }
-	}));
+// ── The library: one grade (or one class) at a time ──
+function drawLib() {
+	const n = (g) => LIBRARY.filter((l) => l.gradeId === g).length, gs = GRADES.filter((g) => n(g.id));
+	const c = F.cls && cls(F.cls);
+	$('#grades').innerHTML = gs.map((g) => `<button data-g="${g.id}" data-grade="${g.id}" aria-pressed="${!c && F.grade === g.id}">${g.name}<small>${n(g.id)}</small></button>`).join('')
+		+ `<select id="fcls" aria-label="הלומדות של כיתה מסוימת"><option value="">או לפי כיתה שלי…</option>${CLASSES.map((x) => `<option value="${esc(x.id)}" ${c === x ? 'selected' : ''}>הלומדות של ${esc(x.title)}</option>`).join('')}</select>`;
+	const L = c ? lessonsOf(c.id) : LIBRARY.filter((l) => l.gradeId === F.grade);
+	$('#lib').innerHTML = [...L].reverse().map(lessonCard).join('') || `<p class="muted">${c ? 'עוד לא שויכו לומדות לכיתה הזו. בוחרים כיתה למעלה, ומשייכים.' : 'עוד אין לומדות לכיתה הזו.'}</p>`;
+}
+const lessonCard = (l) => {
+	const on = classesOf(l.id);
+	return `<article class="les"><h3><button data-lesson="${esc(l.id)}">${esc(l.title)}</button></h3>${meta(l)}<p>${esc(l.about)}</p>
+		<div class="to">${l.open ? `<button class="qbtn" data-qrl="|${esc(l.id)}">${ic('qr')}ברקוד פתוח לכולם</button>` : on.map((c) => `<button class="qbtn" data-qrl="${esc(c.id)}|${esc(l.id)}" aria-label="ברקוד ל${esc(c.title)}">${ic('qr')}${esc(c.title)}</button>`).join('') + (ASG.size ? `<button class="qbtn add" data-lesson="${esc(l.id)}">${ic('plus')}שיוך לכיתה</button>` : '')}</div></article>`;
+};
+function goLib(patch) { $('[data-tab="classes"]').click(); Object.assign(F, {cls: null}, patch); if (patch.grade) store.set('grade', F.grade); drawLib(); $('#libtop').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
+
+// ── Find a lesson: typing filters, "the whole list" shows all by grade ──
+function wireFinder() {
+	const q = $('#fq'), box = $('#flist'); let at = -1;
+	const row = (l) => `<button type="button" role="option" data-pick="${esc(l.id)}"><b>${esc(l.title)}</b><span class="gr" data-g="${l.gradeId}">${esc(gradeName(l.gradeId))}</span><span class="dim">${timeText(l)}</span></button>`;
+	const draw = () => {
+		const L = search(q.value); at = -1;
+		box.innerHTML = q.value.trim() ? L.map(row).join('') || `<div class="none">לא מצאנו "${esc(q.value.trim())}". נסו מילה אחרת, למשל חשמל, כוחות או חלל.</div>`
+			: GRADES.map((g) => { const x = L.filter((l) => l.gradeId === g.id); return x.length ? `<div class="g">כיתה ${g.name}</div>${x.map(row).join('')}` : ''; }).join('');
+	};
+	const open = (on) => { box.hidden = !on; q.setAttribute('aria-expanded', on); if (on) draw(); };
+	q.onfocus = q.oninput = () => open(true);
+	q.onkeydown = (e) => {
+		const B = $$('[data-pick]', box);
+		if (e.key === 'Escape') { open(false); return; }
+		if (e.key === 'Enter') { e.preventDefault(); (B[at] ?? (q.value.trim() ? B[0] : null))?.click(); return; }
+		if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' || !B.length) return;
+		e.preventDefault(); B[at]?.classList.remove('on'); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + B.length) % B.length; B[at].classList.add('on'); B[at].scrollIntoView({block: 'nearest'});
+	};
+	$('#fall').onclick = () => { const was = !box.hidden && !q.value; q.value = ''; open(!was); };
+	document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#finder')) open(false); });
+	box.onclick = (e) => { const b = e.target.closest('[data-pick]'); if (b) { open(false); q.value = ''; q.blur(); openLesson(b.dataset.pick); } };
+}
+
+document.addEventListener('change', (e) => {
+	const t = e.target;
+	if (t.dataset.today) { setToday(t.dataset.today, t.value); drawClasses(); $(`[data-today="${t.dataset.today}"]`)?.focus(); }
+	if (t.id === 'fcls') { F.cls = t.value || null; drawLib(); }
+	if (t.dataset.sw) assign(t);
+});
+document.addEventListener('click', async (e) => {
+	const at = (k) => e.target.closest(`[data-${k}]`)?.dataset[k];
+	let v;
+	if (e.target.closest('[data-close]')) return $('#dlg').close();
+	if ((v = at('grade'))) { Object.assign(F, {grade: +v, cls: null}); store.set('grade', F.grade); return drawLib(); }
+	if ((v = at('golib'))) return goLib({grade: +v});
+	if ((v = at('clib'))) return goLib({cls: v});
+	if ((v = at('copy'))) { try { await navigator.clipboard.writeText(v); toast('הועתק'); } catch { toast('ההעתקה לא הצליחה בדפדפן הזה'); } return; }
+	if ((v = at('lesson'))) return openLesson(v);
+	if ((v = at('qrl'))) { const [cid, lid] = v.split('|'); return showLessonQR(cid, lid); }
+	if ((v = at('qrs'))) return showStationQR(v);
+	if ((v = at('open'))) return openClass(v);
+	if ((v = at('roster'))) return openRoster(cls(v));
+	if ((v = at('marks'))) { const [cid, lid] = v.split('|'); return openMarks(cls(cid), lid); }
+	if ((v = at('student'))) return openStudent(v);
+	const ct = e.target.closest('[data-contact]'); if (ct) { await logContact(ct.dataset.contact); ct.textContent = 'נרשם ✓'; ct.disabled = true; }
+});
+
+// ── One lesson: which classes have it, its barcode, its files ──
+const PART_NOTE = (t) => t === 'מערך שיעור' ? 'לצפייה, הדפסה או שיתוף' : /תשובות|פתרונות/.test(t) ? 'למורה בלבד' : /דף עבודה/.test(t) ? 'לשליחה לתלמידים' : /אחרי|סגירה/.test(t) ? 'ללוח, בסוף השיעור' : 'ללוח, לפני הלומדה';
+const classRow = (c, l) => { const on = !!ASG.get(c.id)?.has(l.id), k = `${esc(c.id)}|${esc(l.id)}`; return `<div class="${on ? 'on' : ''}" data-row="${esc(c.id)}"><label class="nm"><input type="checkbox" class="sw" role="switch" data-sw="${k}" ${on ? 'checked' : ''}><span>${esc(c.title)} <small data-say></small></span></label>${on ? `<button class="qbtn" data-qrl="${k}">${ic('qr')}ברקוד</button><a class="qbtn add" style="text-decoration:none" href="live/?class=${encodeURIComponent(c.id)}&lesson=${encodeURIComponent(l.id)}">${ic('live')}שיעור חי</a><button class="qbtn add" data-marks="${k}">${ic('check')}מי הגיש</button>` : ''}</div>`; };
+function openLesson(id) {
+	const l = byId(id); if (!l) return;
+	const parts = PLANS[l.id] ?? [], act = ACTIVITIES[l.id], near = [...CLASSES].filter((c) => ASG.has(c.id)).sort((a, b) => (gradeOf(b.title) === l.gradeId) - (gradeOf(a.title) === l.gradeId));
+	openDlg(`<div class="dhead"><div><h2>${esc(l.title)}</h2>${meta(l)}</div>${X}</div>
+		<p style="margin:0">${esc(l.about)}</p>
+		<div class="row"><a class="btn small" href="${esc(viewUrl(l))}">${ic('eye')}צפייה בלומדה</a><span class="dim">${l.real ? 'הזמן נמדד אצל תלמידים שסיימו אותה' : 'הזמן הוא הערכה'} · לומדה מספר ${l.num}</span></div>
+		${l.open ? `<h3>כניסה</h3><div class="acl"><div class="on"><span class="nm">פתוחה לכולם, בלי קוד ובלי שם</span><button class="qbtn" data-qrl="|${esc(l.id)}">${ic('qr')}ברקוד</button></div></div>`
+			: AVAIL && !AVAIL.has(l.id) ? '<p class="note" style="margin:0">הלומדה עוד לא רשומה בשרת, ולכן אי אפשר לשייך אותה לכיתה.</p>'
+			: `<div><h3>שיוך לכיתות</h3><span class="muted">מדליקים כיתה, והיא מקבלת את הלומדה מיד. כיבוי לא מוחק עבודה שכבר נעשתה.</span></div><div class="acl">${near.map((c) => classRow(c, l)).join('') || '<div>הכיתות עוד נטענות. סגרו ופתחו שוב בעוד רגע.</div>'}</div>`}
+		${STATIONS[l.id] ? `<h3>עמדת ההעמקה למשקפי RayNeo</h3><div class="files"><a href="${esc(stationUrl(l))}">${ic('glasses')}<span>פתיחת העמדה<small>${esc(STATIONS[l.id])}</small></span></a><button data-qrs="${esc(l.id)}">${ic('qr')}<span>ברקוד לעמדה<small>סורקים במכשיר שמחובר למשקפיים</small></span></button></div>` : ''}
+		${parts.length || act ? `<h3>קבצים למורה</h3><div class="files">${act ? `<a href="${esc(SITE + l.path + act.file)}" target="_blank" rel="noopener">${ic('yard')}<span>${esc(act.title)}<small>להדפסה, ${act.pages} עמודים</small></span></a>` : ''}${parts.map((p, k) => `<a href="${esc(planUrl(l.id, k))}">${ic(/תשובות|פתרונות/.test(p.title) ? 'key' : 'file')}<span>${esc(p.title)}<small>${PART_NOTE(p.title)}, ${p.pages.length} עמודים</small></span></a>`).join('')}</div>` : ''}`);
+}
+async function assign(box) {
+	const [cid, lid] = box.dataset.sw.split('|'), on = box.checked, c = cls(cid), l = byId(lid);
+	box.disabled = true; box.closest('label').querySelector('[data-say]').textContent = 'שומר…';
+	let ok = true;
+	try { await setLessonAssigned(cid, lid, on); ASG.get(cid)[on ? 'add' : 'delete'](lid); if (on) setToday(cid, lid); } catch { ok = false; }
+	const row = $(`#dlgbody [data-row="${cid}"]`); if (row) { row.outerHTML = classRow(c, l); $(`#dlgbody [data-row="${cid}"] [data-say]`).textContent = ok ? (on ? 'שויכה' : 'הוסרה') : 'לא נשמר, נסו שוב'; $(`#dlgbody [data-row="${cid}"] .sw`).focus(); }
+	drawClasses(); drawLib();
+}
+
+// ── The barcode of one lesson for one class, with its own code ──
+// The code: class code + lesson number. Typed on the sign-in screen it opens this lesson only, like the barcode.
+const lessonCode = (c, l) => `${c.code}-${l.num}`;
+async function showLessonQR(cid, lid) {
+	const l = byId(lid), c = cid ? cls(cid) : null, on = classesOf(lid);
+	const url = c ? lessonUrl(c.code, l) : SITE + l.path;
+	const svg = await QR.toString(url, {type: 'svg', margin: 1, errorCorrectionLevel: 'M'});
+	const full = $('#dlg').open && $('#dlg').classList.contains('full');
+	openDlg(`<div class="dhead"><div><h2>${esc(l.title)}</h2>${c ? `<span class="gr qtx" data-g="${gradeOf(c.title)}">${esc(c.title)}</span>` : ''}</div>${X}</div>
+		${on.length > 1 && c ? `<div class="pick no-print" role="group" aria-label="כיתה">${on.map((x) => `<button data-qrl="${esc(x.id)}|${esc(lid)}" aria-pressed="${x === c}">${esc(x.title)}</button>`).join('')}</div>` : ''}
+		<div class="qrw"><div class="qrbox">${svg}</div><div class="grid qtx" style="gap:14px">${c ? `
+			<p style="margin:0">סורקים, בוחרים את השם ונכנסים ישר ללומדה הזו.</p>
+			<div><span class="muted">בלי סריקה: מקלידים את הקוד בכניסת תלמידים</span><b class="qcode">${esc(lessonCode(c, l))}</b><span class="dim" dir="ltr">${esc(joinUrl('').replace(/^https?:\/\//, '').replace('/?c=', ''))}</span></div>` : '<p style="margin:0">סורקים ונכנסים ישר, בלי קוד ובלי שם.</p>'}
+			<div class="row no-print"><button class="btn small" id="qfull">${ic('big')}<span>הגדלה להקרנה</span></button><button class="btn ghost small" onclick="print()">${ic('print')}הדפסה</button><button class="btn ghost small" data-copy="${esc(url)}">${ic('copy')}העתקת קישור</button></div>
+			${c ? `<div class="row no-print" style="gap:18px;font-size:16px"><a href="live/?class=${encodeURIComponent(c.id)}&lesson=${encodeURIComponent(lid)}">מתחילים שיעור חי</a>${STATIONS[lid] ? `<button class="lnk" data-qrs="${esc(lid)}">ברקוד לעמדת המשקפיים</button>` : ''}<button class="lnk" data-lesson="${esc(lid)}">כל פרטי הלומדה</button></div>` : ''}
+		</div></div>`);
+	const say = () => { $('#qfull span').textContent = $('#dlg').classList.contains('full') ? 'הקטנה' : 'הגדלה להקרנה'; };
+	$('#dlg').classList.toggle('full', full); say();
+	$('#qfull').onclick = () => { $('#dlg').classList.toggle('full'); say(); };
+}
+async function showStationQR(lid) {
+	const l = byId(lid), svg = await QR.toString(stationUrl(l), {type: 'svg', margin: 1, errorCorrectionLevel: 'M'});
+	openDlg(`<div class="dhead"><div><h2>עמדת ההעמקה: ${esc(l.title)}</h2><span class="muted">${esc(STATIONS[lid])}</span></div>${X}</div>
+		<div class="qrw"><div class="qrbox">${svg}</div><div class="grid" style="gap:14px"><p style="margin:0">סורקים במכשיר שמחובר למשקפי RayNeo. נכנסים בלי קוד ובלי שם.</p><div class="row no-print"><button class="btn small" onclick="print()">${ic('print')}הדפסה</button><button class="btn ghost small" data-lesson="${esc(lid)}">חזרה ללומדה</button></div></div></div>`);
 }
 
 // ── Who submitted the lesson: one tap per student, saved at once (a submission is worth 100) ──
@@ -279,7 +430,7 @@ let R = null, CUR = null;
 async function openClass(id) {
 	CUR = CLASSES.find((c) => c.id === id);
 	R = await classReport(id);
-	show('class');
+	show('class'); scrollTo(0, 0);
 	const k = R.kpi;
 	const need = R.students.filter((s) => s.flags.some((f) => !f.soft)).sort((a, b) => b.flags.length - a.flags.length);
 	const N = await names();
@@ -317,7 +468,7 @@ async function openClass(id) {
 		<span class="dim">יעד משותף שכל הכיתה רואה. בלי שמות ובלי דירוג.</span>
 		<form class="row" id="mission"><input name="target" type="number" min="10" value="300" style="width:120px"><select name="metric"><option value="stars">כוכבים</option><option value="plus">פלוסים</option><option value="lessons">לומדות שהושלמו</option></select><span>השבוע</span><button class="btn small">קובעים יעד</button></form>
 	</section>`;
-	$('#backc').onclick = () => show('classes');
+	$('#backc').onclick = () => { show('classes'); scrollTo(0, 0); };
 	$('#find').oninput = (e) => $$('#rows tr').forEach((r) => r.hidden = !r.dataset.name.includes(e.target.value.trim()));
 	$('#mission').onsubmit = async (e) => { e.preventDefault(); const f = e.target, b = f.querySelector('button'); b.disabled = true; try { await setMission(CUR.id, f.metric.value, f.target.value); b.textContent = DEMO ? 'נקבע (בהדגמה) ✓' : 'נקבע ✓'; } catch { b.textContent = 'לא נשמר. נסו שוב'; b.disabled = false; } };
 }

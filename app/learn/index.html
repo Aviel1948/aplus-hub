@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="he" dir="rtl" class="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>A⁺-Hub · מה לומדים היום?</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="../css/app.css">
+<style>
+/* The open student screen: pick a grade, pick a picture, start. No code, no name, nothing is saved
+   (lessons open with ?preview, see js/feed-bridge.js). A class lesson with a code still goes through join/. */
+:root { --g: #1F5FCC; --g2: #DCE9FF; --g3: #B9D3FF; }
+[data-g="7"] { --g: #0B7A75; --g2: #D5F5F0; --g3: #A5E6DC; } [data-g="8"] { --g: #1F5FCC; --g2: #DCE9FF; --g3: #B5D0FF; } [data-g="9"] { --g: #6A3FC4; --g2: #EBE2FF; --g3: #CDB8FA; }
+[data-g="10"] { --g: #8A5A00; --g2: #FFF0C4; --g3: #FFDD82; } [data-g="11"] { --g: #A33C12; --g2: #FFE4D6; --g3: #FFC2A3; } [data-g="12"] { --g: #A8285F; --g2: #FFE0EC; --g3: #FFB9D3; }
+.light body { background: #F4F8FE; overflow-x: hidden; }
+.sky { position: relative; background: linear-gradient(var(--g3), var(--g2) 62%, transparent); padding-bottom: 14px; }
+.top { width: min(1180px, 92vw); margin: 0 auto; }
+.top .who a { color: var(--ink); font-weight: 700; }
+.hero { width: min(1180px, 92vw); margin: 0 auto; display: grid; grid-template-columns: 1fr 230px; gap: 20px; align-items: center; padding: 6px 0 26px; }
+.hero h1 { font-size: clamp(38px, 6.4vw, 76px); line-height: 1.02; letter-spacing: -.02em; }
+.hero .q { font-size: 20px; font-weight: 700; margin: 14px 0 12px; }
+.pickg { display: flex; gap: 12px; flex-wrap: wrap; }
+.pickg button { font: inherit; font-weight: 900; font-size: 34px; width: 92px; height: 92px; border: 0; border-radius: 26px; background: #fff; color: var(--g); cursor: pointer; box-shadow: 0 7px 0 var(--g3); transition: transform .14s, box-shadow .14s; }
+.pickg button:hover { transform: translateY(-3px); box-shadow: 0 10px 0 var(--g3); }
+.pickg button:active, .pickg button[aria-pressed="true"] { transform: translateY(5px); box-shadow: 0 2px 0 rgba(20, 36, 92, .35); }
+.pickg button[aria-pressed="true"] { background: var(--g); color: #fff; }
+
+/* Pluson: the logo's plus, alive. Its eyes follow you; a tap picks a lesson for you. */
+.plu { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; display: grid; justify-items: center; gap: 4px; }
+.plu svg { width: 190px; overflow: visible; animation: bob 3.4s ease-in-out infinite; }
+.plu:active svg { transform: scale(.94); }
+.plu .say { background: #fff; border-radius: 16px; padding: 9px 16px; font-weight: 800; font-size: 17px; position: relative; }
+.plu .say::after { content: ''; position: absolute; bottom: -8px; left: 50%; margin-left: -9px; border: 9px solid transparent; border-top-color: #fff; border-bottom: 0; }
+@keyframes bob { 50% { transform: translateY(-9px) rotate(-3deg); } }
+
+.shelf { width: min(1180px, 92vw); margin: 0 auto; padding-bottom: 30px; }
+.shelf .hd { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin: 8px 0 16px; }
+.shelf h2 { font-size: 28px; font-weight: 900; }
+.subj { display: flex; gap: 6px; margin-inline-start: auto; }
+.subj button { font: inherit; font-weight: 700; font-size: 16px; min-height: 44px; padding: 0 16px; border-radius: 99px; border: 1px solid #C4D4EC; background: #fff; color: var(--ink); cursor: pointer; } .subj button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.c { position: relative; display: flex; flex-direction: column; background: #fff; border-radius: 22px; overflow: hidden; color: var(--ink); text-decoration: none; box-shadow: 0 5px 0 var(--g3); transition: transform .16s, box-shadow .16s; }
+.c .im { overflow: hidden; } .c .im svg { width: 100%; display: block; aspect-ratio: 320 / 190; transition: transform .35s; }
+.c:hover, .c:focus-visible, .c.lit { transform: translateY(-5px); box-shadow: 0 11px 0 var(--g3); } .c:hover .im svg { transform: scale(1.06); }
+.c:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--g3); }
+.c.lit { outline: 5px solid var(--plus); }
+.c .tx { padding: 14px 18px 16px; display: grid; gap: 6px; flex: 1; align-content: start; }
+.c h3 { font-size: 20px; font-weight: 900; line-height: 1.25; }
+.c p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
+.c .ft { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 8px; font-weight: 700; font-size: 15px; color: var(--soft); }
+.c .go { margin-inline-start: auto; background: var(--g); color: #fff; border-radius: 12px; padding: 8px 18px; font-weight: 800; font-size: 16px; }
+.c .tag { position: absolute; top: 12px; inset-inline-start: 12px; background: var(--plus); color: #14245C; font-weight: 900; font-size: 14px; border-radius: 99px; padding: 3px 12px; }
+@media (min-width: 900px) { .c.big { grid-column: span 2; flex-direction: row; } .c.big .im { flex: 0 0 56%; } .c.big .im svg { height: 100%; } .c.big h3 { font-size: 27px; } .c.big p { font-size: 17px; } .c.big .tx { padding: 26px; align-content: center; } .c.big .ft { margin-top: 10px; } }
+.cards.in .c { animation: pop .38s cubic-bezier(.2, 1.3, .4, 1) backwards; animation-delay: calc(var(--i) * 45ms); }
+@keyframes pop { from { opacity: 0; transform: translateY(26px) scale(.94); } }
+.foot { text-align: center; color: var(--soft); font-size: 16px; margin: 30px 0 0; }
+dialog { width: min(460px, 92vw); overflow: hidden; } .win { display: grid; text-align: center; } .win .im svg { width: 100%; display: block; } .win .tx { padding: 20px 22px 24px; display: grid; gap: 12px; } .win h2 { font-size: 26px; font-weight: 900; } .win .btn { background: var(--g); }
+@media (max-width: 760px) {
+	.hero { grid-template-columns: 1fr 104px; gap: 8px 10px; padding-bottom: 18px; } .hero .l { display: contents; } .hero h1 { align-self: center; } .hero .pk { grid-column: 1 / -1; } .plu { grid-row: 1; grid-column: 2; } .plu svg { width: 88px; } .plu .say { display: none; }
+	.hero .q { margin-top: 2px; } .pickg { gap: 9px; flex-wrap: nowrap; } .pickg button { flex: 1; width: auto; min-width: 0; height: 68px; font-size: 26px; border-radius: 20px; }
+	.shelf h2 { font-size: 24px; } .subj { margin: 0; }
+}
+</style>
+</head>
+<body>
+<div class="sky">
+	<section class="hero">
+		<div class="l">
+			<h1>מה לומדים היום?</h1>
+			<div class="pk"><p class="q">באיזו כיתה את/ה?</p><div class="pickg" id="pickg" role="group" aria-label="בחירת כיתה"></div></div>
+		</div>
+		<button class="plu" id="plu" aria-label="תבחרו לי לומדה"><span class="say" id="say">לבחור לך משהו?</span>
+			<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M78 14h44a12 12 0 0 1 12 12v40h40a12 12 0 0 1 12 12v44a12 12 0 0 1-12 12h-40v40a12 12 0 0 1-12 12H78a12 12 0 0 1-12-12v-40H26a12 12 0 0 1-12-12V78a12 12 0 0 1 12-12h40V26a12 12 0 0 1 12-12z" transform="translate(7 9)" fill="#14245C"/><path d="M78 14h44a12 12 0 0 1 12 12v40h40a12 12 0 0 1 12 12v44a12 12 0 0 1-12 12h-40v40a12 12 0 0 1-12 12H78a12 12 0 0 1-12-12v-40H26a12 12 0 0 1-12-12V78a12 12 0 0 1 12-12h40V26a12 12 0 0 1 12-12z" fill="#FFC928"/><ellipse cx="78" cy="88" rx="17" ry="20" fill="#fff"/><ellipse cx="122" cy="88" rx="17" ry="20" fill="#fff"/><g id="eyes"><circle cx="78" cy="90" r="9" fill="#14245C"/><circle cx="122" cy="90" r="9" fill="#14245C"/><circle cx="81" cy="86" r="3" fill="#fff"/><circle cx="125" cy="86" r="3" fill="#fff"/></g><path d="M80 120q20 20 40 0" fill="none" stroke="#14245C" stroke-width="6" stroke-linecap="round"/></svg></button>
+	</section>
+</div>
+<main class="shelf">
+	<div class="hd"><h2 id="ttl"></h2><div class="subj" id="subj" role="group" aria-label="מקצוע"></div></div>
+	<div class="cards" id="cards"></div>
+	<p class="foot">כאן הכול פתוח, ושום דבר לא נשמר. <a id="code" href="../join/">המורה נתן/ה קוד כיתה? נכנסים כאן</a></p>
+</main>
+<dialog id="dlg" aria-labelledby="wt"><div class="win" id="win"></div></dialog>
+<script type="module">
+import {header, $, $$, esc} from '../js/ui.js';
+import {me} from '../js/api.js';
+import {LIBRARY, GRADES, gradeName, timeText} from '../js/library.js';
+import {cover} from '../js/covers.js';
+import {SITE} from '../js/config.js';
+
+header('../'); $('.sky').prepend($('header.top'));
+{ const s = me(); if (s) { $('#code').href = '../me/'; $('#code').textContent = `לאזור האישי של ${s.name}`; } }
+const KEY = 'ahub:learn'; // this device only: the last grade, and the lessons already opened
+const M = (() => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } })();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} };
+const forGrade = (g) => LIBRARY.filter((l) => l.gradeId === g || (l.up && l.gradeId < g)).sort((a, b) => b.num - a.num);
+const grades = GRADES.filter((g) => LIBRARY.some((l) => l.gradeId === g.id));
+let grade = grades.some((g) => g.id === M.grade) ? M.grade : null, subject = '';
+const url = (l) => `${SITE}${l.path}${l.open ? '' : '?preview'}`; // ?preview: straight in, nothing is sent
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+$('#pickg').innerHTML = grades.map((g) => `<button data-g="${g.id}" aria-label="כיתה ${g.name}">${g.name}</button>`).join('');
+const shown = () => (grade ? forGrade(grade) : LIBRARY.slice().sort((a, b) => b.num - a.num).slice(0, 7)).filter((l) => !subject || l.subject === subject);
+function draw(anim = true) {
+	document.documentElement.dataset.g = grade ?? 8;
+	$$('#pickg button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.g === grade));
+	const all = grade ? forGrade(grade) : LIBRARY, subs = [...new Set(all.map((l) => l.subject))];
+	if (!subs.includes(subject)) subject = '';
+	$('#subj').hidden = !grade || subs.length < 2;
+	$('#subj').innerHTML = subs.length < 2 || !grade ? '' : ['', ...subs].map((s) => `<button data-s="${esc(s)}" aria-pressed="${s === subject}">${s || 'הכול'}</button>`).join('');
+	$('#ttl').textContent = grade ? `הלומדות של כיתה ${gradeName(grade)}` : 'הכי חדשות';
+	const L = shown(), seen = new Set(M.seen ?? []);
+	$('#cards').innerHTML = L.map((l, i) => `<a class="c${i === 0 && L.length > 2 ? ' big' : ''}" style="--i:${i}" data-id="${esc(l.id)}" href="${esc(url(l))}"><div class="im">${cover(l.id)}</div><div class="tx"><h3>${esc(l.title)}</h3><p>${esc(l.about)}</p><div class="ft"><span>${timeText(l)}</span>${grade ? '' : `<span>כיתה ${gradeName(l.gradeId)}</span>`}<span class="go">${seen.has(l.id) ? 'שוב' : 'מתחילים'}</span></div></div>${seen.has(l.id) ? '<span class="tag">כבר היית כאן</span>' : i === 0 && grade ? '<span class="tag">הכי חדשה</span>' : ''}</a>`).join('');
+	$('#cards').classList.remove('in'); if (anim && !calm) { void $('#cards').offsetWidth; $('#cards').classList.add('in'); }
+}
+$('#pickg').onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; grade = M.grade = +b.dataset.g; subject = ''; save(); draw(); $('#say').textContent = `כיתה ${gradeName(grade)}! לבחור לך משהו?`; };
+$('#subj').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { subject = b.dataset.s; draw(); } };
+const opened = (id) => { M.seen = [...new Set([...(M.seen ?? []), id])]; save(); };
+document.addEventListener('click', (e) => { const a = e.target.closest('a[data-id]'); if (a) opened(a.dataset.id); });
+addEventListener('pageshow', (e) => { if (e.persisted) draw(false); });
+
+// Pluson looks at the pointer, and picks a lesson: the light runs over the cards and stops on one.
+addEventListener('pointermove', (e) => { const b = $('#plu svg').getBoundingClientRect(), dx = e.clientX - b.x - b.width / 2, dy = e.clientY - b.y - b.height * .44, d = Math.hypot(dx, dy) || 1, k = Math.min(7, d / 22); $('#eyes').setAttribute('transform', `translate(${(dx / d * k).toFixed(1)} ${(dy / d * k).toFixed(1)})`); });
+let spinning = false;
+$('#plu').onclick = async () => {
+	if (spinning) return; spinning = true;
+	const C = $$('#cards .c'), fresh = C.filter((c) => !(M.seen ?? []).includes(c.dataset.id)), pool = fresh.length ? fresh : C;
+	const win = pool[Math.floor(Math.random() * pool.length)], end = C.indexOf(win), steps = calm ? 0 : C.length + end;
+	$('#cards').classList.remove('in');
+	if (steps) $('#cards').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+	for (let i = 0; i <= steps; i++) { C.forEach((c, j) => c.classList.toggle('lit', j === (steps ? i % C.length : end))); await new Promise((r) => setTimeout(r, 60 + 190 * (i / Math.max(1, steps)) ** 3)); }
+	const l = LIBRARY.find((x) => x.id === win.dataset.id);
+	$('#win').innerHTML = `<div class="im">${cover(l.id)}</div><div class="tx"><h2 id="wt">${esc(l.title)}</h2><span class="muted">${esc(l.about)}</span><a class="btn" data-id="${esc(l.id)}" href="${esc(url(l))}">יאללה, מתחילים</a><button class="btn ghost" id="no">לא, אבחר לבד</button></div>`;
+	$('#no').onclick = () => $('#dlg').close();
+	$('#dlg').onclose = () => win.classList.remove('lit');
+	$('#dlg').showModal(); spinning = false;
+};
+draw();
+</script>
+</body>
+</html>

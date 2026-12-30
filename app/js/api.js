@@ -370,7 +370,7 @@ export async function lessonChoices(classId) {
 	return LESSONS.filter((l) => on.has(l.id)).map((l) => ({...l, assigned: on.get(l.id)}));
 }
 export async function setLessonAssigned(classId, lessonId, on) {
-	if (DEMO) return true;
+	if (DEMO) { const l = LESSONS.find((x) => x.id === lessonId); l.classes = on ? [...new Set([...l.classes, classId])] : l.classes.filter((c) => c !== classId); return true; }
 	const p_class_id = await classUuid(classId);
 	if (on) await rpc('assign_lesson', {p_class_id, p_lesson_id: lessonId, p_due_at: null});
 	else await rpc('unassign_lesson', {p_class_id, p_lesson_id: lessonId});

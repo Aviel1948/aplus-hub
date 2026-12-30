@@ -15,7 +15,8 @@ export const ago = (t) => {
 export function header(base, right = '') {
 	const h = document.createElement('header');
 	h.className = 'top';
-	h.innerHTML = `<a href="${base}"><img class="logo" src="${base}img/logo-white.svg" alt="A⁺-Hub"><img class="logo-print" src="${base}img/logo-print.svg" alt=""></a><div class="who">${right}</div>`;
+	const light = document.documentElement.classList.contains('light'); // the light screens carry the dark logo
+	h.innerHTML = `<a href="${base}"><img class="logo" src="${base}img/logo-${light ? 'print' : 'white'}.svg" alt="A⁺-Hub"><img class="logo-print" src="${base}img/logo-print.svg" alt=""></a><div class="who">${right}</div>`;
 	document.body.prepend(h);
 	brandFooter();
 	if (DEMO) { const d = document.createElement('div'); d.className = 'demo'; d.textContent = 'נתוני הדגמה · עוד לא מחובר לשרת'; document.body.append(d); }

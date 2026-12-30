@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" class="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,10 +8,10 @@
 <link rel="stylesheet" href="../../css/app.css">
 <style>
 /* The lesson plan viewer: pages as images in this tab, so back, print and share work on every phone. */
-.pbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px calc(10px); padding-top: max(10px, env(safe-area-inset-top)); background: var(--bg, #0b1240); border-bottom: 1px solid var(--line); }
+.pbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px calc(10px); padding-top: max(10px, env(safe-area-inset-top)); background: #fff; border-bottom: 1px solid var(--line); }
 .pbar h1 { font-size: 17px; margin: 0; flex: 1 1 200px; }
 .parts { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 16px 0; }
-.parts a[aria-current="true"] { outline: 2px solid var(--accent, #ffd23f); }
+.parts a[aria-current="true"] { outline: 2px solid var(--info); }
 .pages { display: grid; gap: 14px; padding: 14px 16px 40px; max-width: 860px; margin: 0 auto; }
 .pages img { width: 100%; height: auto; display: block; background: #fff; border-radius: 6px; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
 #msg:empty { display: none; }

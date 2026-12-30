@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html lang="he" dir="rtl" class="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="css/app.css">
 <script src="js/icons.js"></script>
 <style>
-/* S1 · Home: who are you? Three big doors, one small admin button. */
+/* S1 · Home: who are you? Three big doors (the student one is open: no code, no name), one small admin button. */
 .hero { text-align: center; display: grid; gap: 10px; margin: 26px 0 30px; }
 .hero p { color: var(--soft); font-size: 19px; margin: 0; }
 .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
@@ -31,20 +31,20 @@
 		<p>מי נכנס היום?</p>
 	</section>
 	<nav class="doors" aria-label="בחירת סוג משתמש">
-		<a class="door student" id="d-student" href="join/"><span class="ico">🎒</span><b>אני תלמיד/ה</b><span>שם וקוד כיתה, וממשיכים במסע</span></a>
+		<a class="door student" id="d-student" href="learn/"><span class="ico">🎒</span><b>אני תלמיד/ה</b><span>כל הלומדות פתוחות, נכנסים ישר</span></a>
 		<a class="door" href="teacher/login/"><span class="ico">🏫</span><b>אני מורה</b><span>הכיתות שלי, הנתונים וכיתה בשידור חי</span></a>
 		<a class="door" href="parent/"><span class="ico">🏠</span><b>אני הורה</b><span>לראות איך הילד/ה מתקדם/ת</span></a>
 	</nav>
-	<p class="back dim"><a href="../lessons.html">לכל הלומדות בלי כניסה ←</a></p>
+	<p class="back"><a id="code" href="join/">המורה נתן/ה קוד כיתה? נכנסים כאן</a></p>
 </main>
 <div class="admin"><a href="admin/" aria-label="ניהול">⚙ ניהול</a></div>
 <script type="module">
 import {header} from './js/ui.js';
 import {me} from './js/api.js';
 header('');
-// A student already joined on this device: the student door goes straight to the personal area.
+// The student door is open to all (app/learn/). A student already joined on this device also gets a link to the personal area.
 const s = me();
-if (s) { const d = document.getElementById('d-student'); d.href = 'me/'; d.querySelector('span:last-child').textContent = `ממשיכים, ${s.name}`; }
+if (s) { const d = document.getElementById('code'); d.href = 'me/'; d.textContent = `לאזור האישי של ${s.name}`; }
 </script>
 </body>
 </html>

@@ -21,7 +21,7 @@ export const MIS = {
 };
 
 const TEACHER = {id: 'demo-teacher', name: 'המורה לדוגמה', username: 'demo', school: 'בית הספר לדוגמה'};
-const CODES = {'z-mada': 'DEMOZ7', 'h-mada': 'DEMOH8', 't-mada': 'DEMOT9', 't-mofet': 'DEMOM9', 'yb-mofet': 'DEMOY2'};
+const CODES = {'z-mada': 'DEMOZ7', 'h-mada': 'DEMOH8', 't-mada': 'DEMOT9', 't-mofet': 'DEMOM9', 'yb-mofet': 'DEMOY2', 'z-mashulav': 'DEMZM7', 'h-mashulav': 'DEMHM8'};
 const WEEKS = 14; // weeks since school started
 
 function makeStudent(cls, i) {

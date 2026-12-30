@@ -81,3 +81,29 @@ dialog::backdrop { background: rgba(4, 8, 20, .78); }
 	body { padding-bottom: 14mm; }
 	.site-foot { position: fixed; bottom: 0; left: 0; right: 0; padding: 4mm 0; color: #333; font-size: 9pt; }
 }
+
+/* The light screens (<html class="light">): the teacher's area, the sign-in doors. White cards on a pale
+   blue sheet, navy ink, blue for what you press, the logo's yellow for the one thing to notice. */
+:root.light {
+	--edge: #E6EEFA; --deep: #14245C; --blue: #F4F8FE; --card: #FFFFFF; --surface: #F0F5FD; --body: #E3ECFA; --line: #D5E1F3;
+	--ink: #14245C; --soft: #4A5C8A; --dim: #62729B;
+	--plus: #FFC928; --info: #2563D9; --ok: #0B7F63; --almost: #C5304F;
+	color-scheme: light;
+}
+.light body { background: #F4F8FE; }
+.light .btn { background: var(--info); color: #fff; box-shadow: none; transition: background .12s; }
+.light .btn:hover { background: #1C50B5; }
+.light .btn:active { transform: none; background: #17439A; box-shadow: none; }
+.light .btn.ghost { background: #fff; color: var(--ink); border: 1px solid #C4D4EC; box-shadow: none; }
+.light .btn.ghost:hover { background: var(--surface); border-color: var(--info); }
+.light input, .light select, .light textarea { background: #fff; border-width: 1px; border-color: #B9CAE6; }
+.light .tabs button[aria-selected="true"] { background: var(--info); color: #fff; }
+.light .chip.plus { background: #FFF2C6; color: #6B4E00; }
+.light .chip.ok { background: #DDF5EC; } .light .chip.warn { background: #FCE4E9; } .light .chip.info { background: #E1ECFD; }
+.light dialog { box-shadow: 0 24px 70px rgba(20, 36, 92, .28); }
+.light dialog::backdrop { background: rgba(20, 36, 92, .38); }
+.light .note { background: #E9F1FE; }
+.light .demo { color: #fff; }
+.light .bar { background: #DCE6F5; }
+.light .paused { color: #fff; } .light .paused p { color: #DCE6FA; }
+@media print { :root.light { --ink: #000; } }
