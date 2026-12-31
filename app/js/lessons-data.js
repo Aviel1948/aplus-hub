@@ -366,6 +366,19 @@ export const LESSONS = [
 			"h-mada"
 		],
 		"codes": []
+	},
+	{
+		"num": 27,
+		"id": "steady-motion",
+		"title": "מהירות והתמדה",
+		"subject": "פיזיקה",
+		"grade": "ז׳",
+		"minutes": 45,
+		"path": "l/steady-motion/",
+		"classes": [
+			"z-mada"
+		],
+		"codes": []
 	}
 ];
 export const CLASSES = [
