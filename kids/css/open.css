@@ -64,3 +64,4 @@ html[data-open] #card:not(.note) { bottom: auto; max-height: calc(100% - var(--b
 html[data-open] #bar .ctl b { direction: rtl; min-width: 5ch; }
 #card.note.show { display: flex; } #card.note .paper { flex: 1; min-height: 100%; height: max-content; box-sizing: border-box; }
 html[data-open] #bar .instr .ico { background: var(--g); }
+.brand { display: block; height: 46px; width: auto; } .plus { width: 1.25em; height: 1.25em; vertical-align: -.26em; margin-inline-end: .35em; animation: plus .45s cubic-bezier(.3, 1.5, .5, 1) both; } @keyframes plus { from { transform: scale(0) rotate(-90deg); } } @media (prefers-reduced-motion: reduce) { .plus { animation: none; } } @media (max-width: 720px) { .brand { height: 38px; } }

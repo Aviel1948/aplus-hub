@@ -1,6 +1,7 @@
 // The lesson engine of the open math screen (docs/center/hub, spec 2026-12-31). About 18 minutes, one topic.
 //   grades 4–6: warm-up, question, teach, lab, example, practice, close
 //   grades 7–9: warm-up, question, lab, teach, example, practice, close   (try first, then explain)
+//   kind: 'drill' (any grade, 10-13 minutes, mostly writing): warm-up, teach, example, practice, close. No guess and no lab.
 // A lesson folder: content.js = data only (schema: docs/center/hub/LESSON.md), scene.js = the 3D world.
 // Every step builds its own scene from zero, so any step can be opened directly and "again" always works.
 // Query: ?at=practice:2 open one step · ?still no waiting, no auto answers (pictures) · ?bot=right|wrong|help plays alone.
@@ -11,6 +12,8 @@ import {math, esc, sameNum, parseNum, isLowest} from './mathtext.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+// Brand (docs/center/hub/LESSON.md, "Branding"): the full logo opens and closes a lesson; the plus appears only where something was added (a right answer, a finished part, a finished lesson), never beside a number.
+const BRAND = new URL('../brand/', import.meta.url).href, LOGO = `<img class="brand" src="${BRAND}logo-blue.svg" alt="A⁺-Hub, המרכז למתמטיקה ופיזיקה">`, PLUS = `<img class="plus" src="${BRAND}plus.svg" alt="">`;
 const h = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; };
 const HEB = {4: 'ד׳', 5: 'ה׳', 6: 'ו׳', 7: 'ז׳', 8: 'ח׳', 9: 'ט׳'};
 const WR = {little: [1, 'קצת כתיבה'], mid: [2, 'כתיבה בינונית'], lots: [3, 'הרבה כתיבה']};
@@ -38,7 +41,8 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 	// ---- The steps
 	const STEPS = [];
 	const add = (id, group, run) => STEPS.push({id, group, run});
-	const G = young ? ['חימום', 'השאלה', 'לומדים', 'ניסוי', 'דוגמה', 'תרגול', 'סיום'] : ['חימום', 'השאלה', 'ניסוי', 'לומדים', 'דוגמה', 'תרגול', 'סיום'];
+	const DRILL = C.kind === 'drill', gi = DRILL ? {teach: 1, example: 2, practice: 3, exit: 4} : {teach: young ? 2 : 3, example: 4, practice: 5, exit: 6};
+	const G = DRILL ? ['חימום', 'איך עושים', 'דוגמה', 'תרגול', 'סיום'] : young ? ['חימום', 'השאלה', 'לומדים', 'ניסוי', 'דוגמה', 'תרגול', 'סיום'] : ['חימום', 'השאלה', 'ניסוי', 'לומדים', 'דוגמה', 'תרגול', 'סיום'];
 
 	document.body.insertAdjacentHTML('beforeend', `<div id="world"></div>
 		<header id="hud"><button class="ib" id="exit" aria-label="יציאה">${I.x}</button><ol id="steps">${G.map((g) => `<li>${g}</li>`).join('')}</ol><button class="ib" id="snd" aria-label="קול"></button><button class="ib" id="mus" aria-label="מוזיקה">${I.note}</button></header>
@@ -76,7 +80,7 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 
 	// ---- What the scene gets. Every control has an `auto`, so the bot can finish the lab.
 	const ui = {
-		S, sfx: S.sfx, say, instr: (t, o) => { instr(t); if (o) return say(o); }, clear, quiet, get fast() { return FAST; }, get bot() { return !!BOT; }, young,
+		S, sfx: S.sfx, say, instr: (t, o) => { instr(t); if (o) { const same = (x) => String(x ?? '').replace(/[^א-ת]/g, ''), a = same(t); return say(o, {nocap: o.t === t || a === same(typeof o === 'string' ? o : o.s)}); } }, clear, quiet, get fast() { return FAST; }, get bot() { return !!BOT; }, young,
 		button: press, choice: pick,
 		// A button that stays; fn on every press. Returns the element.
 		action(t, fn, {ghost = true} = {}) { const b = btn(t, {ghost}); b.onclick = () => { S.sfx('tok'); fn(); }; return b; },
@@ -152,7 +156,7 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 		const res = await new Promise((done) => {
 			const help = it.hint ? btn('לא יודעים עדיין', {ghost: true}) : null;
 			if (help) help.onclick = () => { S.sfx('tok'); helped = true; help.remove(); setBar(); tell('hint', `<p>${math(textOf(it.hint))}</p>`, it.hint); SC.hint?.(S, W, ui, it, key); };
-			const good = async () => { help?.remove(); S.sfx('good'); const first = tries === 1 && !helped; tell('ok', `<p><b>${first ? 'נכון.' : 'נכון, הצלחתם.'}</b> ${math(textOf(it.why))}</p>${steps()}`, it.why); SC.after?.(S, W, ui, it, true, key); instr('נכון.'); await compare(); done({first, ok: true, helped}); };
+			const good = async () => { help?.remove(); S.sfx('good'); const first = tries === 1 && !helped; tell('ok', `<p>${PLUS}<b>${first ? 'נכון.' : 'נכון, הצלחתם.'}</b> ${math(textOf(it.why))}</p>${steps()}`, it.why); SC.after?.(S, W, ui, it, true, key); instr('נכון.'); await compare(); done({first, ok: true, helped}); };
 			const miss = async (note, value) => {
 				S.sfx('bad'); SC.wrong?.(S, W, ui, it, value, key);
 				if (tries === 1) { tell('no', `<p>${math(textOf(note))}</p>`, note); instr('קוראים את הרמז ומנסים שוב.'); return true; }
@@ -169,7 +173,7 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 				const V = it.fields.map(() => ({v: '', w: '', n: '', d: ''})), lock = new Set(); let at = 0, part = it.fields[0].form === 'frac' ? (it.fields[0].mixed ? 'w' : 'n') : 'v';
 				const str = (i) => (it.fields[i].form === 'frac' ? (V[i].n || V[i].d ? `${V[i].w ? `${V[i].w} ` : ''}${V[i].n}/${V[i].d}` : V[i].w) : V[i].v);
 				const paint = () => { it.fields.forEach((f, i) => { const box = $(`[data-b="${i}"]`, card); box.classList.toggle('on', i === at && !lock.has(i)); $$('[data-p]', box).forEach((p) => { const x = V[i][p.dataset.p]; p.textContent = x.replace('-', '−'); p.classList.toggle('cur', i === at && p.dataset.p === part && !lock.has(i)); }); }); chk.disabled = it.fields.some((_, i) => !parseNum(str(i))); };
-				const go = (i, p) => { if (lock.has(i)) return; at = i; part = p ?? (it.fields[i].form === 'frac' ? (it.fields[i].mixed ? 'w' : 'n') : 'v'); pad(); paint(); };
+				let seen = false; const go = (i, p) => { if (lock.has(i)) return; at = i; part = p ?? (it.fields[i].form === 'frac' ? (it.fields[i].mixed ? 'w' : 'n') : 'v'); pad(); paint(); if (seen) show($(`[data-b="${i}"]`, card)); seen = true; };
 				$$('.box', card).forEach((b) => { b.onclick = (e) => go(+b.dataset.b, e.target.dataset?.p); });
 				const keys = h('<div class="pad" dir="ltr"></div>'); $('.flds', card).after(keys);
 				const pad = () => { const f = it.fields[at], x = []; if (f.form === 'dec') x.push('.'); if (f.neg) x.push('−'); keys.innerHTML = [...'1234567890', ...x].map((k) => `<button data-c="${k}">${k}</button>`).join('') + `<button data-c="del" aria-label="מחיקה">${I.del}</button>`; };
@@ -211,40 +215,41 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 
 	// ---- Build the list of steps
 	C.warm.forEach((it, i) => add(`warm:${i}`, 0, async () => { mark(it, await ask(it, {tag: `חימום ${i + 1} מתוך ${C.warm.length}`, key: `warm:${i}`})); }));
-	add('hook', 1, async () => {
+	if (!DRILL) add('hook', 1, async () => {
 		song(true); instr(C.hook.instr ?? 'מסתכלים ומקשיבים.'); await Promise.all([SC.hook(S, W, ui), say(C.hook)]); quiet();
 		const g = C.hook.guess; openCard(`<div class="tag">ניחוש. אין כאן טעות</div><h2>${math(textOf(g.q))}</h2><div class="opts ${g.options.some((o) => String(o).length > 14) ? 'one' : ''}">${g.options.map((o, k) => `<button class="opt" data-k="${k}">${math(o)}</button>`).join('')}</div><div class="onpaper">${I.pen}<span>רושמים את הניחוש במחברת.</span></div>`);
 		instr('בוחרים ניחוש.'); say(g.q.s ? g.q : textOf(g.q), {nocap: true});
 		await new Promise((r) => { const B = $$('.opt', card); B.forEach((b) => { b.onclick = () => { B.forEach((x) => x.classList.toggle('sel', x === b)); S.sfx('tok'); M.guess = +b.dataset.k; if (!acts.children.length) { const c = btn('זה הניחוש שלי'); c.onclick = () => { S.sfx('lock'); c.remove(); r(); }; if (BOT) c.click(); } }; }); if (BOT) B[0].click(); });
 	});
-	const teach = () => C.teach.forEach((t, i) => add(`teach:${i}`, young ? 2 : 3, async () => {
+	const teach = () => C.teach.forEach((t, i) => add(`teach:${i}`, gi.teach, async () => {
 		for (;;) { song(false); instr(t.title); await Promise.all([SC.teach[i](S, W, ui), say(t)]); const v = await pick([['שוב', 'again', true], ['הבנתי, ממשיכים', 'next']]); quiet(); if (v === 'next') break; fresh(); }
 	}));
-	const notes = () => add('notes', young ? 2 : 3, async () => { await SC.notes?.(S, W, ui); await notebook(C.notesTitle ?? 'המחברת שלי', C.notes); });
+	const notes = () => add('notes', gi.teach, async () => { await SC.notes?.(S, W, ui); await notebook(C.notesTitle ?? 'המחברת שלי', C.notes); });
 	const lab = () => add('lab', young ? 3 : 2, async () => {
 		song(young); await SC.lab(S, W, ui); quiet(); clear(); const g = C.hook.guess, f = C.lab.found, right = g.answer;
 		if (f) { openCard(`<div class="tag">מה גילינו</div><h2>${math(textOf(f))}</h2>${M.guess != null && right != null ? `<div class="gs ${M.guess === right ? 'ok' : ''}"><span>${M.guess === right ? 'הניחוש שלכם נכון' : 'הניחוש שלכם'}</span><b>${math(g.options[M.guess])}</b></div>${M.guess === right ? '' : `<div class="gs ok"><span>התשובה</span><b>${math(g.options[right])}</b></div>`}` : ''}${f.more ? `<p class="more">${math(f.more)}</p>` : ''}`); instr('קוראים מה גילינו.'); await say(f, {nocap: true}); await press('ממשיכים'); }
 	});
-	if (young) { teach(); notes(); lab(); } else { lab(); teach(); notes(); }
-	add('example', 4, async () => {
+	if (DRILL) { teach(); notes(); } else if (young) { teach(); notes(); lab(); } else { lab(); teach(); notes(); }
+	add('example', gi.example, async () => {
 		song(false); const E = C.example; await SC.example?.(S, W, ui);
 		const head = [{t: E.title, head: true}]; await notebook('פתרון לדוגמה', [...head, ...E.lines]);
 		mark(E.gap, await ask(E.gap, {tag: 'השורה האחרונה שלכם', key: 'example'}));
 	});
 	let streak = 0;
-	C.practice.forEach((it, i) => add(`practice:${i}`, 5, async () => {
+	C.practice.forEach((it, i) => add(`practice:${i}`, gi.practice, async () => {
 		if (it.skip && streak >= 2 && !Q.has('at') && !FAST) return;
 		const tag = `תרגול ${i + 1} מתוך ${C.practice.length}`, r = await ask(it, {tag, key: `practice:${i}`}); mark(it, r); streak = r.first ? streak + 1 : 0;
 		if (!r.ok && it.twin) { const r2 = await ask(it.twin, {tag: 'תרגיל דומה, עכשיו לבד', key: `twin:${i}`}); if (r2.first) M.miss = M.miss.filter((s) => s !== it.skill); }
 	}));
-	add('exit', 6, async () => {
+	add('exit', gi.exit, async () => {
 		mark(C.exit, await ask(C.exit, {tag: 'שאלה אחת מהזיכרון', key: 'exit'})); fresh(); await SC.end?.(S, W, ui);
+			if (DRILL) { openCard(`<div class="paper"><h3>${I.pen}המשפט של הלומדה</h3><div class="nl big now"><p>${math(textOf(C.sentence))}</p></div></div>`); card.classList.add('note'); instr('מעתיקים למחברת את המשפט.'); say(C.sentence, {nocap: true}); await wrote(copySec({t: textOf(C.sentence)})); quiet(); return; }
 		openCard(`<div class="paper"><h3>${I.pen}המשפט שלי</h3><div class="nl now"><p>${math(textOf(C.own))}</p></div></div>`); card.classList.add('note'); instr('כותבים במחברת משפט אחד, במילים שלכם.'); say(C.own, {nocap: true}); await wrote(20); quiet();
 		openCard(`<div class="paper"><h3>${I.pen}המשפט שלי</h3><div class="nl"><p>${math(textOf(C.own))}</p></div><div class="nl big now"><p>${math(textOf(C.sentence))}</p></div></div>`); card.classList.add('note'); instr('משווים למשפט שלנו ומוסיפים מה שחסר.'); say(C.sentence, {nocap: true}); await press('ממשיכים'); quiet();
 	});
 	async function finish() {
 		song(false); forget(); fresh(); log.step = 'end'; try { localStorage.setItem('ahub:hubdone', JSON.stringify([...(JSON.parse(localStorage.getItem('ahub:hubdone')) ?? []), {id: C.id, at: Date.now()}].slice(-500))); } catch {}
-		const o = h(`<div class="over end"><div class="sheet"><h1>${esc(C.endTitle ?? 'סיימתם את הלומדה')}</h1><p class="sen">${math(textOf(C.sentence))}</p>
+		const o = h(`<div class="over end"><div class="sheet"><header>${LOGO}<h1>${PLUS}<span>${esc(C.endTitle ?? 'סיימתם את הלומדה')}</span></h1></header><p class="sen">${math(textOf(C.sentence))}</p>
 			<div class="two"><div><h2>פותרים בשולחן</h2><ol class="tbl">${C.table.map((x) => `<li>${math(x.q)}<span class="an" hidden>${math(x.a)}</span></li>`).join('')}</ol></div>
 			<div class="tch"><h2>קחו את המחברת למורה</h2><p><b>הנושא:</b> ${math(C.topic)}</p><p><b>${M.miss.length ? 'כדאי לחזור על:' : 'מה הלך טוב:'}</b> ${math(M.miss.length ? M.miss.join(', ') : 'כל השאלות, כבר בפעם הראשונה')}</p><p><b>שאלה לשאול:</b> ${math(C.teacherAsk)}</p><button class="lnk" id="ans">למורה: התשובות</button></div></div>
 			<div class="row">${C.challenge ? '<button class="btn ghost" id="chal">שאלת אתגר</button>' : ''}<button class="btn" id="home">עוד לומדה</button><button class="btn ghost" id="again">מההתחלה</button></div></div></div>`);
@@ -264,7 +269,7 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 	if (Q.has('at')) { i = STEPS.findIndex((s) => s.id === Q.get('at')); if (Q.get('at') === 'end') i = STEPS.length; if (Q.get('at') === 'challenge') { await ask(C.challenge, {tag: 'אתגר', key: 'challenge'}); return; } if (Q.get('at').startsWith('twin:')) { await ask(C.practice[+Q.get('at').slice(5)].twin, {tag: 'תרגיל דומה, עכשיו לבד', key: Q.get('at')}); return; } M.guess = 0; }
 	else {
 		const [n, wn] = WR[C.writing]; bar.hidden = true; S.setPanel(0.54, 'right'); SC.cover?.(S, W, ui);
-		const o = h(`<div class="over open"><div class="sheet"><p class="gr">כיתה ${HEB[C.grade]}, ${math(C.topic)}</p><h1>${math(C.title)}</h1><p class="ask">${math(C.ask)}</p><ul class="facts"><li>${I.clock}כ־${C.minutes} דקות</li><li>${I.pen.repeat(n)}${wn}</li><li>${math(C.tools)}</li></ul><div class="row"><button class="btn big" id="go">מתחילים</button>${saved ? '<button class="btn ghost big" id="on">ממשיכים מאיפה שעצרתי</button>' : ''}</div></div></div>`);
+		const o = h(`<div class="over open"><div class="sheet">${LOGO}<p class="gr">כיתה ${HEB[C.grade]}, ${math(C.topic)}</p><h1>${math(C.title)}</h1><p class="ask">${math(C.ask)}</p><ul class="facts"><li>${I.clock}כ־${C.minutes} דקות</li><li>${I.pen.repeat(n)}${wn}</li><li>${math(C.tools)}</li></ul><div class="row"><button class="btn big" id="go">מתחילים</button>${saved ? '<button class="btn ghost big" id="on">ממשיכים מאיפה שעצרתי</button>' : ''}</div></div></div>`);
 		document.body.append(o); log.step = 'open'; if (STILL) return;
 		await new Promise((r) => { $('#go', o).onclick = () => { forget(); r(); }; if (saved) $('#on', o).onclick = () => { M = {step: saved.step, guess: saved.guess, miss: saved.miss ?? []}; i = Math.min(saved.step, STEPS.length - 1); r(); }; if (BOT) r(); });
 		voice.unlock(); o.remove(); bar.hidden = false; S.setPanel(0);

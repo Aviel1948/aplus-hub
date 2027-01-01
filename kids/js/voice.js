@@ -58,7 +58,7 @@ export function makeVoice(base, caption, {onSpeak = null, split = false} = {}) {
 				cur = a; if (rolling) { roll(shown, readMs / 1000); a.onloadedmetadata = () => { if (cur === a && isFinite(a.duration)) roll(shown, a.duration); }; } a.onended = end; a.onerror = () => setTimeout(end, readMs);
 				a.play().catch(() => setTimeout(end, readMs));
 				setTimeout(end, readMs * 3 + 4000);
-			} else if (unlocked && 'speechSynthesis' in window && he()) {
+			} else if (unlocked && !Object.keys(index).length && 'speechSynthesis' in window && he()) { // a recorded lesson never mixes in the device's voice
 				const u = new SpeechSynthesisUtterance(text);
 				u.voice = he(); u.lang = 'he-IL'; u.rate = 1.02;
 				u.onend = end; u.onerror = end;

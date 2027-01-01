@@ -2,7 +2,7 @@
 // it is about. One file for the teacher home (app/teacher/) and the open student screen (app/learn/).
 // A new lesson: add it to lessons-data.js, then a line here and a cover in covers.js.
 import {LESSONS} from './lessons-data.js';
-import {HUB} from './hub-data.js?v=2701011319'; // the math lessons of the student screen, written by scripts/build-hub.mjs
+import {HUB} from './hub-data.js?v=2701011512'; // the math lessons of the student screen, written by scripts/build-hub.mjs
 
 // min = minutes to finish. real = the median of students who finished it in class (4 or more, up to
 // 2026-12-30), rounded to 5; without it, the planned length. tags = extra words the search finds.

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>A⁺-Hub · הלומדות</title>
 <link rel="icon" href="../../kids/brand/logo-circle.svg">
+<link rel="apple-touch-icon" href="../../kids/brand/app-180.png"><link rel="manifest" href="../../kids/brand/app.webmanifest"><meta name="apple-mobile-web-app-title" content="A+-Hub"><meta name="theme-color" content="#fbfbf6">
 <!-- The open student screen (spec: docs/center/hub). Source: center/hub/index.html in the project; scripts/build-hub.mjs copies it to app/learn/.
      Always open at the centre: no names, no code. ?hub=1 = the shared screen (goes back to the grades by itself), ?hub=0 turns that off. ?g=7 opens a grade. -->
 <style>
@@ -18,10 +19,11 @@
 button,input{font:inherit;color:inherit}button{cursor:pointer}h1,h2,h3,p{margin:0}a{color:inherit}:focus-visible{outline:4px solid var(--y);outline-offset:3px}
 /* Home: six solids on a page of squared paper */
 #home{position:fixed;inset:0;overflow:hidden}#home canvas{position:absolute;inset:0;display:block}#home h1{position:absolute;z-index:2;top:clamp(20px,5vh,54px);inset-inline-start:clamp(20px,4vw,60px);font-weight:900;font-size:clamp(38px,6vw,82px);line-height:1.02;letter-spacing:-.02em;max-width:12ch}
-#home .logo{position:absolute;z-index:2;top:clamp(20px,5vh,54px);inset-inline-end:clamp(20px,4vw,60px);height:46px}
+#home .logo{position:absolute;z-index:2;top:clamp(20px,5vh,54px);inset-inline-end:clamp(20px,4vw,60px);height:clamp(50px,7vw,84px)}
 #home .pg{position:absolute;z-index:2;left:0;top:0;translate:-50% 0;min-width:92px;height:68px;border:0;border-radius:16px;background:var(--g);color:#fff;font-weight:900;font-size:36px;line-height:1}#home .pg:active{scale:.95}
 #home .low{position:absolute;z-index:2;bottom:18px;inset-inline:clamp(20px,4vw,60px);display:flex;gap:14px 26px;align-items:end;justify-content:space-between;flex-wrap:wrap}
-.goal{display:grid;gap:7px;font-weight:700;font-size:18px}.sq{display:grid;grid-template-columns:repeat(20,18px);gap:0;width:max-content;background:#fff;outline:2px solid var(--in)}.sq i{width:18px;height:18px;border:1px solid var(--line)}
+.goal{display:grid;gap:7px;font-weight:700;font-size:18px}.sq{display:grid;grid-template-columns:repeat(20,18px);gap:0;width:max-content;background:#fff;outline:2px solid var(--in)}.sq i{width:18px;height:18px;border:1px solid var(--line)}.sq i[style]{background-image:url(../../kids/brand/plus.svg);background-repeat:no-repeat;background-position:center;background-size:14px}
+.lg{border:0;background:none;padding:0;height:52px;display:grid;align-items:center}.lg img{height:48px;display:block}
 .ln{border:0;background:#fff;min-height:50px;padding:0 20px;border-radius:12px;font-weight:700;font-size:18px;box-shadow:inset 0 0 0 2px var(--line);text-decoration:none;display:inline-flex;align-items:center}
 /* A grade */
 #grade{width:min(1240px,94vw);margin:0 auto;padding:18px 0 50px;display:grid;gap:22px}
@@ -44,16 +46,16 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}h1,h2,h3,p{margin:
 <section id="home"><h1>באיזו כיתה אתם?</h1><img class="logo" src="../../kids/brand/logo-blue.svg" alt="A+-Hub"><div id="btns"></div>
 	<div class="low"><div class="goal" id="goal"></div><div><button class="ln" id="high">כיתות י׳ עד י״ב</button></div></div></section>
 <main id="grade" hidden>
-	<div class="bar"><button class="ln" id="back">כל הכיתות</button><div class="gs" id="gs" role="group" aria-label="כיתה"></div><input class="find" id="find" type="search" placeholder="מחפשים נושא, למשל שברים" aria-label="חיפוש נושא" autocomplete="off"></div>
+	<div class="bar"><button class="lg" id="lg" aria-label="A⁺-Hub, לבחירת כיתה"><img src="../../kids/brand/logo-blue.svg" alt=""></button><button class="ln" id="back">כל הכיתות</button><div class="gs" id="gs" role="group" aria-label="כיתה"></div><input class="find" id="find" type="search" placeholder="מחפשים נושא, למשל שברים" aria-label="חיפוש נושא" autocomplete="off"></div>
 	<div class="doors" id="doors"><button data-d="now">מה לומדים עכשיו</button><button data-d="test">יש לי מבחן</button><button data-d="any">תפתיעו אותי</button></div>
 	<div id="out"></div><div id="shelves"></div>
 	<div class="foot"><span>אין צורך בשם. שום דבר אישי לא נשמר.</span><a href="../join/">יש לי קוד מהמורה</a><button id="tch">למורים: בחירת הלומדה של השבוע</button></div>
 </main>
 <script type="importmap">{"imports":{"three":"../../kids/vendor/three.module.js"}}</script>
 <script type="module">
-import {HUB} from '../js/hub-data.js?v=2701011319';
-import {LIBRARY, GRADES, gradeName, timeText, WRITING} from '../js/library.js?v=2701011319';
-import {cover} from '../js/covers.js?v=2701011319';
+import {HUB} from '../js/hub-data.js?v=2701011512';
+import {LIBRARY, GRADES, gradeName, timeText, WRITING} from '../js/library.js?v=2701011512';
+import {cover} from '../js/covers.js?v=2701011512';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const Q = new URLSearchParams(location.search), LS = {get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
 try { if (Q.get('hub') === '1') localStorage.setItem('ahub:hub', '1'); if (Q.get('hub') === '0') localStorage.removeItem('ahub:hub'); } catch {}
@@ -86,18 +88,18 @@ function draw() {
 	$('#shelves').innerHTML = q ? '' : S(L.length ? 'עוד במתמטיקה' : 'מתמטיקה', mt) + S('פיזיקה', ph); $('#shelves').style.cssText = 'display:grid;gap:26px';
 }
 const pick = (n) => { g = n; door = 'now'; $('#find').value = ''; teacher = false; draw(); scrollTo(0, 0); try { history.replaceState(null, '', g ? `?g=${g}` : location.pathname); } catch {} };
-$('#back').onclick = () => pick(null); $('#high').onclick = () => pick(10); $('#gs').onclick = (e) => { const b = e.target.closest('[data-g]'); if (b) pick(+b.dataset.g); }; $('#find').oninput = draw;
+$('#back').onclick = $('#lg').onclick = () => pick(null); $('#high').onclick = () => pick(10); $('#gs').onclick = (e) => { const b = e.target.closest('[data-g]'); if (b) pick(+b.dataset.g); }; $('#find').oninput = draw;
 $('#doors').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; door = b.dataset.d; if (door === 'any') { const L = HUB.filter((l) => l.grade === g && l !== lucky); lucky = L[Math.floor(Math.random() * L.length)]; } draw(); };
 $('#tch').onclick = () => { teacher = !teacher; door = teacher ? 'test' : 'now'; draw(); scrollTo(0, 0); };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-set]'); if (!b) return; e.preventDefault(); const w = LS.get('ahub:week') ?? {}; w[HUB.find((l) => l.id === b.dataset.set).grade] = {id: b.dataset.set, w: week}; LS.set('ahub:week', w); teacher = false; door = 'now'; draw(); scrollTo(0, 0); });
-// The shared goal: every finished lesson colours one square, in the colour of its grade. No names.
-function goal() { const D = (LS.get('ahub:hubdone') ?? []).filter((d) => Math.floor((d.at / 864e5 + 4) / 7) === week), n = Math.max(60, Math.ceil(D.length / 20) * 20); $('#goal').innerHTML = `<div class="sq" aria-hidden="true">${Array.from({length: n}, (_, i) => `<i${D[i] ? ` style="background:${COLORS[D[i].id[1]] ?? '#FFC928'}"` : ''}></i>`).join('')}</div><span>${D.length ? `השבוע סיימו כאן ${D.length === 1 ? 'לומדה אחת' : `${D.length} לומדות`}. כל לומדה צובעת משבצת.` : 'כל לומדה שמסיימים צובעת משבצת.'}</span>`; }
+// The shared goal: every finished lesson adds a plus, on the colour of its grade. No names.
+function goal() { const D = (LS.get('ahub:hubdone') ?? []).filter((d) => Math.floor((d.at / 864e5 + 4) / 7) === week), n = Math.max(60, Math.ceil(D.length / 20) * 20); $('#goal').innerHTML = `<div class="sq" aria-hidden="true">${Array.from({length: n}, (_, i) => `<i${D[i] ? ` style="background-color:${COLORS[D[i].id[1]] ?? '#FFC928'}"` : ''}></i>`).join('')}</div><span>${D.length ? `השבוע סיימו כאן ${D.length === 1 ? 'לומדה אחת' : `${D.length} לומדות`}. כל לומדה מוסיפה פלוס.` : 'כל לומדה שמסיימים מוסיפה פלוס.'}</span>`; }
 const w0 = +Q.get('g'); if (GRADES.some((x) => x.id === w0)) g = w0; draw();
 addEventListener('pageshow', (e) => { if (e.persisted) draw(); });
 
 // ---- The six solids. Real buttons sit under them, so touch, keyboard and screen readers all work.
 $('#btns').innerHTML = [4, 5, 6, 7, 8, 9].map((n) => `<button class="pg" data-g="${n}" aria-label="כיתה ${gradeName(n)}">${gradeName(n)}</button>`).join(''); const B = $$('.pg'); B.forEach((b) => { b.onclick = () => pick(+b.dataset.g); });
-import('../../kids/js/home3d.js?v=2701011319').then((m) => m.home($('#home'), B, COLORS, pick)).catch((e) => { console.error(e); B.forEach((b, i) => { b.style.cssText = `left:${90 - i * 16}%;top:55%`; }); });
+import('../../kids/js/home3d.js?v=2701011512').then((m) => m.home($('#home'), B, COLORS, pick)).catch((e) => { console.error(e); B.forEach((b, i) => { b.style.cssText = `left:${90 - i * 16}%;top:55%`; }); });
 if (SHARED) { let last = Date.now(); for (const e of ['pointerdown', 'keydown', 'wheel', 'input']) addEventListener(e, () => { last = Date.now(); }, {passive: true}); addEventListener('scroll', () => { last = Date.now(); }, {passive: true}); setInterval(() => { if (g && Date.now() - last > 90e3) pick(null); }, 3000); }
 </script>
 </body>

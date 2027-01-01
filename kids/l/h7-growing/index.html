@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-grade="7">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>A⁺-Hub · התבנית שגדלה</title>
+<link rel="icon" href="../../brand/logo-circle.svg">
+<link rel="stylesheet" href="../../css/center.css?v=2701011512">
+<link rel="stylesheet" href="../../css/hub.css?v=2701011512">
+</head>
+<body>
+<script type="importmap">{"imports":{"three":"../../vendor/three.module.js"}}</script>
+<script type="module">
+import {runHub} from '../../js/hub.js';
+import content from './content.js?v=2701011512';
+import * as scene from './scene.js?v=2701011512';
+runHub({content, scene, base: './'}).catch((e) => { console.error(e); window.__hub?.errors.push(String(e.stack || e)); });
+</script>
+</body>
+</html>

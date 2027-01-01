@@ -19,6 +19,7 @@ import {makeMusic} from './music.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const $ = (sel, root = document) => root.querySelector(sel);
+const BRAND = new URL('../brand/', import.meta.url).href, LOGO = `<img class="brand" src="${BRAND}logo-blue.svg" alt="A⁺-Hub, המרכז למתמטיקה ופיזיקה">`, PLUS = `<img class="plus" src="${BRAND}plus.svg" alt="">`; // same brand rule as js/hub.js
 const h = (html) => { const d = document.createElement('div'); d.innerHTML = html.trim(); return d.firstElementChild; };
 const P = (id) => PLUSONS.find((p) => p.id === id) ?? PLUSONS[0];
 const LEVEL = {easy: 'קל', mid: 'בינוני', hard: 'אתגר', review: 'חזרה'};
@@ -213,7 +214,7 @@ export async function runLesson({content: C, scene: SC, base = './'}) {
 	}
 	if (OPEN) { $('#qrBtn').hidden = true; $('#players').hidden = true; }
 	const wl = LEVELS[C.write?.level] ?? LEVELS.little;
-	const opening = OPEN ? h(`<div class="over"><div class="start">
+	const opening = OPEN ? h(`<div class="over"><div class="start">${LOGO}
 		<div class="g">כיתה ${esc(C.gradeHe)} · ${C.subject === 'physics' ? 'פיזיקה' : 'מתמטיקה'}</div>
 		<h1>${esc(C.write.title ?? C.title)}</h1><p class="ask">${esc(C.write.ask ?? '')}</p>
 		<div class="facts"><div><b>כ־${C.write.minutes ?? C.minutes} דקות</b><span>${esc(C.write.doing ?? 'סרטון, ניסוי ושאלות')}</span></div><div>${pencils(wl.n)}<b>${wl.name}</b><span>${wl.about}</span></div><div><b>מה מכינים?</b><span>${esc(C.write.tools ?? 'מחברת ועיפרון')}</span></div></div>
@@ -378,7 +379,7 @@ export async function runLesson({content: C, scene: SC, base = './'}) {
 				if (k === it.answer) {
 					b.classList.add('ok'); sfx('good');
 					ans.ok = true; if (tries === 1) ans.firstOk = true;
-					fb.innerHTML = `<div class="fb ok">${tries === 1 ? 'נכון!' : 'נכון, בניסיון השני.'} ${esc(it.why?.s ?? it.why ?? '')}${sol()}</div>`;
+					fb.innerHTML = `<div class="fb ok">${OPEN ? PLUS : ''}${tries === 1 ? 'נכון!' : 'נכון, בניסיון השני.'} ${esc(it.why?.s ?? it.why ?? '')}${sol()}</div>`;
 					instr(paper ? 'משווים למחברת, ומתקנים אם צריך.' : 'נכון! ממשיכים.'); if (OPEN) say(it.why ?? '', {nocap: true}); fb.scrollIntoView({block: 'nearest'});
 					SC.practiceAfter?.(S, W, ui, it, true);
 					await button(i < items.length - 1 ? 'הבא ←' : 'סיימתי ←');
@@ -434,7 +435,7 @@ export async function runLesson({content: C, scene: SC, base = './'}) {
 	await SC.end?.(S, W, ui, result);
 	sfx('win');
 	forget();
-	const end = OPEN ? h(`<div class="over"><div class="start">
+	const end = OPEN ? h(`<div class="over"><div class="start">${LOGO}
 		<h1>${esc(C.end.title ?? 'סיימתם. כל הכבוד!')}</h1>
 		<div class="score">${plusRow(scores[0].stars).replace('plus-row"', 'plus-row" style="font-size:52px"')}<span class="sub">${items.filter((_, i) => tabPlayer.answers[i]?.ok).length} מתוך ${items.length} תשובות נכונות</span></div>
 		<div class="evid"><h2>${window.AHI?.svg('note') ?? ''} מה לקחנו מכאן</h2><p>${esc(C.end.card)}</p></div>
