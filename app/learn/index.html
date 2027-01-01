@@ -1,139 +1,104 @@
 <!doctype html>
-<html lang="he" dir="rtl" class="light">
+<html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>A⁺-Hub · מה לומדים היום?</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
-<link rel="stylesheet" href="../css/app.css">
+<title>A⁺-Hub · הלומדות</title>
+<link rel="icon" href="../../kids/brand/logo-circle.svg">
+<!-- The open student screen (spec: docs/center/hub). Source: center/hub/index.html in the project; scripts/build-hub.mjs copies it to app/learn/.
+     Always open at the centre: no names, no code. ?hub=1 = the shared screen (goes back to the grades by itself), ?hub=0 turns that off. ?g=7 opens a grade. -->
 <style>
-/* The open student screen: pick a grade, pick a picture, start. No code, no name, nothing is saved
-   (lessons open with ?preview, see js/feed-bridge.js). A class lesson with a code still goes through join/. */
-:root { --g: #1F5FCC; --g2: #DCE9FF; --g3: #B9D3FF; }
-[data-g="7"] { --g: #0B7A75; --g2: #D5F5F0; --g3: #A5E6DC; } [data-g="8"] { --g: #1F5FCC; --g2: #DCE9FF; --g3: #B5D0FF; } [data-g="9"] { --g: #6A3FC4; --g2: #EBE2FF; --g3: #CDB8FA; }
-[data-g="10"] { --g: #8A5A00; --g2: #FFF0C4; --g3: #FFDD82; } [data-g="11"] { --g: #A33C12; --g2: #FFE4D6; --g3: #FFC2A3; } [data-g="12"] { --g: #A8285F; --g2: #FFE0EC; --g3: #FFB9D3; }
-.light body { background: #F4F8FE; overflow-x: hidden; }
-.sky { position: relative; background: linear-gradient(var(--g3), var(--g2) 62%, transparent); padding-bottom: 14px; }
-.top { width: min(1180px, 92vw); margin: 0 auto; }
-.top .who a { color: var(--ink); font-weight: 700; }
-.hero { width: min(1180px, 92vw); margin: 0 auto; display: grid; grid-template-columns: 1fr 230px; gap: 20px; align-items: center; padding: 6px 0 26px; }
-.hero h1 { font-size: clamp(38px, 6.4vw, 76px); line-height: 1.02; letter-spacing: -.02em; }
-.hero .q { font-size: 20px; font-weight: 700; margin: 14px 0 12px; }
-.pickg { display: flex; gap: 12px; flex-wrap: wrap; }
-.pickg button { font: inherit; font-weight: 900; font-size: 34px; width: 92px; height: 92px; border: 0; border-radius: 26px; background: #fff; color: var(--g); cursor: pointer; box-shadow: 0 7px 0 var(--g3); transition: transform .14s, box-shadow .14s; }
-.pickg button:hover { transform: translateY(-3px); box-shadow: 0 10px 0 var(--g3); }
-.pickg button:active, .pickg button[aria-pressed="true"] { transform: translateY(5px); box-shadow: 0 2px 0 rgba(20, 36, 92, .35); }
-.pickg button[aria-pressed="true"] { background: var(--g); color: #fff; }
-
-/* Pluson: the logo's plus, alive. Its eyes follow you; a tap picks a lesson for you. */
-.plu { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; display: grid; justify-items: center; gap: 4px; }
-.plu svg { width: 190px; overflow: visible; animation: bob 3.4s ease-in-out infinite; }
-.plu:active svg { transform: scale(.94); }
-.plu .say { background: #fff; border-radius: 16px; padding: 9px 16px; font-weight: 800; font-size: 17px; position: relative; }
-.plu .say::after { content: ''; position: absolute; bottom: -8px; left: 50%; margin-left: -9px; border: 9px solid transparent; border-top-color: #fff; border-bottom: 0; }
-@keyframes bob { 50% { transform: translateY(-9px) rotate(-3deg); } }
-
-.shelf { width: min(1180px, 92vw); margin: 0 auto; padding-bottom: 30px; }
-.shelf .hd { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin: 8px 0 16px; }
-.shelf h2 { font-size: 28px; font-weight: 900; }
-.subj { display: flex; gap: 6px; margin-inline-start: auto; }
-.subj button { font: inherit; font-weight: 700; font-size: 16px; min-height: 44px; padding: 0 16px; border-radius: 99px; border: 1px solid #C4D4EC; background: #fff; color: var(--ink); cursor: pointer; } .subj button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 20px; }
-.c { position: relative; display: flex; flex-direction: column; background: #fff; border-radius: 22px; overflow: hidden; color: var(--ink); text-decoration: none; box-shadow: 0 5px 0 var(--g3); transition: transform .16s, box-shadow .16s; }
-.c .im { overflow: hidden; } .c .im svg { width: 100%; display: block; aspect-ratio: 320 / 190; transition: transform .35s; }
-.c:hover, .c:focus-visible, .c.lit { transform: translateY(-5px); box-shadow: 0 11px 0 var(--g3); } .c:hover .im svg { transform: scale(1.06); }
-.c:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--g3); }
-.c.lit { outline: 5px solid var(--plus); }
-.c .tx { padding: 14px 18px 16px; display: grid; gap: 6px; flex: 1; align-content: start; }
-.c h3 { font-size: 20px; font-weight: 900; line-height: 1.25; }
-.c p { margin: 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
-.c .ft { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 8px; font-weight: 700; font-size: 15px; color: var(--soft); }
-.c .go { margin-inline-start: auto; background: var(--g); color: #fff; border-radius: 12px; padding: 8px 18px; font-weight: 800; font-size: 16px; }
-.c .tag { position: absolute; top: 12px; inset-inline-start: 12px; background: var(--plus); color: #14245C; font-weight: 900; font-size: 14px; border-radius: 99px; padding: 3px 12px; }
-@media (min-width: 900px) { .c.big { grid-column: span 2; flex-direction: row; } .c.big .im { flex: 0 0 56%; } .c.big .im svg { height: 100%; } .c.big h3 { font-size: 27px; } .c.big p { font-size: 17px; } .c.big .tx { padding: 26px; align-content: center; } .c.big .ft { margin-top: 10px; } }
-.cards.in .c { animation: pop .38s cubic-bezier(.2, 1.3, .4, 1) backwards; animation-delay: calc(var(--i) * 45ms); }
-@keyframes pop { from { opacity: 0; transform: translateY(26px) scale(.94); } }
-.foot { text-align: center; color: var(--soft); font-size: 16px; margin: 30px 0 0; }
-dialog { width: min(460px, 92vw); overflow: hidden; } .win { display: grid; text-align: center; } .win .im svg { width: 100%; display: block; } .win .tx { padding: 20px 22px 24px; display: grid; gap: 12px; } .win h2 { font-size: 26px; font-weight: 900; } .win .btn { background: var(--g); }
-@media (max-width: 760px) {
-	.hero { grid-template-columns: 1fr 104px; gap: 8px 10px; padding-bottom: 18px; } .hero .l { display: contents; } .hero h1 { align-self: center; } .hero .pk { grid-column: 1 / -1; } .plu { grid-row: 1; grid-column: 2; } .plu svg { width: 88px; } .plu .say { display: none; }
-	.hero .q { margin-top: 2px; } .pickg { gap: 9px; flex-wrap: nowrap; } .pickg button { flex: 1; width: auto; min-width: 0; height: 68px; font-size: 26px; border-radius: 20px; }
-	.shelf h2 { font-size: 24px; } .subj { margin: 0; }
-}
+@font-face{font-family:Heebo;font-weight:400;font-display:swap;src:url(../../kids/fonts/heebo-hebrew-400.woff2);unicode-range:U+0590-05FF,U+20AA,U+FB1D-FB4F}@font-face{font-family:Heebo;font-weight:400;font-display:swap;src:url(../../kids/fonts/heebo-latin-400.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2190-22FF}
+@font-face{font-family:Heebo;font-weight:500;font-display:swap;src:url(../../kids/fonts/heebo-hebrew-500.woff2);unicode-range:U+0590-05FF,U+20AA,U+FB1D-FB4F}@font-face{font-family:Heebo;font-weight:500;font-display:swap;src:url(../../kids/fonts/heebo-latin-500.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2190-22FF}
+@font-face{font-family:Heebo;font-weight:700;font-display:swap;src:url(../../kids/fonts/heebo-hebrew-700.woff2);unicode-range:U+0590-05FF,U+20AA,U+FB1D-FB4F}@font-face{font-family:Heebo;font-weight:700;font-display:swap;src:url(../../kids/fonts/heebo-latin-700.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2190-22FF}
+@font-face{font-family:Heebo;font-weight:900;font-display:swap;src:url(../../kids/fonts/heebo-hebrew-900.woff2);unicode-range:U+0590-05FF,U+20AA,U+FB1D-FB4F}@font-face{font-family:Heebo;font-weight:900;font-display:swap;src:url(../../kids/fonts/heebo-latin-900.woff2);unicode-range:U+0000-00FF,U+2000-206F,U+2190-22FF}
+:root{--in:#17223f;--soft:#52607f;--paper:#fbfbf6;--line:#c4d5e8;--g:#1769D6;--gd:#10499a;--gl:#e3eefd;--y:#FFC928}
+[data-g="4"]{--g:#c4560d;--gd:#96400a;--gl:#ffeadb}[data-g="5"]{--g:#bf3468;--gd:#92234d;--gl:#fde6ee}[data-g="6"]{--g:#7440bb;--gd:#562d8e;--gl:#efe6fb}[data-g="7"]{--g:#14786a;--gd:#0c574c;--gl:#ddf2ee}[data-g="8"]{--g:#1769D6;--gd:#10499a;--gl:#e3eefd}[data-g="9"]{--g:#2B3A8C;--gd:#1e2a68;--gl:#e6e9f8}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%}body{font-family:Heebo,system-ui,sans-serif;color:var(--in);background-color:var(--paper);background-image:linear-gradient(#b9cde24d 1px,transparent 1px),linear-gradient(90deg,#b9cde24d 1px,transparent 1px);background-size:28px 28px;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{cursor:pointer}h1,h2,h3,p{margin:0}a{color:inherit}:focus-visible{outline:4px solid var(--y);outline-offset:3px}
+/* Home: six solids on a page of squared paper */
+#home{position:fixed;inset:0;overflow:hidden}#home canvas{position:absolute;inset:0;display:block}#home h1{position:absolute;z-index:2;top:clamp(20px,5vh,54px);inset-inline-start:clamp(20px,4vw,60px);font-weight:900;font-size:clamp(38px,6vw,82px);line-height:1.02;letter-spacing:-.02em;max-width:12ch}
+#home .logo{position:absolute;z-index:2;top:clamp(20px,5vh,54px);inset-inline-end:clamp(20px,4vw,60px);height:46px}
+#home .pg{position:absolute;z-index:2;left:0;top:0;translate:-50% 0;min-width:92px;height:68px;border:0;border-radius:16px;background:var(--g);color:#fff;font-weight:900;font-size:36px;line-height:1}#home .pg:active{scale:.95}
+#home .low{position:absolute;z-index:2;bottom:18px;inset-inline:clamp(20px,4vw,60px);display:flex;gap:14px 26px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+.goal{display:grid;gap:7px;font-weight:700;font-size:18px}.sq{display:grid;grid-template-columns:repeat(20,18px);gap:0;width:max-content;background:#fff;outline:2px solid var(--in)}.sq i{width:18px;height:18px;border:1px solid var(--line)}
+.ln{border:0;background:#fff;min-height:50px;padding:0 20px;border-radius:12px;font-weight:700;font-size:18px;box-shadow:inset 0 0 0 2px var(--line);text-decoration:none;display:inline-flex;align-items:center}
+/* A grade */
+#grade{width:min(1240px,94vw);margin:0 auto;padding:18px 0 50px;display:grid;gap:22px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.gs{display:flex;gap:6px}.gs button{width:52px;height:52px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 2px var(--line);font-weight:900;font-size:22px}.gs button[aria-pressed=true]{background:var(--g);color:#fff;box-shadow:none}
+.find{flex:1 1 220px;max-width:420px;margin-inline-start:auto;height:52px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 2px var(--line);padding:0 18px;font-size:19px;font-weight:500}
+.doors{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.doors button{min-height:76px;border:0;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px var(--g);color:var(--gd);font-weight:900;font-size:clamp(19px,2.3vw,27px);padding:8px 14px}.doors button[aria-pressed=true]{background:var(--g);color:#fff}
+.main{display:grid;grid-template-columns:1.55fr 1fr;gap:18px}.L{display:block;position:relative;background:#fff;border-radius:18px;overflow:hidden;text-decoration:none;box-shadow:inset 0 0 0 2px var(--line)}.L .im{display:block;width:100%;aspect-ratio:96/57;object-fit:cover;background:var(--gl)}.L .im svg{width:100%;height:100%;display:block}.L:active{scale:.985}
+.L .tx{padding:14px 18px 17px;display:grid;gap:5px}.L h3{font-weight:900;font-size:22px;line-height:1.2;text-wrap:balance}.L p{font-size:17px;line-height:1.45;color:var(--soft)}.fa{display:flex;flex-wrap:wrap;gap:4px 16px;font-weight:700;font-size:16px;color:var(--soft);align-items:center}.fa span{display:inline-flex;gap:5px;align-items:center}.fa svg{width:18px;height:18px;color:var(--g)}.fa svg+svg{margin-inline-start:-6px}
+.L.big{display:flex;flex-direction:column}.L.big .im{flex:1;min-height:200px;max-height:46vh}.L.big .tx{padding:20px 26px 24px;gap:8px}.L.big h3{font-size:clamp(30px,3.9vw,50px);line-height:1.05;letter-spacing:-.01em}.L.big p{font-size:21px;color:var(--in)}.L.big .wk{position:absolute;top:0;inset-inline-start:26px;background:var(--y);font-weight:900;font-size:18px;padding:9px 16px;border-radius:0 0 10px 10px}
+.go{justify-self:start;margin-top:8px;background:var(--g);color:#fff;border-radius:12px;padding:13px 40px;font-weight:900;font-size:23px}
+.side{display:grid;gap:14px;align-content:start}.side .L{display:grid;grid-template-columns:42% 1fr;align-items:stretch}.side .L .im{height:100%;aspect-ratio:auto;min-height:132px}.side .L h3{font-size:21px}
+.rows{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.rows .L{display:grid;grid-template-columns:150px 1fr}.rows .L .im{height:100%;aspect-ratio:auto}.rows .L .tp{font-weight:900;font-size:21px;color:var(--in)}
+.shelf{display:grid;gap:12px;padding-top:20px;border-top:3px solid var(--in)}.shelf h2{font-weight:900;font-size:26px}.shelf .r{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:14px}.shelf .L h3{font-size:19px}
+.foot{display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;font-size:17px;color:var(--soft)}.foot a,.foot button{background:none;border:0;padding:10px 0;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:4px;color:var(--gd)}.set{position:absolute;z-index:2;top:8px;inset-inline-end:8px;border:0;border-radius:10px;background:var(--in);color:#fff;font-weight:700;font-size:16px;padding:10px 14px}.none{font-size:20px;font-weight:500;padding:20px 0}
+@media (max-width:860px){.main,.rows{grid-template-columns:1fr}.L.big .im{flex:none}.doors{gap:8px}.doors button{font-size:18px;min-height:64px}.find{order:3;max-width:none;margin:0}.gs{width:100%}.gs button{flex:1}}
+@media (max-aspect-ratio:1/1){#home .pg{min-width:84px;height:60px;font-size:31px}.sq{display:none}}
 </style>
 </head>
 <body>
-<div class="sky">
-	<section class="hero">
-		<div class="l">
-			<h1>מה לומדים היום?</h1>
-			<div class="pk"><p class="q">באיזו כיתה את/ה?</p><div class="pickg" id="pickg" role="group" aria-label="בחירת כיתה"></div></div>
-		</div>
-		<button class="plu" id="plu" aria-label="תבחרו לי לומדה"><span class="say" id="say">לבחור לך משהו?</span>
-			<svg viewBox="0 0 200 200" aria-hidden="true"><path d="M78 14h44a12 12 0 0 1 12 12v40h40a12 12 0 0 1 12 12v44a12 12 0 0 1-12 12h-40v40a12 12 0 0 1-12 12H78a12 12 0 0 1-12-12v-40H26a12 12 0 0 1-12-12V78a12 12 0 0 1 12-12h40V26a12 12 0 0 1 12-12z" transform="translate(7 9)" fill="#14245C"/><path d="M78 14h44a12 12 0 0 1 12 12v40h40a12 12 0 0 1 12 12v44a12 12 0 0 1-12 12h-40v40a12 12 0 0 1-12 12H78a12 12 0 0 1-12-12v-40H26a12 12 0 0 1-12-12V78a12 12 0 0 1 12-12h40V26a12 12 0 0 1 12-12z" fill="#FFC928"/><ellipse cx="78" cy="88" rx="17" ry="20" fill="#fff"/><ellipse cx="122" cy="88" rx="17" ry="20" fill="#fff"/><g id="eyes"><circle cx="78" cy="90" r="9" fill="#14245C"/><circle cx="122" cy="90" r="9" fill="#14245C"/><circle cx="81" cy="86" r="3" fill="#fff"/><circle cx="125" cy="86" r="3" fill="#fff"/></g><path d="M80 120q20 20 40 0" fill="none" stroke="#14245C" stroke-width="6" stroke-linecap="round"/></svg></button>
-	</section>
-</div>
-<main class="shelf">
-	<div class="hd"><h2 id="ttl"></h2><div class="subj" id="subj" role="group" aria-label="מקצוע"></div></div>
-	<div class="cards" id="cards"></div>
-	<p class="foot">כאן הכול פתוח, ושום דבר לא נשמר. <a id="code" href="../join/">המורה נתן/ה קוד כיתה? נכנסים כאן</a></p>
+<section id="home"><h1>באיזו כיתה אתם?</h1><img class="logo" src="../../kids/brand/logo-blue.svg" alt="A+-Hub"><div id="btns"></div>
+	<div class="low"><div class="goal" id="goal"></div><div><button class="ln" id="high">כיתות י׳ עד י״ב</button></div></div></section>
+<main id="grade" hidden>
+	<div class="bar"><button class="ln" id="back">כל הכיתות</button><div class="gs" id="gs" role="group" aria-label="כיתה"></div><input class="find" id="find" type="search" placeholder="מחפשים נושא, למשל שברים" aria-label="חיפוש נושא" autocomplete="off"></div>
+	<div class="doors" id="doors"><button data-d="now">מה לומדים עכשיו</button><button data-d="test">יש לי מבחן</button><button data-d="any">תפתיעו אותי</button></div>
+	<div id="out"></div><div id="shelves"></div>
+	<div class="foot"><span>אין צורך בשם. שום דבר אישי לא נשמר.</span><a href="../join/">יש לי קוד מהמורה</a><button id="tch">למורים: בחירת הלומדה של השבוע</button></div>
 </main>
-<dialog id="dlg" aria-labelledby="wt"><div class="win" id="win"></div></dialog>
+<script type="importmap">{"imports":{"three":"../../kids/vendor/three.module.js"}}</script>
 <script type="module">
-import {header, $, $$, esc} from '../js/ui.js';
-import {me} from '../js/api.js';
-import {LIBRARY, GRADES, gradeName, timeText} from '../js/library.js';
-import {cover} from '../js/covers.js';
-import {SITE} from '../js/config.js';
+import {HUB} from '../js/hub-data.js?v=2701011319';
+import {LIBRARY, GRADES, gradeName, timeText, WRITING} from '../js/library.js?v=2701011319';
+import {cover} from '../js/covers.js?v=2701011319';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const Q = new URLSearchParams(location.search), LS = {get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
+try { if (Q.get('hub') === '1') localStorage.setItem('ahub:hub', '1'); if (Q.get('hub') === '0') localStorage.removeItem('ahub:hub'); } catch {}
+const SHARED = (() => { try { return localStorage.getItem('ahub:hub') === '1'; } catch { return false; } })();
+const root = new URL('../../', location.href).href, COLORS = {4: '#ef7d22', 5: '#db5585', 6: '#8a63d2', 7: '#1c9a88', 8: '#2f7fe0', 9: '#2B3A8C'};
+const PEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-5L16 4.2a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8L9 18.8z" fill="currentColor"/></svg>', CLK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="2.400"/><path d="M12 7.500V12l3 2" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg>';
+const facts = (min, w) => `<div class="fa"><span>${CLK}${min}</span>${w == null ? '' : `<span>${w ? PEN.repeat(w) : ''}${WRITING[w]}</span>`}</div>`;
+const norm = (t) => String(t ?? '').replace(/["'׳״.,:?־\-–]/g, '').toLowerCase();
 
-header('../'); $('.sky').prepend($('header.top'));
-{ const s = me(); if (s) { $('#code').href = '../me/'; $('#code').textContent = `לאזור האישי של ${s.name}`; } }
-const KEY = 'ahub:learn'; // this device only: the last grade, and the lessons already opened
-const M = (() => { try { return JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { return {}; } })();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} };
-const forGrade = (g) => LIBRARY.filter((l) => l.gradeId === g || (l.up && l.gradeId < g)).sort((a, b) => b.num - a.num);
-const grades = GRADES.filter((g) => LIBRARY.some((l) => l.gradeId === g.id));
-let grade = grades.some((g) => g.id === M.grade) ? M.grade : null, subject = '';
-const url = (l) => `${SITE}${l.path}${l.open ? '' : '?preview'}`; // ?preview: straight in, nothing is sent
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-$('#pickg').innerHTML = grades.map((g) => `<button data-g="${g.id}" aria-label="כיתה ${g.name}">${g.name}</button>`).join('');
-const shown = () => (grade ? forGrade(grade) : LIBRARY.slice().sort((a, b) => b.num - a.num).slice(0, 7)).filter((l) => !subject || l.subject === subject);
-function draw(anim = true) {
-	document.documentElement.dataset.g = grade ?? 8;
-	$$('#pickg button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.g === grade));
-	const all = grade ? forGrade(grade) : LIBRARY, subs = [...new Set(all.map((l) => l.subject))];
-	if (!subs.includes(subject)) subject = '';
-	$('#subj').hidden = !grade || subs.length < 2;
-	$('#subj').innerHTML = subs.length < 2 || !grade ? '' : ['', ...subs].map((s) => `<button data-s="${esc(s)}" aria-pressed="${s === subject}">${s || 'הכול'}</button>`).join('');
-	$('#ttl').textContent = grade ? `הלומדות של כיתה ${gradeName(grade)}` : 'הכי חדשות';
-	const L = shown(), seen = new Set(M.seen ?? []);
-	$('#cards').innerHTML = L.map((l, i) => `<a class="c${i === 0 && L.length > 2 ? ' big' : ''}" style="--i:${i}" data-id="${esc(l.id)}" href="${esc(url(l))}"><div class="im">${cover(l.id)}</div><div class="tx"><h3>${esc(l.title)}</h3><p>${esc(l.about)}</p><div class="ft"><span>${timeText(l)}</span>${grade ? '' : `<span>כיתה ${gradeName(l.gradeId)}</span>`}<span class="go">${seen.has(l.id) ? 'שוב' : 'מתחילים'}</span></div></div>${seen.has(l.id) ? '<span class="tag">כבר היית כאן</span>' : i === 0 && grade ? '<span class="tag">הכי חדשה</span>' : ''}</a>`).join('');
-	$('#cards').classList.remove('in'); if (anim && !calm) { void $('#cards').offsetWidth; $('#cards').classList.add('in'); }
+// ---- Lessons of a grade
+const month = new Date().getMonth() + 1, week = Math.floor((Date.now() / 864e5 + 4) / 7); // a new week starts on Sunday
+const order = (L) => { const near = (l) => { if (l.months.includes(month)) return 0; const d = l.months.map((m) => (month - m + 12) % 12); return 1 + Math.min(...d); }; return L.slice().sort((a, b) => near(a) - near(b)); };
+const weekly = (g, L) => { const t = LS.get('ahub:week')?.[g]; if (t && t.w === week && L.some((l) => l.id === t.id)) return {l: L.find((l) => l.id === t.id), t: true}; const now = L.filter((l) => l.months.includes(month)), P = now.length ? now : order(L).slice(0, 3); return {l: P[week % P.length], t: false}; };
+const card = (l, big, tag = '') => `<a class="L${big ? ' big' : ''}" href="${root}${l.path}" data-id="${l.id}">${tag ? `<span class="wk">${tag}</span>` : ''}<img class="im" src="${root}${l.cover}" alt="" loading="lazy"><div class="tx"><h3>${esc(l.title)}</h3>${big ? `<p>${esc(l.ask)}</p>` : `<p>${esc(l.topic)}</p>`}${facts(`כ־${l.min} דקות`, l.w)}${big ? '<span class="go">מתחילים</span>' : ''}</div>${teacher ? `<button class="set" data-set="${l.id}">ללומדה של השבוע</button>` : ''}</a>`;
+const row = (l) => `<a class="L" href="${root}${l.path}"><img class="im" src="${root}${l.cover}" alt="" loading="lazy"><div class="tx"><span class="tp">${esc(l.topic)}</span><p>${esc(l.title)}</p>${facts(`כ־${l.min} דקות`, l.w)}</div>${teacher ? `<button class="set" data-set="${l.id}">ללומדה של השבוע</button>` : ''}</a>`;
+const old = (l) => `<a class="L" href="${root}${l.path}${l.open ? '' : '?preview'}"><div class="im">${cover(l.id)}</div><div class="tx"><h3>${esc(l.title)}</h3>${facts(timeText(l).replace('דק׳', 'דקות'), l.w)}</div></a>`;
+let g = null, door = 'now', teacher = false, lucky = null;
+function draw() {
+	$('#home').hidden = !!g; $('#grade').hidden = !g; document.documentElement.dataset.g = g ?? 8; if (!g) { goal(); return; }
+	const L = HUB.filter((l) => l.grade === g), more = LIBRARY.filter((l) => !l.hub && (l.gradeId === g || (l.up && l.gradeId < g))), q = norm($('#find').value).trim();
+	$('#gs').innerHTML = (g > 9 ? GRADES.filter((x) => x.id > 9) : GRADES.filter((x) => x.id <= 9)).map((x) => `<button data-g="${x.id}" aria-pressed="${x.id === g}" aria-label="כיתה ${x.name}">${x.name}</button>`).join('');
+	$('#doors').hidden = !L.length || !!q; $('#tch').hidden = !L.length; $$('#doors button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.d === door));
+	let o = '';
+	if (q) { const W = q.split(/\s+/), hit = (t) => W.every((w) => norm(t).includes(w)), H = HUB.filter((l) => hit(`${l.title} ${l.topic} ${l.ask} ${l.words}`)).sort((a, b) => Math.abs(a.grade - g) - Math.abs(b.grade - g)), M = LIBRARY.filter((l) => !l.hub && l.gradeId <= Math.max(g, 9) && l.hay && W.every((w) => l.hay.includes(w))); o = H.length + M.length ? `<div class="rows">${H.map((l) => row({...l, title: l.grade === g ? l.title : `${l.title} (כיתה ${gradeName(l.grade)})`})).join('')}</div>${M.length ? `<div class="shelf" style="margin-top:22px"><h2>עוד לומדות</h2><div class="r">${M.map(old).join('')}</div></div>` : ''}` : '<p class="none">לא מצאנו לומדה בנושא הזה. אפשר לחפש במילה אחרת, או לשאול את המורה.</p>'; }
+	else if (!L.length) o = '';
+	else if (door === 'test') o = `<div class="rows">${order(L).map(row).join('')}</div>`;
+	else { const wk = weekly(g, L), one = door === 'any' ? lucky ?? L[0] : wk.l, rest = order(L.filter((l) => l !== one)).slice(0, 3); o = `<div class="main">${card(one, true, door === 'any' ? '' : wk.t ? 'המורה בחר/ה לשבוע' : 'הלומדה של השבוע')}<div class="side">${rest.map((l) => card(l)).join('')}</div></div>`; }
+	$('#out').innerHTML = o;
+	const ph = more.filter((l) => l.subject === 'פיזיקה'), mt = more.filter((l) => l.subject !== 'פיזיקה'), S = (t, A) => (A.length ? `<section class="shelf"><h2>${t}</h2><div class="r">${A.map(old).join('')}</div></section>` : '');
+	$('#shelves').innerHTML = q ? '' : S(L.length ? 'עוד במתמטיקה' : 'מתמטיקה', mt) + S('פיזיקה', ph); $('#shelves').style.cssText = 'display:grid;gap:26px';
 }
-$('#pickg').onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; grade = M.grade = +b.dataset.g; subject = ''; save(); draw(); $('#say').textContent = `כיתה ${gradeName(grade)}! לבחור לך משהו?`; };
-$('#subj').onclick = (e) => { const b = e.target.closest('[data-s]'); if (b) { subject = b.dataset.s; draw(); } };
-const opened = (id) => { M.seen = [...new Set([...(M.seen ?? []), id])]; save(); };
-document.addEventListener('click', (e) => { const a = e.target.closest('a[data-id]'); if (a) opened(a.dataset.id); });
-addEventListener('pageshow', (e) => { if (e.persisted) draw(false); });
+const pick = (n) => { g = n; door = 'now'; $('#find').value = ''; teacher = false; draw(); scrollTo(0, 0); try { history.replaceState(null, '', g ? `?g=${g}` : location.pathname); } catch {} };
+$('#back').onclick = () => pick(null); $('#high').onclick = () => pick(10); $('#gs').onclick = (e) => { const b = e.target.closest('[data-g]'); if (b) pick(+b.dataset.g); }; $('#find').oninput = draw;
+$('#doors').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; door = b.dataset.d; if (door === 'any') { const L = HUB.filter((l) => l.grade === g && l !== lucky); lucky = L[Math.floor(Math.random() * L.length)]; } draw(); };
+$('#tch').onclick = () => { teacher = !teacher; door = teacher ? 'test' : 'now'; draw(); scrollTo(0, 0); };
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-set]'); if (!b) return; e.preventDefault(); const w = LS.get('ahub:week') ?? {}; w[HUB.find((l) => l.id === b.dataset.set).grade] = {id: b.dataset.set, w: week}; LS.set('ahub:week', w); teacher = false; door = 'now'; draw(); scrollTo(0, 0); });
+// The shared goal: every finished lesson colours one square, in the colour of its grade. No names.
+function goal() { const D = (LS.get('ahub:hubdone') ?? []).filter((d) => Math.floor((d.at / 864e5 + 4) / 7) === week), n = Math.max(60, Math.ceil(D.length / 20) * 20); $('#goal').innerHTML = `<div class="sq" aria-hidden="true">${Array.from({length: n}, (_, i) => `<i${D[i] ? ` style="background:${COLORS[D[i].id[1]] ?? '#FFC928'}"` : ''}></i>`).join('')}</div><span>${D.length ? `השבוע סיימו כאן ${D.length === 1 ? 'לומדה אחת' : `${D.length} לומדות`}. כל לומדה צובעת משבצת.` : 'כל לומדה שמסיימים צובעת משבצת.'}</span>`; }
+const w0 = +Q.get('g'); if (GRADES.some((x) => x.id === w0)) g = w0; draw();
+addEventListener('pageshow', (e) => { if (e.persisted) draw(); });
 
-// Pluson looks at the pointer, and picks a lesson: the light runs over the cards and stops on one.
-addEventListener('pointermove', (e) => { const b = $('#plu svg').getBoundingClientRect(), dx = e.clientX - b.x - b.width / 2, dy = e.clientY - b.y - b.height * .44, d = Math.hypot(dx, dy) || 1, k = Math.min(7, d / 22); $('#eyes').setAttribute('transform', `translate(${(dx / d * k).toFixed(1)} ${(dy / d * k).toFixed(1)})`); });
-let spinning = false;
-$('#plu').onclick = async () => {
-	if (spinning) return; spinning = true;
-	const C = $$('#cards .c'), fresh = C.filter((c) => !(M.seen ?? []).includes(c.dataset.id)), pool = fresh.length ? fresh : C;
-	const win = pool[Math.floor(Math.random() * pool.length)], end = C.indexOf(win), steps = calm ? 0 : C.length + end;
-	$('#cards').classList.remove('in');
-	if (steps) $('#cards').scrollIntoView({behavior: 'smooth', block: 'nearest'});
-	for (let i = 0; i <= steps; i++) { C.forEach((c, j) => c.classList.toggle('lit', j === (steps ? i % C.length : end))); await new Promise((r) => setTimeout(r, 60 + 190 * (i / Math.max(1, steps)) ** 3)); }
-	const l = LIBRARY.find((x) => x.id === win.dataset.id);
-	$('#win').innerHTML = `<div class="im">${cover(l.id)}</div><div class="tx"><h2 id="wt">${esc(l.title)}</h2><span class="muted">${esc(l.about)}</span><a class="btn" data-id="${esc(l.id)}" href="${esc(url(l))}">יאללה, מתחילים</a><button class="btn ghost" id="no">לא, אבחר לבד</button></div>`;
-	$('#no').onclick = () => $('#dlg').close();
-	$('#dlg').onclose = () => win.classList.remove('lit');
-	$('#dlg').showModal(); spinning = false;
-};
-draw();
+// ---- The six solids. Real buttons sit under them, so touch, keyboard and screen readers all work.
+$('#btns').innerHTML = [4, 5, 6, 7, 8, 9].map((n) => `<button class="pg" data-g="${n}" aria-label="כיתה ${gradeName(n)}">${gradeName(n)}</button>`).join(''); const B = $$('.pg'); B.forEach((b) => { b.onclick = () => pick(+b.dataset.g); });
+import('../../kids/js/home3d.js?v=2701011319').then((m) => m.home($('#home'), B, COLORS, pick)).catch((e) => { console.error(e); B.forEach((b, i) => { b.style.cssText = `left:${90 - i * 16}%;top:55%`; }); });
+if (SHARED) { let last = Date.now(); for (const e of ['pointerdown', 'keydown', 'wheel', 'input']) addEventListener(e, () => { last = Date.now(); }, {passive: true}); addEventListener('scroll', () => { last = Date.now(); }, {passive: true}); setInterval(() => { if (g && Date.now() - last > 90e3) pick(null); }, 3000); }
 </script>
 </body>
 </html>

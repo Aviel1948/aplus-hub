@@ -1,0 +1,73 @@
+/* The learning-center look: shared by the kiosk, the phone page and every center lesson.
+   Brand: A+-Hub navy and the yellow plus. Big touch targets (tablet on a stand, ages 9–16). */
+@font-face{font-family:Heebo;font-weight:400;src:url(../fonts/heebo-hebrew-400.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:500;src:url(../fonts/heebo-hebrew-500.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:700;src:url(../fonts/heebo-hebrew-700.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:900;src:url(../fonts/heebo-hebrew-900.woff2) format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:400;src:url(../fonts/heebo-latin-400.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF,U+2212}
+@font-face{font-family:Heebo;font-weight:700;src:url(../fonts/heebo-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF,U+2212}
+@font-face{font-family:Heebo;font-weight:900;src:url(../fonts/heebo-latin-900.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF,U+2212}
+
+:root {
+	--ink: #070d3d; --ink2: #0f1a5c; --ink3: #1b2a80; --line: rgba(255, 255, 255, .14);
+	--y: #FFC928; --y2: #ffe17a; --sky: #8FD3FF; --mint: #5EE0C0; --pink: #FF8FA3; --lime: #A6E39A;
+	--txt: #fff; --dim: #b9c3ec; --card: #fff; --cardInk: #141a3a;
+	--r: 26px; --shadow: 0 18px 50px rgba(0, 0, 0, .45);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+	font-family: Heebo, system-ui, sans-serif; direction: rtl; color: var(--txt); background: var(--ink);
+	overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+.num { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+
+/* The backdrop: deep navy with a faint grid and drifting formulas (the brand's graffiti). */
+.sky {
+	position: fixed; inset: 0; z-index: 0; pointer-events: none;
+	background:
+		radial-gradient(1200px 700px at 85% -10%, rgba(80, 110, 255, .35), transparent 60%),
+		radial-gradient(900px 600px at -10% 110%, rgba(255, 201, 40, .14), transparent 60%),
+		linear-gradient(180deg, #0a1356, #070d3d 70%);
+}
+.sky::after {
+	content: ""; position: absolute; inset: 0; opacity: .5;
+	background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+	background-size: 48px 48px; mask-image: radial-gradient(ellipse at center, #000 30%, transparent 85%);
+}
+.sky .f { position: absolute; font: 900 22px Heebo, system-ui; color: rgba(255, 255, 255, .07); direction: ltr; white-space: nowrap; animation: drift 40s linear infinite; }
+@keyframes drift { from { transform: translateY(0) rotate(var(--rot, -6deg)); } to { transform: translateY(-40px) rotate(var(--rot, -6deg)); } }
+
+/* Generic screen frame */
+.screen { position: fixed; inset: 0; z-index: 1; display: grid; grid-template-rows: auto 1fr auto; padding: clamp(14px, 2.4vw, 28px); gap: 14px; }
+.top { display: flex; align-items: center; gap: 14px; min-height: 64px; }
+.top .logo { height: 48px; }
+.top h1 { margin: 0; font-size: clamp(24px, 3.6vw, 40px); font-weight: 900; letter-spacing: -.01em; }
+.top .sp { flex: 1; }
+.back { display: inline-flex; align-items: center; gap: 8px; border: 2px solid var(--line); background: rgba(255,255,255,.06); border-radius: 999px; padding: 10px 18px; font-weight: 800; font-size: 20px; min-height: 56px; }
+.back:active { background: rgba(255,255,255,.14); }
+.hint { color: var(--dim); font-size: clamp(17px, 2.2vw, 22px); margin: 0; }
+
+.btn { border: 0; border-radius: 20px; padding: 14px 26px; min-height: 64px; font-weight: 900; font-size: clamp(19px, 2.4vw, 24px); background: var(--y); color: var(--cardInk); box-shadow: 0 6px 0 #c99a10, 0 14px 30px rgba(0,0,0,.35); transition: transform .08s; }
+.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #c99a10, 0 8px 18px rgba(0,0,0,.35); }
+.btn.ghost { background: rgba(255,255,255,.1); color: #fff; box-shadow: none; border: 2px solid var(--line); }
+.btn:disabled { opacity: .45; pointer-events: none; }
+
+.ahi { width: 1.2em; height: 1.2em; }
+.plus-row { display: inline-flex; gap: 2px; font-size: 22px; }
+.plus-row > span { display: inline-flex; }
+.plus-row svg { width: 1.1em; height: 1.1em; }
+.plus-row .off { opacity: .28; filter: grayscale(1); }
+
+/* Overlay dialog (teacher mode, PIN, new name) */
+.dlg { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(4, 8, 40, .78); backdrop-filter: blur(6px); padding: 16px; }
+.dlg .panel { width: min(94vw, 720px); max-height: 92vh; overflow: auto; overflow-x: hidden; background: var(--card); color: var(--cardInk); border-radius: 30px; padding: clamp(18px, 3vw, 30px); box-shadow: var(--shadow); display: grid; gap: 16px; }
+.dlg h2 { margin: 0; font-size: clamp(24px, 3.4vw, 34px); }
+.dlg p { margin: 0; color: #4b5582; font-size: 19px; }
+.dlg .btn.ghost { color: var(--cardInk); border-color: #d9def0; background: #f3f5fc; }
+.field { display: grid; gap: 6px; font-weight: 800; font-size: 19px; }
+.field input { width: 100%; min-width: 0; font: 800 28px Heebo, system-ui; padding: 12px 16px; border-radius: 16px; border: 3px solid #d9def0; color: var(--cardInk); background: #f7f8fd; outline: none; user-select: text; -webkit-user-select: text; }
+.field input:focus { border-color: var(--y); background: #fff; }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

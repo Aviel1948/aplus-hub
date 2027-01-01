@@ -52,6 +52,7 @@ svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
 
 /* A grade has one colour everywhere on this screen. */
 .gr { --g: #2563D9; --gb: #E1ECFD; display: inline-flex; align-items: center; border-radius: 8px; padding: 2px 10px; font-size: 14px; font-weight: 800; color: var(--g); background: var(--gb); white-space: nowrap; }
+[data-g="4"] { --g: #0B72B5; --gb: #DFF3FF; } [data-g="5"] { --g: #1E7B43; --gb: #E0F6E6; } [data-g="6"] { --g: #8A35B5; --gb: #F5E6FD; }
 [data-g="7"] { --g: #0B7A75; --gb: #DAF3F0; } [data-g="8"] { --g: #1F5FCC; --gb: #E1ECFD; } [data-g="9"] { --g: #6A3FC4; --gb: #ECE4FC; }
 [data-g="10"] { --g: #8A5A00; --gb: #FFF0CC; } [data-g="11"] { --g: #A33C12; --gb: #FDE6DB; } [data-g="12"] { --g: #A8285F; --gb: #FBE1EC; }
 .meta { display: flex; gap: 6px 14px; align-items: center; flex-wrap: wrap; color: var(--soft); font-size: 15px; }
@@ -133,6 +134,7 @@ dialog.full .dlg { min-height: 100%; align-content: center; padding: 3vh 5vw; } 
 }
 @media print { header .who, .tabs, .no-print { display: none !important; } body { background: #fff; color: #000; } body:has(dialog[open]) > :not(dialog) { display: none !important; } dialog { position: static; width: auto; box-shadow: none; } }
 @media (max-width: 620px) { .grades { flex-wrap: wrap; overflow: visible; } .grades > button { flex: 1; min-width: 0; padding-inline: 8px; } .grades select { flex: 1 1 100%; width: 100%; min-width: 0; margin: 0; } .home > *, .les { min-width: 0; } }
+.wr { display: inline-flex; align-items: center; gap: 5px; } .wr i { display: inline-flex; } .wr svg { width: 14px; height: 14px; fill: #1F5FCC; }
 </style>
 </head>
 <body>
@@ -156,7 +158,7 @@ import {header, $, $$, esc, pct, n1, ago, bar} from '../js/ui.js';
 import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, setMission, resetPin, lessonChoices, setLessonAssigned, classRoster, parseRoster, addStudents, removeStudent, lessonMarks, setLessonMark, DEMO} from '../js/api.js';
 import {avatarImg, HEROES} from '../js/model.js';
 import {LESSONS} from '../js/lessons-data.js';
-import {LIBRARY, GRADES, byId, gradeOf, gradeName, timeText, search} from '../js/library.js';
+import {LIBRARY, GRADES, byId, gradeOf, gradeName, timeText, writingTag, search} from '../js/library.js?v=3112-k';
 import {PLANS, planUrl} from '../js/plans.js?v=3012-s1';
 import {SITE} from '../js/config.js';
 import {STATIONS, ACTIVITIES} from '../js/stations.js?v=3012-s1';
@@ -191,7 +193,7 @@ const toast = (t) => { $('.toast')?.remove(); const d = document.createElement('
 const store = {get: (k, d) => { try { return JSON.parse(localStorage.getItem('ahub:th:' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('ahub:th:' + k, JSON.stringify(v)); } catch {} }};
 const viewUrl = (l) => `${SITE}${l.path}?preview`; // a preview saves nothing
 const gradeTag = (l) => `<span class="gr" data-g="${l.gradeId}">כיתה ${esc(l.grade)}</span>`;
-const meta = (l) => `<div class="meta">${gradeTag(l)}<span class="tm">${ic('clock')}${timeText(l)}</span><span>${esc(l.subject)}</span></div>`;
+const meta = (l) => `<div class="meta">${gradeTag(l)}<span class="tm">${ic('clock')}${timeText(l)}</span>${writingTag(l)}<span>${esc(l.subject)}</span></div>`;
 
 let CLASSES = [];
 const ASG = new Map();     // class id → Set of its lessons (from the server)

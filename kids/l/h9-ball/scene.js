@@ -1,0 +1,88 @@
+// h9-ball: a balcony above a lawn. 1 unit = 1 m. x = 0 is the front of the building, y = 0 is the ground. Height of the ball: f(x) = −x² + bx + c.
+// Blue = the real way of the ball, grey dashes = what only the formula gives, orange = a solution that fits, yellow = the height we ask about.
+import {makeKit, C as COL} from '../../js/kit.js';
+const WAY = 0x2456c8, GHOST = 0x7a8196, R = 0.24, V = Math.sqrt(9.8 / 2);
+export const fn = ([b, c]) => (x) => -x * x + b * x + c;
+// Where the way meets a given height: measured on the curve by halving, not taken from the lesson text.
+export const meet = (f, k, lo, hi) => { for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if ((f(m) - k) * (f(lo) - k) > 0) lo = m; else hi = m; } return (lo + hi) / 2; };
+export async function setup(S) {
+	const K = makeKit(S), {THREE} = S, W = {K}, L = K.ltr; W.L = L;
+	Object.assign(S.sun.shadow.camera, {left: -22, right: 22, top: 26, bottom: -14, far: 90}); S.sun.position.set(14, 30, 22); S.sun.shadow.camera.updateProjectionMatrix(); S.sun.shadow.normalBias = 0.06;
+	W.room = (c, {person = true} = {}) => { K.start(); W.token = {}; K.sky('#9fc4ec', '#f3f1ea'); K.box([500, 40, 303], 0x8fbf6d, [0, -20, -148.5]); K.box([5, 0.03, 300], 0xe3d6bb, [3.5, 0.012, -152]); K.box([500, 0.02, 0.06], 0x5d8a44, [0, 0.01, 3]);
+		for (const [x, z, s] of [[11, -9, 2.6], [16, -13, 3.2], [22, -10, 2.7], [-13, -12, 3], [-20, -10, 2.6], [28, -15, 3.4]]) K.tree(x, z, s); for (const [x, w, h, t] of [[26, 11, 13, 0xe9dfd2], [40, 12, 18, 0xdbe1ea], [-28, 12, 16, 0xe7dccb], [-44, 14, 12, 0xdfe5ec]]) { K.box([w, h, 9], t, [x, h / 2, -46], {shadow: false}); for (let y = 2.5; y < h - 1; y += 3) K.box([w - 2, 1.2, 0.1], 0x9db2c9, [x, y, -41.4], {shadow: false}); }
+		// The building: closed up to the balcony floor, an open balcony at the front, closed again above it.
+		const B = W.house = K.group(), y0 = c - 1.45, wall = K.mat(0xf1e4cf), slab = K.mat(0xffffff), z = -2.6, d = 6, roof = y0 + 6.2; W.front = K.box([8, y0, d], wall, [-4, y0 / 2, z], {parent: B}); K.box([5.4, 2.9, d], wall, [-5.3, y0 + 1.45, z], {parent: B}); K.box([8.1, 0.24, d + 0.1], slab, [-4.05, y0 - 0.12, z], {parent: B}); K.box([8.1, 0.24, d + 0.1], slab, [-4.05, y0 + 2.9, z], {parent: B}); K.box([8, roof - y0 - 3, d], wall, [-4, (roof + y0 + 3) / 2, z], {parent: B}); K.box([8.3, 0.3, d + 0.3], 0xd9795a, [-4, roof + 0.15, z], {parent: B});
+		K.box([0.06, 0.9, d], K.glass(0x8fb7d8, 0.45), [-0.05, y0 + 0.45, z], {parent: B, shadow: false}); for (let y = y0 - 2.1; y > 0.5; y -= 3) for (const x of [-6.2, -3.9, -1.600]) { K.box([1.3, 1.5, 0.08], 0x7fa3c4, [x, y, 0.42], {parent: B, shadow: false}); K.box([1.5, 0.12, 0.2], slab, [x, y - 0.82, 0.46], {parent: B, shadow: false}); } for (const x of [-6.2]) K.box([1.3, 1.5, 0.08], 0x7fa3c4, [x, y0 + 1.5, 0.42], {parent: B, shadow: false});
+		if (person) { const p = K.person(-0.75, 0, 1.65, 0xdb5585); p.position.y = y0; p.rotation.y = Math.PI / 2; } W.c = c; };
+	W.ghostly = (o = 0.22) => K.alpha(W.house, o);
+	W.ball = (f, x = 0) => { const g = K.group([x, f(x), 0.2]); K.ball(R, 0xef7d22, [0, 0, 0], {parent: g}); g.to = (t) => { g.position.x = t; g.position.y = f(t); }; return g; };
+	W.basket = (x) => { const g = K.group([x, 0, 0.2]), m = K.mat(0xb5793d, {side: THREE.DoubleSide}); K.mesh(new THREE.CylinderGeometry(0.62, 0.46, 0.55, 28, 1, true), m, [0, 0.275, 0], {parent: g}); K.cyl(0.46, 0.04, m, [0, 0.03, 0], {parent: g}); const t = K.mesh(new THREE.TorusGeometry(0.62, 0.06, 10, 32), 0xffc928, [0, 0.55, 0], {parent: g}); t.rotation.x = Math.PI / 2; K.box([2.2, 2, 1.6], K.glass(0xffffff, 0.001), [0, 0.8, 0], {parent: g, shadow: false}); return g; };
+	// The way as a row of short bars between points of f; dashed when it is only the formula.
+	W.way = (f, a, b, {color = WAY, r = 0.06, dash = false, step = 0.1, z = 0.2} = {}) => { const g = new THREE.Group(), n = Math.max(1, Math.round((b - a) / step)); for (let i = 0; i < n; i++) { if (dash && i % 2) continue; const p = a + (b - a) * i / n, q = a + (b - a) * (i + 1) / n; g.add(K.bar([p, f(p), z], [q, f(q), z], color, r)); } return K.add(g); };
+	W.axis = (a, b, {every = 1, only = null} = {}) => { const g = K.line([[a, 0.02, 0.9], [b, 0.02, 0.9]], COL.ink, 0.05), T = []; for (let x = Math.ceil(a); x <= b; x += every) { g.add(K.bar([x, -0.2, 0.9], [x, 0.2, 0.9], COL.ink, 0.04)); if (!only || only.includes(x)) T.push(K.label(L(`${x}`.replace('-', '−')), [x, -0.75, 0.9], 'plain')); } g.tags = T; return g; };
+	W.high = (x, h, t = `${h} מ׳`, cls = '') => K.dim([x, 0, 0.9], [x, h, 0.9], t, {side: [1, 0, 0], off: [-1.25, 0, 0], r: 0.05, tick: 0.28, cls});
+	W.level = (k, a, b, color = 0xe0a400) => { const g = K.group(); g.add(K.bar([a, 0, 0.5], [b, 0, 0.5], color, 0.07)); g.position.y = k; g.tag = S.label(L(`${k}`), [b + 0.75, 0, 0.5], {cls: 'y', anchor: g}); return g; };
+	W.dot = (x, y, color = COL.orange, r = 0.3) => K.ball(r, new THREE.MeshBasicMaterial({color}), [x, y, 0.55], {shadow: false});
+	// Camera (see h9-square): every frame is set once more after the layout's own half-second move.
+	const aim = ({b, d, fov}) => { S.camera.fov = fov; S.camera.updateProjectionMatrix(); K.fit(b, {dir: d}); S.camera.near = Math.max(0.05, S.camera.position.distanceTo(S.target) * 0.3); S.camera.updateProjectionMatrix(); };
+	W.see = (b, d = [0.55, 0.16, 1], fov = 40) => { const c = W.cam = {b, d, fov}; aim(c); setTimeout(() => { if (W.cam === c) aim(c); }, 560); };
+	W.flat = (b) => W.see(b, [0, 0, 1], 6);
+	W.fly = async (b, d = [0, 0, 1], fov = 6, sec = 1.6) => { const A = W.cam, mix = (p, q, t) => p + (q - p) * t, me = W.token; await S.anim(sec, (t) => { if (W.token === me) aim(W.cam = {b: A.b.map((p, i) => p.map((v, j) => mix(v, b[i][j], t))), d: A.d.map((v, i) => mix(v, d[i], t)), fov: Math.exp(mix(Math.log(A.fov), Math.log(fov), t))}); }); if (W.token === me) W.see(b, d, fov); };
+	// A throw in real time: the ball keeps its speed to the side, so x grows evenly.
+	W.throw = (ball, a, b, {trail = null, k = 1} = {}) => { let n = 0; const dots = []; return S.anim((b - a) / V / k, (t) => { const x = a + (b - a) * t; ball.to(x); if (trail) while (n * 0.35 + a <= x + 1e-9) { const u = a + n++ * 0.35; dots.push(K.ball(0.075, WAY, [u, trail(u), 0.2], {shadow: false})); } }, {easing: (t) => t}).then(() => dots); };
+	W.frame = (f, {l = -3.4, r = 1.6, low = -1.3, top = 1} = {}) => { const e = meet(f, 0, 0, 60); let m = 0; for (let x = 0; x < e; x += 0.05) m = Math.max(m, f(x)); return [[l, low, 0], [e + r, Math.max(m, W.c + 4.9) + top, 0.9]]; };
+	return W;
+}
+const YAEL = [6, 7];
+export function cover(S, W) { W.room(7); const f = fn(YAEL); W.way(f, 0, 5, {dash: true, step: 0.2, r: 0.07}); W.ball(f, 5); W.basket(7); W.see([[-3, 0, 0], [7.8, 16.6, 0.6]], [0.5, 0.12, 1]); }
+export async function hook(S, W) {
+	const f = fn(YAEL); W.room(7); const b = W.ball(f, 0), F = W.frame(f); W.see([[-2.6, 4.6, -1], [2.6, 9.6, 1]], [0.9, 0.18, 1]); W.K.person(9.9, 0, 1.7, 0x2f9e6b); W.basket(8.6).position.z = 0.4; await S.wait(2.2); S.sfx('tok'); const go = W.throw(b, 0, 3.35, {trail: f, k: 0.75}); await S.wait(0.3); await Promise.all([go, W.fly([[F[0][0], F[0][1], 0], [10.6, F[1][1], 0.9]], [0.4, 0.1, 1], 40, 2)]);
+	await S.wait(1.2); await W.fly([[F[0][0], F[0][1], 0], [10.6, F[1][1], 0.9]], undefined, undefined, 1.6); W.high(-0.35, 7);
+}
+export async function lab(S, W, ui) {
+	const {K, C, L} = W, f = fn(YAEL); W.room(7); W.flat(W.frame(f, {l: -4, r: 2.6})); W.axis(0, 9); const post = W.high(-0.35, 7), bk = W.basket(4); let at = 4, busy = false, hit = false, dots = [], ball = W.ball(f, 0); W.f = f;
+	const put = (x) => { at = Math.max(1, Math.min(9, Math.round(x))); bk.position.x = at; ui.read([['הסל במרחק', `${at} מ׳`]]); }; put(4); ui.instr(C.lab.basket.t, C.lab.basket); let dx = 0;
+	const stop = ui.drag([bk], {normal: [0, 0, 1], at: [0, 0, 0.2], start: (o, p) => { dx = bk.position.x - p.x; }, on: (p) => { if (busy) return; const o = at; put(p.x + dx); if (at !== o) S.sfx('tok'); }});
+	const land = meet(f, 0, 3, 60), toss = async () => { if (busy || hit) return; busy = true; ui.instr(C.lab.basket.t); dots.forEach((d) => K.drop(d)); dots = await W.throw(ball, 0, land, {trail: f, k: 1.3}); if (Math.abs(at - land) < 0.5) { hit = true; S.sfx('good'); ui.instr(C.lab.hit.t, C.lab.hit); } else { S.sfx('bad'); ui.instr(C.lab.missed.t, C.lab.missed); await S.wait(1.1); ball.to(0); } busy = false; };
+	const b = ui.action('זורקים', toss, {ghost: false}); await ui.until(() => hit, async () => { await toss(); put(7); await toss(); }); stop(); b.remove(); ui.clear(); await S.wait(1.6);
+	// Now the pupil moves the ball along the way, and the height is worked out at every place.
+	dots.forEach((d) => K.drop(d)); K.drop(bk); let x = 0, all = false, own = W.way(f, 0, 7); own.visible = false; let stem = null; const num = (v) => `${+v.toFixed(2)}`.replace('-', '−');
+	const place = (v) => { x = v; ball.to(v); own.children.forEach((s) => { s.visible = all || s.position.x <= v; }); own.visible = true; if (stem) K.drop(stem); stem = Math.abs(f(v)) > 0.05 ? K.add(K.bar([v, 0, 0.1], [v, f(v), 0.1], 0xe0a400, 0.05)) : null; ui.read([['`x`', `\`${num(v)}\``], ['הגובה, `−x² + 6x + 7`', `\`${num(f(v))}\``, Math.abs(f(v)) < 1e-9], ...(f(v) < -1e-9 ? [['', 'מתחת לקרקע']] : [])]); };
+	ui.instr(C.lab.stop.t, C.lab.stop); let sl = ui.slider({label: 'המרחק מהבניין', min: 0, max: 7.5, step: 0.5, value: 0, fmt: (v) => `\`${num(v)}\` מ׳`, onInput: place}); await ui.until(() => x === 7, () => sl.set(7)); sl.lock(); S.sfx('good'); W.dot(7, 0); K.label(L('x = 7'), [7, 1.2, 0.9], 'y'); await S.wait(1.4); sl.remove();
+	// Behind the front wall: the same formula, no ball.
+	W.ghostly(); W.way(f, -1.5, 0, {color: GHOST, dash: true}); all = true; K.drop(post); [-1, -2, -3].forEach((v) => { K.add(K.bar([v, -0.2, 0.9], [v, 0.2, 0.9], COL.ink, 0.04)); if (v === -2) K.label(L(`−${-v}`), [v, -0.75, 0.9], 'plain'); }); K.line([[-3.5, 0.02, 0.9], [0, 0.02, 0.9]], COL.ink, 0.05); K.alpha(ball, 0.6);
+	ui.instr(C.lab.back.t, C.lab.back); sl = ui.slider({label: 'ערך של `x`', min: -2, max: 7.5, step: 0.5, value: 7, fmt: (v) => `\`${num(v)}\``, onInput: place}); await ui.until(() => x === -1, () => sl.set(-1)); sl.lock(); S.sfx('good'); W.dot(-1, 0, GHOST); K.label(L('x = −1'), [-1.500, 1.2, 0.9], ''); await S.wait(0.8); await ui.button('מה גילינו?');
+}
+async function ground(S, W) { const f = fn(YAEL), {K, L} = W; W.room(7); W.see([[-3, 0, -1], [9, 16.6, 1]], [0.5, 0.14, 1]); const b = W.ball(f, 0), F = W.frame(f, {l: -4, top: 3.2}); W.way(f, 0, 7, {r: 0.045}); await S.wait(0.3); W.throw(b, 0, 7, {k: 1.3}); await W.fly(F, undefined, undefined, 2); await S.wait(0.8); W.dot(7, 0); K.line([[-3.4, 0.03, 0.9], [8.4, 0.03, 0.9]], 0xe0a400, 0.09); K.label('גובה 0', [3.2, -0.75, 0.9], 'y'); await S.wait(2); K.label(L('−x² + 6x + 7 = 0'), [3, 18, 0.5], 'y big'); }
+// The middle of the two solutions, and the same step to each side.
+async function steps(S, W) {
+	const f = fn(YAEL), {K, L} = W, p = meet(f, 0, 3, 60), q = meet(f, 0, 3, -60), m = (p + q) / 2; W.room(7); W.ghostly(); W.flat(W.frame(f, {l: -4.4, r: 2, top: 4})); W.way(f, 0, 7); W.way(f, -1.5, 0, {color: GHOST, dash: true}); W.axis(-3, 8, {only: [3, 7, -1]}); K.label(L('x₁,₂ = <span class="fr"><b>−6 ± √64</b><b>2 · (−1)</b></span> = 3 ± 4'), [3, 18.4, 0.5], 'big'); await S.wait(3.4);
+	K.dash([m, 0, 0.5], [m, f(m), 0.5], COL.ink, 0.045, 18); K.label('האמצע', [m, 7.9, 0.6], ''); W.dot(m, 0, COL.ink, 0.22); await S.wait(2.6); const go = async (to, t) => { const g = K.group(), d = to - m; for (let i = 0; i < 1; i++) g.add(K.arrow([m, 1.3, 0.6], [to, 1.3, 0.6], 0xe0a400, 0.085)); g.scale.x = 0.01; await S.anim(0.9, (k) => { g.scale.x = Math.max(0.01, k); g.position.x = m * (1 - Math.max(0.01, k)); }); K.label(L(t), [m + d / 2, 2.3, 0.6], 'y'); W.dot(to, 0, d > 0 ? COL.orange : GHOST); S.sfx('tok'); }; await go(p, '+4'); await go(q, '−4');
+}
+async function many(S, W) {
+	const f = fn(YAEL), {K} = W, a = -1.2, e = 8; W.room(7); W.flat(W.frame(f, {l: -4, r: 2.6, top: 5})); W.way(f, 0, 7); let pts = []; const line = W.level(12, 0.1, e), mark = (k) => { pts.forEach((o) => { o.label?.remove(); K.drop(o); }); pts = []; if (f(3) - k > 1e-9) pts = [meet(f, k, 3, a), meet(f, k, 3, 20)].map((x) => W.dot(x, k)); else if (Math.abs(f(3) - k) < 1e-9) pts = [W.dot(3, k)]; }, tag = K.label('', [3, 20, 0.6], 'y big').hide(); W.axis(0, 8); W.high(-0.35, 7); await S.wait(1.6); mark(12); tag.hide(false).set('גובה 12: שני פתרונות'); S.sfx('tok'); await S.wait(4.6);
+	const move = async (k) => { const y = line.position.y; mark(99); tag.hide(); line.tag.set(W.L(`${k}`)); await S.anim(0.9, (t) => { line.position.y = y + (k - y) * t; }); mark(k); }; await move(16); tag.hide(false).set('גובה 16: פתרון אחד'); await S.wait(2.2); await move(18); tag.hide(false).set('גובה 18: אין פתרון');
+}
+export const teach = [ground, steps, many];
+export function notes(S, W) { const f = fn(YAEL); W.room(7); W.ghostly(); W.flat(W.frame(f, {l: -4})); W.way(f, 0, 7); W.way(f, -1.5, 0, {color: GHOST, dash: true}); W.axis(-3, 8, {only: [7, -1]}); W.dot(7, 0); W.dot(-1, 0, GHOST); }
+export function example(S, W) { const f = fn([4, 5]); W.room(5); W.flat(W.frame(f, {l: -4})); W.way(f, 0, meet(f, 0, 2, 60)); W.ball(f, 2); W.high(-0.35, 5); W.it = null; }
+export function view(S, W, ui, it) {
+	if (!it.see) return false; const f = fn(it.d), e = meet(f, 0, it.d[0] / 2, 60), {K} = W; W.room(it.d[1]); W.f = f; W.e = e; W.done = false; W.flat(W.frame(f, {l: -4, r: it.see === 'level' ? 2.6 : 1.6, top: it.see === 'one' ? 2 : 1})); W.way(f, 0, e); W.b = W.ball(f, it.see === 'land' ? 0 : it.d[0] / 2); W.high(-0.35, it.d[1]); W.line = null;
+	if (it.see === 'level') W.line = W.level(it.level, 0.1, e + 0.7); if (it.see === 'one') W.line = W.level(it.d[1], 0.1, e + 0.7); if (it.see === 'both') { const q = meet(f, 0, it.d[0] / 2, -60); W.ghostly(); W.way(f, q - 0.3, 0, {color: GHOST, dash: true}); W.axis(-3, Math.ceil(e), {only: [Math.round(q), Math.round(e)]}); W.dot(e, 0, COL.ink, 0.24); W.dot(q, 0, COL.ink, 0.24); K.drop(W.b); } return true;
+}
+// First mistake or hint: the ball shows where to look. After the answer: both solutions, and which of them is real.
+async function tell(S, W, it, full) {
+	if (!it.see || W.done) return; W.done = full; const {K, L, f, e} = W, me = W.token, mid = it.d[0] / 2;
+	if (it.see === 'land') { if (!full) { if (!W.zero) { W.zero = me; } const z = K.line([[0, 0.03, 0.9], [e + 1, 0.03, 0.9]], 0xe0a400, 0.1); K.label('גובה 0', [e / 2, -0.75, 0.9], 'y'); await W.throw(W.b, 0, e, {k: 1.3}); if (W.token === me) S.sfx('tok'); return z; }
+		const q = meet(f, 0, mid, -60); W.ghostly(); W.way(f, q - 0.3, 0, {color: GHOST, dash: true}); W.b.to(e); W.dot(e, 0); W.dot(q, 0, GHOST); K.label(L(`${Math.round(e)}`), [e, 1.3, 0.9], 'y big'); K.label(L(`−${Math.round(-q)}`), [q - 0.7, 1.3, 0.9], ''); }
+	if (it.see === 'level') { const a = meet(f, it.level, mid, -60), b = meet(f, it.level, mid, 60); if (!full) { await W.throw(W.b, 0, a, {k: 1}); if (W.token !== me || W.done) return; W.dot(a, it.level); S.sfx('tok'); await S.wait(0.5); await W.throw(W.b, a, b, {k: 1}); if (W.token !== me || W.done) return; W.dot(b, it.level); S.sfx('tok'); } else { W.b.to(b); for (const x of [a, b]) { W.dot(x, it.level); K.dash([x, 0, 0.5], [x, it.level, 0.5], COL.orange, 0.045, 20); K.label(L(`${Math.round(x)}`), [x, -0.75, 0.9], 'y big'); } } }
+	if (it.see === 'both' && full) { W.dot(e, 0, COL.orange, 0.34); W.dot(meet(f, 0, mid, -60), 0, GHOST, 0.34); K.label('כאן הכדור נוחת', [e - 1.4, 1.5, 0.9], 'y'); K.label('בתוך הבניין', [-2, 1.5, 0.9], 'bad'); }
+	if (it.see === 'one') { const y = W.line.position.y, k = full ? f(mid) : f(mid) - 1.5; W.line.tag.set(L('k')); await S.anim(1.3, (t) => { W.line.position.y = y + (k - y) * t; }); if (W.token !== me) return; if (full) { W.line.tag.set(L(`${+f(mid).toFixed(2)}`)); W.dot(mid, f(mid)); } else if (!W.done) [meet(f, k, mid, -60), meet(f, k, mid, 60)].forEach((x) => { const o = W.dot(x, k); (W.tmp ??= []).push(o); }); if (full) W.tmp?.forEach((o) => K.drop(o)); W.tmp = full ? null : W.tmp; }
+}
+export function wrong(S, W, ui, it) { tell(S, W, it, false); } export function hint(S, W, ui, it) { tell(S, W, it, false); } export function after(S, W, ui, it) { tell(S, W, it, true); }
+export function end(S, W) { cover(S, W); }
+export function probe(S, W) {
+	const r = [], {K} = W, box = (o) => { o.updateWorldMatrix(true, true); return new S.THREE.Box3().setFromObject(o); }, e6 = (v) => +v.toFixed(6);
+	for (const [d, land] of [[[6, 7], 7], [[2, 8], 4], [[4, 12], 6], [[3, 10], 5], [[4, 5], 5]]) { W.room(d[1]); const f = fn(d), b = W.ball(f, 0); r.push([`${d}: ball starts at the balcony height`, e6(b.position.y), d[1]], [`${d}: the front of the house is x = 0`, e6(box(W.front).max.x), 0]); const g = W.way(f, 0, land, {r: 0.001}); b.to(land); r.push([`${d}: ball on the ground`, e6(b.position.y), 0], [`${d}: the drawn way ends on the ground`, +(box(g).max.x).toFixed(2), land]); }
+	W.room(7); const f = fn(YAEL), g = W.way(f, 0, 7, {r: 0.001}); r.push(['highest point of the drawn way', +box(g).max.y.toFixed(2), 16], ['first height 12', e6(meet(f, 12, 3, -60)), 1], ['second height 12', e6(meet(f, 12, 3, 60)), 5], ['height 15', e6(meet(f, 15, 3, 60)), 4], ['behind the wall', e6(meet(f, 0, 3, -60)), -1]); const l = W.level(12, 0, 8); r.push(['yellow line', e6(l.position.y), 12]); const s = K.size(W.axis(0, 8)); r.push(['axis length', s[0] - 0.08, 8, 0.01]); const mid = g.children.map((c) => Math.abs(c.position.y - f(c.position.x))); r.push(['every piece of the way lies on the formula', Math.max(...mid) < 0.01, true]); return r;
+}
