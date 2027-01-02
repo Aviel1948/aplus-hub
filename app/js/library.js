@@ -2,7 +2,7 @@
 // it is about. One file for the teacher home (app/teacher/) and the open student screen (app/learn/).
 // A new lesson: add it to lessons-data.js, then a line here and a cover in covers.js.
 import {LESSONS} from './lessons-data.js';
-import {HUB} from './hub-data.js?v=2701011512'; // the math lessons of the student screen, written by scripts/build-hub.mjs
+import {HUB} from './hub-data.js?v=2701021831'; // the math lessons of the student screen, written by scripts/build-hub.mjs
 
 // min = minutes to finish. real = the median of students who finished it in class (4 or more, up to
 // 2026-12-30), rounded to 5; without it, the planned length. tags = extra words the search finds.
@@ -63,8 +63,8 @@ export const gradeOf = (text) => {
 export const gradeName = (id) => GRADES.find((g) => g.id === id)?.name ?? '';
 
 export const LIBRARY = [...LESSONS, ...OPEN, ...HUB.map((h) => ({...h, subject: 'מתמטיקה', grade: GRADES.find((g) => g.id === h.grade).name, classes: [], codes: [], open: true, hub: true}))].map((l) => {
-	const m = META[l.id] ?? (l.hub ? {w: l.w, min: l.min, about: l.ask, tags: `${l.topic} ${l.words}`} : {});
-	return {...l, min: m.min ?? l.minutes ?? null, real: !!m.real, w: m.w ?? null, about: m.about ?? '', tags: m.tags ?? '', gradeId: gradeOf(l.grade), up: /ומעלה/.test(l.grade)};
+	const m = META[l.id] ?? (l.hub ? {w: l.w, min: l.min, about: l.ask, topic: l.topic, part: l.part, tags: `${l.topic} ${l.part} ${l.words}`} : {});
+	return {...l, min: m.min ?? l.minutes ?? null, real: !!m.real, w: m.w ?? null, about: m.about ?? '', topic: l.topic ?? '', tags: m.tags ?? '', gradeId: gradeOf(l.grade), up: /ומעלה/.test(l.grade)};
 }).sort((a, b) => a.num - b.num);
 export const byId = (id) => LIBRARY.find((l) => l.id === id);
 export const timeText = (l) => (l.min ? (l.min < 5 ? `${l.min} דק׳` : `כ־${l.min} דק׳`) : 'זמן לא ידוע');

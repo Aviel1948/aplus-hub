@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {RoomEnvironment} from '../vendor/RoomEnvironment.js';
 import {OrbitControls} from '../vendor/OrbitControls.js';
 import {AnaglyphEffect} from '../vendor/effects/AnaglyphEffect.js';
+import {makeSky, makePost, TEX} from './real.js';
 
 export function makeStage(host, {bg = 0x0b1450} = {}) {
 	const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'});
@@ -50,7 +51,13 @@ export function makeStage(host, {bg = 0x0b1450} = {}) {
 	// The panel (question card) takes part of the screen: the camera view shifts so the scene is never under it.
 	let panel = 0, panelSide = 'left', bottom = 0, inset = null;
 	const S = {THREE, scene, camera, renderer, target, sun, hemi};
-	S.gradient = (top, bottom) => { scene.background = grad(top, bottom); };
+	// The realistic look (js/real.js). S.real({el, az, cover, haze}) turns it on or changes the weather.
+	let sky = null, post = null;
+	S.real = (o = {}) => {
+		if (!sky) { sky = makeSky(S); post = makePost(S, sky); if (calmUser) post.Q.blur = false; S.sky = sky; S.post = post; renderer.toneMappingExposure = 0.85; if (W > 1) post.size(W, H); }
+		sky.set(o); if (S.tier == null && W > 1) setTier(tier);
+	};
+	S.gradient = (top, bottom) => { if (sky) return; scene.background = grad(top, bottom); };
 	// Procedural wood (a table top): stripes of grain, no image files.
 	S.woodTexture = (base = '#7a5c3e', rep = 2) => {
 		const c = document.createElement('canvas'); c.width = 512; c.height = 512;
@@ -89,7 +96,7 @@ export function makeStage(host, {bg = 0x0b1450} = {}) {
 		const oy = sy + S.free.dy;
 		if (sx || oy) camera.setViewOffset(W, H, sx, oy, W, H); else camera.clearViewOffset();
 		camera.updateProjectionMatrix(); S.onLayout?.();
-		fx?.setSize(W, H);
+		fx?.setSize(W, H); post?.size(W, H);
 		placeInset();
 	}
 	S.setPanel = (frac, side = 'left') => { panel = frac; panelSide = side; resize(); };
@@ -140,7 +147,7 @@ export function makeStage(host, {bg = 0x0b1450} = {}) {
 		await S.anim(sec, (k) => { if (my !== view) return; camera.position.lerpVectors(p0, p1, k); target.lerpVectors(t0, t1, k); camera.lookAt(target); });
 		orbit.target.copy(target);
 	};
-	S.setView = (pos, at = [0, 0, 0]) => { view++; camera.position.set(...pos); target.set(...at); camera.lookAt(target); orbit.target.copy(target); };
+	S.setView = (pos, at = [0, 0, 0]) => { view++; post?.cut(); camera.position.set(...pos); target.set(...at); camera.lookAt(target); orbit.target.copy(target); };
 
 	// ---- Labels
 	S.label = (html, pos, {cls = '', anchor = null} = {}) => {
@@ -218,6 +225,18 @@ export function makeStage(host, {bg = 0x0b1450} = {}) {
 	// ---- Per-frame hooks
 	const ticks = new Set();
 	S.tick = (fn) => { ticks.add(fn); return () => ticks.delete(fn); };
+	// Speed is felt: the lens opens while the viewer moves, by speed relative to the distance looked at. Measured views (narrow lens) never change.
+	const calmUser = matchMedia?.('(prefers-reduced-motion: reduce)').matches, was = new THREE.Vector3(); let push = 0, base = 0;
+	const lens = (dt) => {
+		if (base && Math.abs(camera.fov - base - push) > 0.01) { push = 0; base = 0; } // a scene chose another lens
+		const sp = camera.position.distanceTo(was) / Math.max(dt, 1e-3) / Math.max(0.5, camera.position.distanceTo(target)); was.copy(camera.position);
+		if (camera.fov < 15 || S.fast || calmUser) return; const want = sp > 6 ? 0 : Math.min(14, sp * 13), b = camera.fov - push, k = push + (want - push) * Math.min(1, dt * 4); if (Math.abs(k - push) < 0.005 && want === 0) { if (push) { camera.fov = b; push = base = 0; camera.updateProjectionMatrix(); } return; } push = k; base = b; camera.fov = b + k; camera.updateProjectionMatrix();
+	};
+	const STEPS = [[2, true, 4], [1.5, true, 4], [1.25, true, 2], [1, true, 2], [1, false, 2], [0.8, false, 0]]; let tier = 1, slow = 0, seen = 0;
+	const setTier = (t) => { tier = Math.max(0, Math.min(STEPS.length - 1, t)); const [r, ao, n] = STEPS[tier]; renderer.setPixelRatio(Math.min(r, devicePixelRatio || 1)); post.Q.ao = ao; post.Q.samples = n; S.tier = tier; resize(); };
+	S.setTier = setTier;
+	const watch = (ms) => { if (S.fast || document.hidden || ms > 400) return; seen++; slow += ms; if (seen < 45) return; const m = slow / seen; seen = slow = 0; if (m > 27 && tier < STEPS.length - 1) setTier(tier + (m > 55 ? 2 : 1)); };
+	let lastT = 0;
 	const clock = new THREE.Clock();
 	function frame() {
 		const dt = Math.min(0.05, clock.getDelta()), now = performance.now();
@@ -228,7 +247,8 @@ export function makeStage(host, {bg = 0x0b1450} = {}) {
 		}
 		ticks.forEach((f) => f(dt));
 		if (orbit.enabled) { orbit.update(); target.copy(orbit.target); }
-		if (fx) fx.render(scene, camera); else renderer.render(scene, camera);
+		if (sky) { if (lastT) watch(now - lastT); lastT = now; lens(dt); TEX.uTime.value += dt; sky.tick(S.fast ? 0 : dt, camera); }
+		if (fx) fx.render(scene, camera); else if (post) post.render(dt); else renderer.render(scene, camera);
 		if (inset) drawInset();
 		placeLabels();
 		requestAnimationFrame(frame);

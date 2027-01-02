@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="he" dir="rtl" class="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>A⁺-Hub · כל הנתונים</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap">
+<link rel="stylesheet" href="../../css/app.css">
+<style>
+/* The owner's data area: every pupil who ever used the app, what they did, and all of it in one Excel file. */
+.topl { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; margin-bottom: 20px; } .topl h1 { margin: 0; } .topl .btn { margin-inline-start: auto; }
+.nums { display: flex; flex-wrap: wrap; gap: 14px 44px; padding: 18px 0 22px; border-block: 2px solid var(--line); margin-bottom: 20px; } .nums div { display: grid; } .nums b { font-size: 36px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; } .nums span { color: var(--soft); font-weight: 500; }
+.flt { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; } .flt input, .flt select { font: inherit; font-size: 17px; min-height: 46px; padding: 6px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: inherit; width: auto; } .flt input { flex: 1 1 200px; max-width: 320px; } .flt .n { color: var(--soft); }
+.seg { display: flex; gap: 4px; margin-bottom: 16px; } .seg button { font: inherit; font-weight: 800; font-size: 18px; min-height: 46px; padding: 6px 18px; border: 0; border-bottom: 4px solid transparent; background: none; color: var(--soft); cursor: pointer; } .seg button[aria-pressed=true] { color: var(--ink); border-color: var(--info); }
+td.num, th.num { font-variant-numeric: tabular-nums; } tr.click { cursor: pointer; } tr.click:focus-visible { outline: 3px solid var(--info); outline-offset: -3px; } .dbl { color: #9a5b00; font-weight: 700; } .full { color: #b3261e; font-weight: 700; }
+dialog { border: 0; border-radius: 20px; padding: 24px; width: min(860px, 94vw); max-height: 88vh; } dialog::backdrop { background: rgba(23, 34, 63, .55); } #msg { font-weight: 700; }
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><p class="muted">טוען את כל הנתונים…</p></main>
+<dialog id="dlg"></dialog>
+<script type="module">
+import {header, $, $$, esc, pct} from '../../js/ui.js';
+import {teacherSession, usageReport, usageEvents, hidePupil, DEMO} from '../../js/api.js';
+import {LIBRARY, gradeName} from '../../js/library.js';
+import {xlsx} from '../../js/xlsx.js';
+const T = teacherSession(), APP = $('#app');
+header('../../', T ? `<span>${esc(T.name)}</span><a class="btn ghost small" href="../../teacher/">לדף המורה</a>` : '');
+const TYPE = {start: 'התחלת לומדה', entry: 'בדיקת כניסה', answer: 'תשובה', concept: 'תשובה בהסבר', practice: 'תשובה בתרגול', guided: 'תרגיל מודרך', copy: 'כתיבה במחברת', pace: 'קצב', help: 'בקשת עזרה', section: 'סיום חלק', level: 'מעבר רמה', card: 'קלף', bonus: 'בונוס', submit: 'הגשת צילום', final: 'משימה אחרונה', badge: 'טעות שתוקנה', achievement: 'קוד הישג', finish: 'סיום לומדה', survey: 'סקר'};
+const DEV = {phone: 'טלפון', tablet: 'טאבלט', computer: 'מחשב'}, lib = new Map(LIBRARY.map((l) => [l.id, l])), les = (id) => lib.get(id) ?? {title: id, topic: '', grade: ''};
+const D = (t) => (t ? new Date(t) : null), when = (t) => (t ? new Date(t).toLocaleString('he-IL', {day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit'}) : 'עוד לא');
+let R, P, tab = 'pupils';
+const sum = (A, i) => A.reduce((a, x) => a + (+x[i] || 0), 0), ratio = (A) => { const n = sum(A, 5); return n ? sum(A, 6) / n : null; }, show = (x) => (x == null ? '' : pct(x));
+if (!T) location.replace('../../teacher/login/'); else if (!T.admin) APP.innerHTML = '<p>האזור הזה למנהלי המערכת בלבד.</p>'; else if (DEMO) APP.innerHTML = '<p>אזור הנתונים עובד רק מול השרת.</p>'; else load();
+
+async function load() {
+	try { R = await usageReport(); } catch (e) { APP.innerHTML = `<h1>כל הנתונים</h1><p>${e.code === '42501' ? 'צריך להיכנס שוב.' : 'השרת לא ענה. נסו לרענן את הדף.'}</p><p><a class="btn" href="../../teacher/login/">לכניסת המורה</a></p>`; return; }
+	const by = new Map(), vis = new Map(); for (const r of R.runs) { if (!by.has(r[0])) by.set(r[0], []); by.get(r[0]).push(r); } for (const v of R.visits) { if (!vis.has(v[0])) vis.set(v[0], []); vis.get(v[0]).push(v); }
+	P = R.pupils.map((p) => { const A = by.get(p.id) ?? []; return {...p, name: `${p.first} ${p.last === '-' ? '' : p.last}`.trim(), runs: A, vis: vis.get(p.id) ?? [], started: new Set(A.map((r) => r[1])).size, done: new Set(A.filter((r) => r[3]).map((r) => r[1])).size, min: sum(A, 4), ok: ratio(A), help: sum(A, 7)}; });
+	const d0 = new Date().setHours(0, 0, 0, 0), today = P.filter((p) => Date.parse(p.seen) >= d0).length;
+	APP.innerHTML = `<div class="topl"><h1>כל הנתונים</h1><span id="msg" role="status"></span><button class="btn" id="xl">הורדת כל המידע לאקסל</button></div>
+	<div class="nums"><div><b>${P.length}</b><span>תלמידים רשומים</span></div><div><b>${P.filter((p) => p.started).length}</b><span>עבדו בלומדה</span></div><div><b>${today}</b><span>היו כאן היום</span></div><div><b>${P.reduce((a, p) => a + p.done, 0)}</b><span>לומדות שהסתיימו</span></div><div><b>${Math.round(P.reduce((a, p) => a + p.min, 0) / 60)}</b><span>שעות למידה</span></div><div><b class="${R.mb > 400 ? 'full' : ''}">${R.mb}</b><span>מגה בשרת, מתוך 500</span></div></div>
+	<div class="seg"><button data-t="pupils">תלמידים</button><button data-t="lessons">לומדות ונושאים</button></div>
+	<div class="flt"><input id="q" type="search" placeholder="שם, בית ספר או נושא" aria-label="חיפוש"><select id="g" aria-label="כיתה"><option value="">כל הכיתות</option>${[...new Set(P.map((p) => p.grade))].sort((a, b) => a - b).map((g) => `<option value="${g}">כיתה ${gradeName(g)}</option>`).join('')}</select><select id="w" aria-label="מאיפה נכנסו"><option value="">כל הכניסות</option><option value="1">הקישור הפתוח</option><option value="0">כיתות בתי הספר</option></select><select id="o" aria-label="סדר"><option value="seen">לפי כניסה אחרונה</option><option value="name">לפי שם</option><option value="done">לפי לומדות שהסתיימו</option><option value="min">לפי זמן למידה</option></select><span class="n" id="n"></span></div><div class="tablebox" id="tb"></div>`;
+	$$('[data-t]').forEach((b) => { b.onclick = () => { tab = b.dataset.t; draw(); }; }); for (const k of ['q', 'g', 'w', 'o']) $(`#${k}`).oninput = draw; $('#xl').onclick = excel; draw();
+}
+const picked = () => { const g = $('#g').value, w = $('#w').value; return P.filter((p) => (!g || p.grade === +g) && (!w || p.open === (w === '1'))); };
+function draw() {
+	const q = $('#q').value.trim(), o = $('#o').value; $$('[data-t]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.t === tab)); $('#o').hidden = tab !== 'pupils';
+	if (tab === 'pupils') {
+		const A = picked().filter((p) => !q || `${p.name} ${p.school ?? ''} ${p.class}`.includes(q)).sort((a, b) => (o === 'name' ? a.name.localeCompare(b.name, 'he') : o === 'seen' ? (Date.parse(b.seen) || 0) - (Date.parse(a.seen) || 0) : b[o] - a[o])), L = A.slice(0, 300);
+		$('#n').textContent = A.length > 300 ? `${A.length} תלמידים, מוצגים 300 הראשונים. בקובץ האקסל נמצאים כולם.` : `${A.length} תלמידים`;
+		$('#tb').innerHTML = `<table><thead><tr><th>שם</th><th>כיתה</th><th>בית ספר</th><th>היה כאן לאחרונה</th><th class="num">כניסות</th><th class="num">התחלות</th><th class="num">סיומים</th><th class="num">דקות</th><th class="num">נכון בניסיון ראשון</th><th class="num">עזרה</th></tr></thead><tbody>${L.map((p) => `<tr class="click" tabindex="0" data-p="${p.id}"><td><b>${esc(p.name)}</b>${p.double ? ' <span class="dbl">אולי כפול</span>' : ''}</td><td>${esc(p.class)}</td><td>${esc(p.school ?? '')}</td><td>${when(p.seen)}</td><td class="num">${p.visits}</td><td class="num">${p.started}</td><td class="num">${p.done}</td><td class="num">${Math.round(p.min)}</td><td class="num">${show(p.ok)}</td><td class="num">${p.help}</td></tr>`).join('')}</tbody></table>`;
+		$$('[data-p]').forEach((t) => { t.onclick = () => one(P.find((p) => p.id === t.dataset.p)); t.onkeydown = (e) => { if (e.key === 'Enter') t.click(); }; });
+	} else {
+		const L = lessonRows(picked()).filter((l) => !q || `${l.title} ${l.topic}`.includes(q)); $('#n').textContent = `${L.length} לומדות שעבדו בהן`;
+		$('#tb').innerHTML = `<table><thead><tr><th>נושא לפי משרד החינוך</th><th>לומדה</th><th>כיתה</th><th class="num">תלמידים</th><th class="num">סיימו</th><th class="num">דקות בממוצע</th><th class="num">נכון בניסיון ראשון</th><th class="num">עזרה</th></tr></thead><tbody>${L.map((l) => `<tr><td><b>${esc(l.topic)}</b></td><td>${esc(l.title)}</td><td>${esc(l.grade)}</td><td class="num">${l.n}</td><td class="num">${l.done}</td><td class="num">${Math.round(l.min)}</td><td class="num">${show(l.ok)}</td><td class="num">${l.help}</td></tr>`).join('')}</tbody></table>`;
+	}
+}
+const lessonRows = (A) => { const M = new Map(); for (const p of A) for (const r of p.runs) { if (!M.has(r[1])) M.set(r[1], []); M.get(r[1]).push(r); } return [...M].map(([id, X]) => ({id, ...les(id), n: new Set(X.map((r) => r[0])).size, done: new Set(X.filter((r) => r[3]).map((r) => r[0])).size, min: sum(X, 4) / X.length, ok: ratio(X), help: sum(X, 7)})).sort((a, b) => b.n - a.n); };
+function one(p) {
+	const B = $('#dlg'); B.innerHTML = `<div class="topl"><h2>${esc(p.name)}</h2><span class="muted">${esc(p.class)}${p.school ? `, ${esc(p.school)}` : ''}</span><button class="btn ghost small" data-x>סגירה</button></div><p>נרשמו ב־${when(p.since)}. ${p.visits} כניסות, האחרונה ב־${when(p.seen)}.</p>
+	<div class="tablebox"><table><thead><tr><th>לומדה</th><th>נושא</th><th>התחלה</th><th>סיום</th><th class="num">דקות</th><th class="num">שאלות</th><th class="num">נכון בראשון</th><th class="num">עזרה</th></tr></thead><tbody>${p.runs.slice().reverse().map((r) => `<tr><td><b>${esc(les(r[1]).title)}</b></td><td>${esc(les(r[1]).topic)}</td><td>${when(r[2])}</td><td>${r[3] ? when(r[3]) : 'באמצע'}</td><td class="num">${Math.round(r[4])}</td><td class="num">${r[5]}</td><td class="num">${r[6]}</td><td class="num">${r[7]}</td></tr>`).join('') || '<tr><td colspan="8">עוד לא התחילו לומדה.</td></tr>'}</tbody></table></div>${p.open ? '<p style="margin-top:16px"><button class="btn ghost small" data-hide>הסתרת התלמיד מהרשימה</button></p>' : ''}`;
+	$('[data-x]', B).onclick = () => B.close(); const h = $('[data-hide]', B); if (h) h.onclick = async () => { if (!confirm(`להסתיר את ${p.name}? הנתונים נשארים בשרת, והכניסה בשם הזה נסגרת.`)) return; try { await hidePupil(p.class_id, p.id); P = P.filter((x) => x !== p); B.close(); draw(); } catch { h.textContent = 'לא הצליח. נסו שוב.'; } };
+	B.showModal();
+}
+// Everything, in one file: pupils, lessons, every single action, every visit.
+async function excel() {
+	const b = $('#xl'), M = $('#msg'); b.disabled = true;
+	try {
+		const E = []; for (let after = 0; ;) { M.textContent = `אוסף את כל התשובות, ${E.length} עד עכשיו`; const X = await usageEvents(after); if (!X.length) break; for (const e of X) E.push(e); after = X.at(-1)[0]; }
+		M.textContent = 'מכין את הקובץ'; await new Promise((r) => setTimeout(r, 30)); const N = new Map(P.map((p) => [p.id, p])), nm = (id) => [N.get(id)?.name ?? 'תלמיד שהוסר', N.get(id)?.class ?? ''], r1 = (x) => (x == null ? null : Math.round(x * 100));
+		const f = await xlsx([
+			{name: 'תלמידים', width: [24, 18, 20, 16, 18, 18, 10, 12, 12, 12, 16, 10, 10, 12, 38], head: ['שם', 'כיתה', 'בית ספר', 'איך נכנס', 'נרשם', 'היה לאחרונה', 'כניסות', 'לומדות שהתחיל', 'לומדות שסיים', 'דקות למידה', 'נכון בניסיון ראשון (%)', 'עזרה', 'פלוסים', 'אולי כפול', 'מספר תלמיד'], rows: P.map((p) => [p.name, p.class, p.school, p.open ? 'הקישור הפתוח' : 'כיתה בבית ספר', D(p.since), D(p.seen), p.visits, p.started, p.done, Math.round(p.min * 10) / 10, r1(p.ok), p.help, p.plus, !!p.double, p.id])},
+			{name: 'לומדות שעשו', width: [24, 18, 32, 36, 18, 18, 10, 10, 16, 12, 10, 14, 38], head: ['שם', 'כיתה', 'לומדה', 'נושא', 'התחלה', 'סיום', 'דקות', 'שאלות', 'נכון בניסיון ראשון', 'טעויות', 'עזרה', 'כתיבה במחברת', 'מספר תלמיד'], rows: R.runs.map((r) => [...nm(r[0]), les(r[1]).title, les(r[1]).topic, D(r[2]), D(r[3]), r[4], r[5], r[6], r[8], r[7], r[9], r[0]])},
+			{name: 'כל תשובה ופעולה', width: [24, 18, 32, 36, 18, 18, 16, 10, 10, 28, 24, 24, 10, 40, 38], head: ['שם', 'כיתה', 'לומדה', 'נושא', 'זמן', 'מה קרה', 'שאלה', 'נכון', 'ניסיון', 'מיומנות', 'סוג הטעות', 'מה נענה', 'שניות', 'פרטים נוספים', 'מספר תלמיד'], rows: E.map(([, s, l, at, t, d]) => { const {ok, try: n, skill, mis, option, ms, id, exercise, step, verified, ...x} = d ?? {}; return [...nm(s), les(l).title, les(l).topic, D(at), TYPE[t] ?? t, id ?? (exercise == null ? null : `${exercise}${step == null ? '' : ` ${step}`}`), ok == null ? null : !!ok, n, skill, mis, option, ms == null ? null : Math.round(ms / 100) / 10, Object.entries(x).map(([k, v]) => `${k}: ${v}`).join(', '), s]; })},
+			{name: 'כניסות', width: [24, 18, 18, 12, 38], head: ['שם', 'כיתה', 'זמן', 'מכשיר', 'מספר תלמיד'], rows: R.visits.map((v) => [...nm(v[0]), D(v[1]), DEV[v[2]] ?? '', v[0]])},
+			{name: 'סיכום לפי לומדה', width: [36, 32, 10, 12, 10, 14, 20, 10], head: ['נושא', 'לומדה', 'כיתה', 'תלמידים', 'סיימו', 'דקות בממוצע', 'נכון בניסיון ראשון (%)', 'עזרה'], rows: lessonRows(P).map((l) => [l.topic, l.title, l.grade, l.n, l.done, Math.round(l.min * 10) / 10, r1(l.ok), l.help])},
+		]);
+		const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = `A-Hub נתונים ${new Date().toLocaleDateString('en-CA')}.xlsx`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); window.__file = f;
+		M.textContent = `הקובץ ירד: ${P.length} תלמידים, ${E.length} פעולות`;
+	} catch (e) { console.error(e); M.textContent = 'ההורדה לא הצליחה. נסו שוב.'; }
+	b.disabled = false;
+}
+</script>
+</body>
+</html>

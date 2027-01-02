@@ -79,7 +79,7 @@ import {onlyLesson} from '../js/stations.js';
 const m = me();
 if (!m) location.replace('../join/');
 header('../', `<span>${esc(m?.name ?? '')} · ${esc(m?.classTitle ?? '')}</span><button class="btn ghost small" id="out">יציאה</button>`);
-$('#out').onclick = () => { if (confirm('לצאת מהחשבון במכשיר הזה?')) { logout(); location.href = '../'; } };
+$('#out').onclick = () => { if (confirm('לצאת מהחשבון במכשיר הזה?')) { logout().finally(() => { location.href = '../'; }); } };
 
 const PLUS_PATH = 'M9.6 2.5h4.8c.9 0 1.6.7 1.6 1.6V8h3.9c.9 0 1.6.7 1.6 1.6v4.8c0 .9-.7 1.6-1.6 1.6H16v3.9c0 .9-.7 1.6-1.6 1.6H9.6c-.9 0-1.6-.7-1.6-1.6V16H4.1c-.9 0-1.6-.7-1.6-1.6V9.6c0-.9.7-1.6 1.6-1.6H8V4.1c0-.9.7-1.6 1.6-1.6z';
 const station = (num) => `<svg viewBox="0 0 24 24" aria-hidden="true"><g opacity=".38" transform="translate(1.1 1.3)"><path d="${PLUS_PATH}" fill="#000"/></g><path class="p" d="${PLUS_PATH}"/><text x="12" y="15.6" text-anchor="middle" font-size="7.5" font-weight="900" fill="#0A1356" font-family="Heebo">${num}</text></svg>`;

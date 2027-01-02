@@ -5,7 +5,7 @@ const DOM = 'תחום הצבה', REJ = 'פסילת פתרון שלא בתחום'
 const axis = (from, to, no, yes) => { const X = (n) => 24 + (n - from) * 292 / (to - from); return svg(340, 76, `${line(10, 34, 330, 34)}${Array.from({length: to - from + 1}, (_, i) => line(X(from + i), 28, X(from + i), 40, {w: 2}) + txt(X(from + i), 62, `${from + i}`.replace('-', '−'), {s: 15, ltr: 1})).join('')}<circle cx="${X(yes)}" cy="34" r="8" fill="#1c7c45"/><circle cx="${X(no)}" cy="34" r="8" fill="#fff" stroke="#b3261e" stroke-width="3.5"/>`, 'ציר מספרים'); };
 export default {
 	id: 'h9-forbidden', kind: 'drill', grade: 9, subject: 'math', minutes: 13, writing: 'lots', tools: 'מחברת ועיפרון',
-	title: 'המספר שאסור להציב', topic: 'משוואות רציונליות ותחום הצבה',
+	title: 'המספר שאסור להציב', topic: 'משוואות רציונליות', part: 'תחום הצבה',
 	ask: 'פתרנו משוואה בלי טעות בחישוב, וקיבלנו שני מספרים. איך ייתכן שרק אחד מהם הוא פתרון?',
 	warm: [
 		{kind: 'num', flat: true, unordered: true, skill: FAC, q: {t: 'פותרים בעזרת פירוק לגורמים: `x² − 2x − 15 = 0`', s: 'פותרים בעזרת פירוק לגורמים: איקס בריבוע, פחות שני איקס, פחות חמש עשרה, שווה אפס.'},

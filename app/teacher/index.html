@@ -158,6 +158,7 @@ import {header, $, $$, esc, pct, n1, ago, bar} from '../js/ui.js';
 import {teacherSession, teacherClasses, classReport, impact, logContact, logout, names, misTag, setMission, resetPin, lessonChoices, setLessonAssigned, classRoster, parseRoster, addStudents, removeStudent, lessonMarks, setLessonMark, DEMO} from '../js/api.js';
 import {avatarImg, HEROES} from '../js/model.js';
 import {LESSONS} from '../js/lessons-data.js';
+import {secretWords} from '../js/secret.js';
 import {LIBRARY, GRADES, byId, gradeOf, gradeName, timeText, writingTag, search} from '../js/library.js?v=3112-k';
 import {PLANS, planUrl} from '../js/plans.js?v=3012-s1';
 import {SITE} from '../js/config.js';
@@ -166,8 +167,8 @@ import QR from '../js/vendor/qrcode.js';
 
 const T = teacherSession();
 if (!T) location.replace('login/');
-header('../', `<span>${esc(T?.name ?? '')}</span>${T?.admin ? '<a class="btn ghost small" href="../admin/">ניהול</a>' : ''}<button class="btn ghost small" id="out">יציאה</button>`);
-$('#out').onclick = () => { logout(); location.href = '../'; };
+header('../', `<span>${esc(T?.name ?? '')}</span>${T?.admin ? '<a class="btn small" href="../admin/data/">כל הנתונים</a><a class="btn ghost small" href="../admin/">ניהול</a>' : ''}<button class="btn ghost small" id="out">יציאה</button>`);
+$('#out').onclick = () => { logout().finally(() => { location.href = '../'; }); };
 
 const show = (id) => { for (const s of ['classes', 'class', 'impact', 'materials']) $(`#tab-${s}`).hidden = s !== id; };
 $$('[data-tab]').forEach((b) => b.onclick = () => { $$('[data-tab]').forEach((x) => x.setAttribute('aria-selected', x === b)); const mine = b.dataset.tab === 'mycls'; show(mine ? 'classes' : b.dataset.tab); $('#tab-classes').classList.toggle('cls-only', mine); if (b.dataset.tab === 'impact') renderImpact(); if (b.dataset.tab === 'materials') renderMaterials(); });
@@ -253,7 +254,7 @@ function drawLib() {
 }
 const lessonCard = (l) => {
 	const on = classesOf(l.id);
-	return `<article class="les"><h3><button data-lesson="${esc(l.id)}">${esc(l.title)}</button></h3>${meta(l)}<p>${esc(l.about)}</p>
+	return `<article class="les"><h3><button data-lesson="${esc(l.id)}">${esc(l.title)}</button></h3>${l.topic ? `<b>${esc(l.topic)}</b>` : ""}${meta(l)}<p>${esc(l.about)}</p>
 		<div class="to">${l.open ? `<button class="qbtn" data-qrl="|${esc(l.id)}">${ic('qr')}ברקוד פתוח לכולם</button>` : on.map((c) => `<button class="qbtn" data-qrl="${esc(c.id)}|${esc(l.id)}" aria-label="ברקוד ל${esc(c.title)}">${ic('qr')}${esc(c.title)}</button>`).join('') + (ASG.size ? `<button class="qbtn add" data-lesson="${esc(l.id)}">${ic('plus')}שיוך לכיתה</button>` : '')}</div></article>`;
 };
 function goLib(patch) { $('[data-tab="classes"]').click(); Object.assign(F, {cls: null}, patch); if (patch.grade) store.set('grade', F.grade); drawLib(); $('#libtop').scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); }
@@ -311,7 +312,7 @@ const classRow = (c, l) => { const on = !!ASG.get(c.id)?.has(l.id), k = `${esc(c
 function openLesson(id) {
 	const l = byId(id); if (!l) return;
 	const parts = PLANS[l.id] ?? [], act = ACTIVITIES[l.id], near = [...CLASSES].filter((c) => ASG.has(c.id)).sort((a, b) => (gradeOf(b.title) === l.gradeId) - (gradeOf(a.title) === l.gradeId));
-	openDlg(`<div class="dhead"><div><h2>${esc(l.title)}</h2>${meta(l)}</div>${X}</div>
+	openDlg(`<div class="dhead"><div><h2>${esc(l.title)}</h2>${l.topic ? `<b>${esc(l.topic)}</b>${l.part ? `, ${esc(l.part)}` : ""}` : ""}${meta(l)}</div>${X}</div>
 		<p style="margin:0">${esc(l.about)}</p>
 		<div class="row"><a class="btn small" href="${esc(viewUrl(l))}">${ic('eye')}צפייה בלומדה</a><span class="dim">${l.real ? 'הזמן נמדד אצל תלמידים שסיימו אותה' : 'הזמן הוא הערכה'} · לומדה מספר ${l.num}</span></div>
 		${l.open ? `<h3>כניסה</h3><div class="acl"><div class="on"><span class="nm">פתוחה לכולם, בלי קוד ובלי שם</span><button class="qbtn" data-qrl="|${esc(l.id)}">${ic('qr')}ברקוד</button></div></div>`
@@ -400,10 +401,11 @@ async function openRoster(c) {
 			<div class="row"><button class="btn small" id="raddb">הוספה לרשימה</button><span class="dim" id="rmsg" role="status"></span></div>
 		</form>
 		<h3 style="margin:14px 0 6px">${L.length} תלמידים ברשימה</h3>
-		<div class="tablebox"><table><thead><tr><th>שם</th><th>מופיע בכניסה כ</th><th>נוסף על ידי</th><th></th></tr></thead><tbody>
+		<div class="tablebox"><table><thead><tr><th>שם</th><th>מופיע בכניסה כ</th><th>נוסף על ידי</th><th>הקוד הסודי</th><th></th></tr></thead><tbody>
 		${L.map((r) => `<tr><td>${esc(r.first)} ${esc(r.last)}${r.nick ? ` <span class="dim">(${esc(r.nick)})</span>` : ''}</td><td>${esc(r.label)}</td>
 			<td>${r.selfAdded ? '✋ התלמיד/ה' : '<span class="dim">המורה</span>'}</td>
-			<td style="white-space:nowrap"><button class="btn ghost small" data-remove="${esc(r.id)}" data-name="${esc(r.first + ' ' + r.last)}">הסרה</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">הרשימה ריקה.</td></tr>'}
+			<td data-pin="${esc(r.id)}">${r.hasPin ? `<button class="btn ghost small" data-newpin="${esc(r.id)}">שכח/ה? קוד חדש</button>` : '<span class="dim">יקבל/תקבל בכניסה הראשונה</span>'}</td>
+			<td style="white-space:nowrap"><button class="btn ghost small" data-remove="${esc(r.id)}" data-name="${esc(r.first + ' ' + r.last)}">הסרה</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">הרשימה ריקה.</td></tr>'}
 		</tbody></table></div>`;
 	$('#radd').onsubmit = async (e) => {
 		e.preventDefault();
@@ -415,10 +417,10 @@ async function openRoster(c) {
 		catch { $('#rmsg').textContent = 'לא נשמר. נסו שוב.'; $('#raddb').disabled = false; }
 	};
 	$('#dlgbody').querySelectorAll('[data-newpin]').forEach((b) => b.onclick = async () => {
-		if (!confirm('לתת קוד אישי חדש? הקוד הישן יפסיק לעבוד. מסרו את הקוד החדש לתלמיד/ה.')) return;
+		if (!confirm('לתת קוד סודי חדש? הקוד הישן יפסיק לעבוד. מראים את החדש רק לתלמיד/ה.')) return;
 		b.disabled = true;
 		const cell = $('#dlgbody').querySelector(`[data-pin="${b.dataset.newpin}"]`);
-		try { cell.innerHTML = `<b class="num" style="font-size:1.2em;letter-spacing:.15em">${esc(await resetPin(b.dataset.newpin))}</b>`; } catch { cell.textContent = 'לא הצליח'; b.disabled = false; }
+		try { cell.innerHTML = `<b style="font-size:1.15em">${esc(secretWords(await resetPin(b.dataset.newpin)))}</b>`; } catch { cell.textContent = 'לא הצליח'; b.disabled = false; }
 	});
 	$('#dlgbody').querySelectorAll('[data-remove]').forEach((b) => b.onclick = async () => {
 		if (!confirm(`להסיר את ${b.dataset.name} מהכיתה? העבודה שכבר נשמרה לא נמחקת.`)) return;
@@ -479,7 +481,7 @@ async function openStudent(id) {
 	const s = R.students.find((x) => x.id === id);
 	const N = await names();
 	const skillName = (k) => N.skill[k] ?? k;
-	const lessons = LESSONS.filter((l) => s.runs[l.id]);
+	const lessons = LIBRARY.filter((l) => s.runs[l.id]); // the math lessons too
 	$('#dlgbody').innerHTML = `
 	<div class="row">${avatar(s)}<h2>${esc(s.name)}</h2><span class="chip">${esc(s.rank.name)}</span><span class="sp"></span><button class="btn ghost small" onclick="this.closest('dialog').close()">סגירה</button></div>
 	<div class="kpis">${kpi(s.plus, 'פלוסים')}${kpi(`${s.lessonsDone}/${s.lessonsOf}`, 'לומדות')}${kpi(pct(s.firstTry), 'ניסיון ראשון')}${kpi(s.baseline == null ? '—' : `${pct(s.baseline)} ← ${pct(s.now)}`, 'פתיחה ← עכשיו')}</div>

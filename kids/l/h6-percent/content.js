@@ -6,7 +6,7 @@ const VAL = 'מציאת ערך האחוז', PCT = 'מציאת האחוז', WHAT 
 const bar = (whole, marks, {fill = 0, vals = true} = {}) => { const x0 = 30, w = 260, X = (p) => x0 + w * p / 100; return svg(320, 104, `<rect x="${x0}" y="36" width="${w}" height="34" fill="#dbe7f8"/>${fill ? `<rect x="${x0}" y="36" width="${w * fill / 100}" height="34" fill="#f2a65a"/>` : ''}<rect x="${x0}" y="36" width="${w}" height="34" fill="none" stroke="#17223f" stroke-width="2.5"/>${marks.map((p) => (p % 100 ? line(X(p), 36, X(p), 70, {w: 2}) : '') + txt(X(p), 25, `${p}%`, {ltr: 1}) + (vals || p % 100 === 0 ? txt(X(p), 92, `${whole * p / 100}`, {ltr: 1}) : '')).join('')}`, 'פס שמראה אחוזים וכמויות'); };
 export default {
 	id: 'h6-percent', grade: 6, subject: 'math', minutes: 20, writing: 'mid', tools: 'מחברת, עיפרון וסרגל',
-	title: 'אחוז ממה?', topic: 'אחוזים',
+	title: 'אחוז ממה?', topic: 'אחוזים', part: 'משמעות האחוז וערך האחוז',
 	ask: 'על שני מוצרים בחנות כתוב אותו שלט: 25% הנחה. האם יורד מהם אותו סכום?',
 	warm: [
 		{kind: 'num', flat: true, skill: 'חלק מתוך כמות', q: {t: 'כמה הם {1/4} מתוך 36?', s: 'כמה הם רבע מתוך שלושים ושש?'}, fields: [{a: 9, traps: {144: 'כפלתם ב־4. רבע הוא חלק אחד מתוך ארבעה חלקים שווים.', 32: 'חיסרתם 4. מחלקים את 36 לארבעה חלקים שווים.', 12: '12 הם שליש. כאן לוקחים רבע.'}}], hint: 'מחלקים את 36 לארבעה חלקים שווים, ולוקחים אחד.', why: {t: '`36 : 4 = 9`', s: 'שלושים ושש לחלק לארבע הם תשע.'}},

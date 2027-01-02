@@ -8,7 +8,7 @@ export function makeKit(S) {
 	const K = {kept: []};
 	K.add = (o, parent = scene) => { parent.add(o); K.kept.push(o); return o; };
 	K.clear = () => {
-		K.kept.forEach((o) => { o.parent?.remove(o); o.traverse?.((m) => { m.geometry?.dispose?.(); }); });
+		K.kept.forEach((o) => { o.parent?.remove(o); o.traverse?.((m) => { if (!m.geometry?.userData.keep) m.geometry?.dispose?.(); }); });
 		K.kept = []; S.clearLabels();
 	};
 

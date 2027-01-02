@@ -7,7 +7,7 @@ const chart = (vals, fr, name) => { const u = 17, top = Math.max(...fr) + 1, x0 
 const table = (names, rows) => { const a = 118, c = 62, h = 36, W = a + rows[0].length * c; let t = ''; rows.forEach((r, j) => { t += `<rect x="${W - a + 4}" y="${4 + j * h}" width="${a}" height="${h}" fill="#e3eefd" stroke="#17223f" stroke-width="2"/>${txt(W - a / 2 + 4, 28 + j * h, names[j], {s: 16})}`; r.forEach((v, i) => { const x = W - a - (i + 1) * c + 4; t += `<rect x="${x}" y="${4 + j * h}" width="${c}" height="${h}" fill="#fff" stroke="#17223f" stroke-width="2"/>${txt(x + c / 2, 28 + j * h, v, {s: 16})}`; }); }); return svg(W + 8, rows.length * h + 8, t, 'טבלת שכיחויות'); };
 export default {
 	id: 'h7-survey', kind: 'drill', grade: 7, subject: 'math', minutes: 13, writing: 'lots', tools: 'מחברת, עיפרון וסרגל',
-	title: 'שואלים את הכיתה', topic: 'איסוף וייצוג מידע, שכיחות',
+	title: 'שואלים את הכיתה', topic: 'איסוף, ייצוג וקריאת מידע, שכיחות', part: 'טבלה ודיאגרמה',
 	ask: 'שאלנו כיתה כמה ספרים קראה. איך מסדרים את כל התשובות, כך שיהיה אפשר לקרוא אותן במבט אחד?',
 	warm: [
 		{kind: 'num', flat: true, skill: 'ספירה ברשימה', q: {t: 'ברשימה `3, 1, 3, 2, 3, 1`, כמה פעמים מופיע המספר 3?', s: 'ברשימה: שלוש, אחת, שלוש, שתיים, שלוש, אחת. כמה פעמים מופיע המספר שלוש?'}, fields: [{unit: 'פעמים', a: 3, traps: {9: 'חיברתם את השלשות. כאן רק סופרים כמה יש.', 6: '6 הוא מספר כל המספרים ברשימה.', 2: 'המספר 1 מופיע פעמיים. סופרים את 3.'}}], hint: 'עוברים על הרשימה ומסמנים קו בכל פעם שמופיע 3.', why: {t: 'המספר 3 מופיע במקום הראשון, השלישי והחמישי.', s: 'המספר שלוש מופיע שלוש פעמים: במקום הראשון, השלישי והחמישי.'}},

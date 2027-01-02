@@ -29,7 +29,7 @@ else {
 	const [C, I] = await Promise.all([teacherClasses(), impact()]);
 	const kpi = (b, l, s = '') => `<div class="kpi stat"><b>${b}</b><span>${l}</span>${s ? `<small>${s}</small>` : ''}</div>`;
 	$('#app').innerHTML = `
-	<h1 style="margin-bottom:14px">ניהול המערכת</h1>
+	<div class="row" style="margin-bottom:14px"><h1>ניהול המערכת</h1><span class="sp"></span><a class="btn" href="data/">כל הנתונים והורדה לאקסל</a></div>
 	<section class="card grid" style="gap:10px;margin-bottom:16px"><h2>בית הספר</h2>
 		<form class="row" id="sf" style="gap:10px;flex-wrap:wrap"><input id="sname" maxlength="80" value="${esc(T.school ?? '')}" style="flex:1;min-width:220px" aria-label="שם בית הספר"><button class="btn small" id="ssave">שמירה</button><span class="dim" id="smsg" role="status"></span></form>
 		<p class="dim" style="margin:0">השם מופיע למורים ולתלמידים. כל שינוי נרשם ביומן.</p></section>

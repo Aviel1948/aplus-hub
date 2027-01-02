@@ -6,16 +6,16 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>A⁺-Hub · מה היה באמצע, ומה יהיה אחר כך?</title>
 <link rel="icon" href="../../brand/logo-circle.svg">
-<link rel="stylesheet" href="../../css/center.css?v=2701011512">
-<link rel="stylesheet" href="../../css/hub.css?v=2701011512">
+<link rel="stylesheet" href="../../css/center.css?v=2701021831">
+<link rel="stylesheet" href="../../css/hub.css?v=2701021831">
 </head>
 <body>
 <script type="importmap">{"imports":{"three":"../../vendor/three.module.js"}}</script>
 <script type="module">
 import {runHub} from '../../js/hub.js';
-import content from './content.js?v=2701011512';
-import * as scene from './scene.js?v=2701011512';
+import content from './content.js?v=2701021831';
+import * as scene from './scene.js?v=2701021831';
 runHub({content, scene, base: './'}).catch((e) => { console.error(e); window.__hub?.errors.push(String(e.stack || e)); });
 </script>
-</body>
+<script type="module" src="../../../app/js/feed-bridge.js?v=2701021831"></script></body>
 </html>

@@ -47,6 +47,28 @@ form { display: grid; gap: 16px; }
 			<div class="err" id="err2" role="alert"></div>
 		</section>
 
+		<!-- a device that knows a pupil asks first: a tablet may have moved to someone else -->
+		<section id="s7" class="grid" style="gap:12px" hidden>
+			<div class="picked" id="who7"></div>
+			<button class="btn" id="yes7" type="button">כן, זה אני</button>
+			<button class="btn ghost" id="no7" type="button">לא, מישהו אחר</button>
+			<div class="err" id="err7" role="alert"></div>
+		</section>
+		<!-- the secret: three pictures, or four digits -->
+		<section id="s5" class="grid" style="gap:14px" hidden>
+			<div class="picked" id="who5"></div>
+			<div id="pad"></div>
+			<div class="err" id="err5" role="alert" style="text-align:center"></div>
+			<p class="dim" style="margin:0;text-align:center">שכחתם? המורה נותן/ת קוד חדש.</p>
+			<button class="btn ghost small" id="back5" type="button">זה לא אני</button>
+		</section>
+		<section id="s6" class="grid" style="gap:14px" hidden>
+			<div class="picked" id="who6"></div>
+			<div id="mine"></div>
+			<p style="margin:0;text-align:center" id="how6"></p>
+			<button class="btn" id="go6" type="button">זכרתי, ממשיכים</button>
+		</section>
+
 		<!-- 3 · add a missing name -->
 		<form id="f3" class="grid" style="gap:14px" novalidate hidden>
 			<b>הוספת השם שלך לרשימת הכיתה</b>
@@ -68,13 +90,15 @@ form { display: grid; gap: 16px; }
 			</form>
 		</details>
 
-		<p id="demo" class="dim" style="margin:0;text-align:center" hidden>הדגמה: קודי כיתה DEMOH8, DEMOM9, DEMOY2 · <a href="#" id="demoin">כניסה כתלמיד/ה לדוגמה</a></p>
+		<p id="demo" class="dim" style="margin:0;text-align:center" hidden>הדגמה: קודי כיתה DEMOZ7 (תמונות), DEMOH8 (ספרות) · <a href="#" id="demoin">כניסה כתלמיד/ה לדוגמה</a></p>
 		<p id="teach" class="dim" style="margin:0;text-align:center" hidden>מורה? <a id="preview" href="#">צפייה בלומדה בלי שמירה</a></p>
 	</div>
 </main>
 <script type="module">
 import {header, $, esc} from '../js/ui.js';
-import {rosterByCode, joinStudent, joinNewStudent, DEMO, demoLoginAs} from '../js/api.js';
+import {rosterByCode, joinStudent, joinNewStudent, DEMO, demoLoginAs, me, logout} from '../js/api.js';
+import {secretPad, secretHtml, isPics} from '../js/secret.js';
+import {pullLook} from '../js/look.js';
 import {LESSONS} from '../js/lessons-data.js';
 import {setOnly} from '../js/stations.js';
 header('../');
@@ -94,9 +118,10 @@ if (next) {
 	$('#teach').hidden = false; $('#preview').href = next + (next.includes('?') ? '&' : '?') + 'preview';
 }
 const OPEN_KEY = 'ahub:open';
-const goOn = () => { try { localStorage.removeItem(OPEN_KEY); } catch {} location.href = next ?? '../me/?first=1'; };
+const goOn = () => { try { localStorage.removeItem(OPEN_KEY); } catch {} location.href = next ?? (q.get('to') === 'learn' ? `../learn/${/^\d{1,2}$/.test(q.get('g') ?? '') ? `?g=${q.get('g')}` : ''}` : '../me/?first=1'); };
 const MSG = {
 	bad_code: 'הקוד לא מוכר. בדקו מול המורה (6 תווים, בלי 0 ובלי O).',
+	bad_pin: 'זה לא הקוד. נסו שוב.',
 	locked: 'יותר מדי ניסיונות. חכו כמה דקות, או פנו למורה.',
 	not_enrolled: 'השם הזה כבר לא ברשימת הכיתה. פנו למורה.',
 	bad_name: 'כתבו שם פרטי ושם משפחה באותיות בלבד (בלי מספרים וסימנים).',
@@ -104,7 +129,7 @@ const MSG = {
 	server: 'יש בעיה בחיבור. נסו שוב עוד רגע, או היכנסו בגישה פתוחה.',
 };
 let CODE = '', NAMES = [], byCode = false;
-const step = (n) => { $('#f1').hidden = n !== 1; $('#s2').hidden = n !== 2; $('#f3').hidden = n !== 3; };
+const step = (n) => { $('#f1').hidden = n !== 1; $('#s2').hidden = n !== 2; $('#f3').hidden = n !== 3; $('#s5').hidden = n !== 5; $('#s6').hidden = n !== 6; $('#s7').hidden = n !== 7; $('#open').hidden = n > 4; $('#lead').hidden = n > 4; };
 
 async function loadClass(code) {
 	$('#err1').textContent = ''; $('#go1').disabled = true;
@@ -137,11 +162,27 @@ $('#addbtn').onclick = () => {
 };
 $('#back3').onclick = () => step(2);
 
+// Signed in. A new secret is shown once, and tried once, before going on.
+async function inside(r) {
+	await pullLook();
+	if (!r.pin) return goOn();
+	step(6); $('#who6').textContent = `${r.student.name}, זה הקוד הסודי שלך`; $('#mine').innerHTML = secretHtml(r.pin);
+	$('#how6').textContent = isPics(r.pin) ? 'בפעם הבאה נוגעים בשלוש התמונות האלה, לפי הסדר. לא מראים לחברים.' : 'בפעם הבאה מקלידים את ארבע הספרות האלה. לא מראים לחברים.';
+	$('#go6').onclick = () => { step(5); $('#who5').textContent = 'מנסים פעם אחת, כדי לזכור'; $('#err5').textContent = ''; $('#back5').textContent = 'לראות שוב את הקוד'; $('#back5').onclick = () => step(6);
+		const pad = secretPad($('#pad'), isPics(r.pin) ? 'pics' : 'digits', (v) => { if (v === r.pin) return goOn(); $('#err5').textContent = 'עוד לא. אפשר לראות שוב את הקוד.'; pad.clear(); }); };
+}
+function secret(n, kind) {
+	step(5); $('#who5').textContent = `${n.label}, מה הקוד הסודי שלך?`; $('#err5').textContent = ''; $('#back5').textContent = 'זה לא אני'; $('#back5').onclick = async () => { const c = CODE; await logout(); loadClass(c); };
+	const pad = secretPad($('#pad'), kind, async (v) => {
+		$('#err5').textContent = '';
+		try { await inside(await joinStudent(CODE, n.id, v)); } catch (e) { $('#err5').textContent = MSG[e.message] ?? MSG.server; pad.clear(); }
+	});
+}
 async function pick(n) {
 	$('#err2').textContent = '';
 	$('#names').querySelectorAll('button').forEach((b) => b.disabled = true);
-	try { await joinStudent(CODE, n.id); goOn(); }
-	catch (e) { $('#err2').textContent = MSG[e.message] ?? MSG.server; }
+	try { await inside(await joinStudent(CODE, n.id)); }
+	catch (e) { if (e.message === 'need_pin') secret(n, e.kind); else $('#err2').textContent = MSG[e.message] ?? MSG.server; }
 	finally { $('#names').querySelectorAll('button').forEach((b) => b.disabled = false); }
 }
 $('#f3').addEventListener('submit', async (ev) => {
@@ -149,8 +190,8 @@ $('#f3').addEventListener('submit', async (ev) => {
 	const first = $('#first').value.trim(), last = $('#last').value.trim();
 	if (first.length < 2 || !last) { $('#err3').textContent = 'כתבו שם פרטי ושם משפחה.'; return; }
 	$('#go3').disabled = true; $('#err3').textContent = '';
-	try { await joinNewStudent(CODE, first, last); goOn(); }
-	catch (e) { $('#err3').textContent = MSG[e.message] ?? MSG.server; }
+	try { await inside(await joinNewStudent(CODE, first, last)); }
+	catch (e) { if (e.message === 'need_pin') secret({id: e.id ?? NAMES.find((n) => norm(n.label) === norm(first + last))?.id, label: first}, e.kind); else $('#err3').textContent = MSG[e.message] ?? MSG.server; }
 	finally { $('#go3').disabled = false; }
 });
 $('#f1').addEventListener('submit', (ev) => {
@@ -180,7 +221,15 @@ $('#f4').addEventListener('submit', (ev) => {
 // From the class QR (?c=) the class opens at once; from a lesson, the class this device used last.
 const fromUrl = (q.get('c') ?? '').toUpperCase();
 let last = ''; try { last = localStorage.getItem('ahub:last-code') ?? ''; } catch {}
-if (/^[A-Z0-9]{6}$/.test(fromUrl)) loadClass(fromUrl);
+// A pupil this device knows goes straight to the secret, without looking for the name again.
+const known = me();
+if (known?.code && known.id && (!fromUrl || fromUrl === known.code)) {
+	CODE = known.code; step(7); $('#who7').textContent = `${known.name}, זה את/ה?`;
+	$('#no7').onclick = async () => { const c = CODE; $('#no7').disabled = true; await logout(); await loadClass(c); };
+	$('#yes7').onclick = async () => { $('#yes7').disabled = true; $('#err7').textContent = ''; const n = {id: known.id, label: known.name};
+		try { await inside(await joinStudent(CODE, n.id)); } catch (e) { if (e.message === 'need_pin') secret(n, e.kind); else $('#err7').textContent = MSG[e.message] ?? MSG.server; } finally { $('#yes7').disabled = false; } };
+}
+else if (/^[A-Z0-9]{6}$/.test(fromUrl)) loadClass(fromUrl);
 else { if (/^[A-Z0-9]{6}$/.test(last)) $('#code').value = last; step(1); $('#code').focus(); }
 </script>
 </body>

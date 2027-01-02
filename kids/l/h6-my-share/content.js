@@ -5,7 +5,7 @@ const ONE = 'ערך של חלק אחד', PART = 'חלק של כמות', REST = '
 const bar = (n, k, whole, one = '') => { const x0 = 26, w = 288, X = (i) => x0 + w * i / n; return svg(340, 112, `<rect x="${x0}" y="34" width="${w}" height="36" fill="#f0eafa"/><rect x="${x0}" y="34" width="${w * k / n}" height="36" fill="#f2a65a"/><rect x="${x0}" y="34" width="${w}" height="36" fill="none" stroke="#17223f" stroke-width="2.5"/>${Array.from({length: n - 1}, (_, i) => line(X(i + 1), 34, X(i + 1), 70, {w: 2})).join('')}${one ? txt(X(0.5), 59, one, {ltr: 1}) : ''}${line(x0, 82, x0 + w, 82, {w: 2})}${line(x0, 77, x0, 87, {w: 2})}${line(x0 + w, 77, x0 + w, 87, {w: 2})}${txt(x0 + w / 2, 106, whole)}`, `פס שמחולק ל־${n} חלקים שווים`); };
 export default {
 	id: 'h6-my-share', kind: 'drill', grade: 6, subject: 'math', minutes: 12, writing: 'lots', tools: 'מחברת ועיפרון',
-	title: 'החלק שלי', topic: 'חלק של כמות',
+	title: 'החלק שלי', topic: 'חלק של כמות, מציאת ערך החלק', part: 'מציאת ערך החלק',
 	ask: 'במגש 56 לחמניות. {3/8} מהן הוזמנו מראש. איך יודעים כמה זה, בלי לספור אחת אחת?',
 	warm: [
 		{kind: 'num', flat: true, skill: 'חילוק מלוח הכפל', q: {t: 'כמה זה `56 : 8`?', s: 'כמה זה חמישים ושש לחלק לשמונה?'}, fields: [{a: 7, traps: {8: '`8 × 8 = 64`. זה כבר יותר מ־56.', 48: 'חיסרתם 8. כאן מחלקים ל־8 חלקים שווים.', 6: '`6 × 8 = 48`. חסרים עוד 8.'}}], hint: 'איזה מספר כפול 8 נותן 56?', why: {t: '`7 × 8 = 56`, לכן `56 : 8 = 7`', s: 'שבע כפול שמונה הם חמישים ושש. לכן התוצאה היא שבע.'}},

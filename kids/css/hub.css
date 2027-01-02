@@ -62,3 +62,6 @@ html[data-flat="1"] #card:has(.fld:nth-child(3)) .fig svg { max-height: 154px; }
 #steps li.done::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-inline-end: 5px; vertical-align: -1px; background: url(../brand/plus.svg) center / contain no-repeat; }
 .fbk.ok .plus, .end .plus { animation: plus .45s cubic-bezier(.3, 1.5, .5, 1) both; } @keyframes plus { from { transform: scale(0) rotate(-90deg); } } @media (prefers-reduced-motion: reduce) { .plus { animation: none !important; } }
 @media (max-width: 720px) { #steps li.done::before { display: none; } .brand { height: 38px; } .open .brand { margin-bottom: 12px; } }
+
+/* The topic in the Ministry's own words, for teachers and pupils alike. */
+.tpc { margin: 0; display: grid; gap: 2px; font-size: clamp(20px, 2.5vw, 28px); line-height: 1.25; color: var(--in); } .tpc b { font-weight: 900; } .tpc span { font-size: .78em; font-weight: 500; }

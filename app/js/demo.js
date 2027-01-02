@@ -2,6 +2,7 @@
 // Made-up students (no real names). Same seed → same numbers on every load.
 import {LESSONS, CLASSES} from './lessons-data.js';
 import {rankOf, HEROES, LIVE} from './model.js';
+import {demoStore} from './demo-store.js';
 
 let seed = 4242;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -52,7 +53,7 @@ function makeStudent(cls, i) {
 	const hero = f ? pick(['archer', 'icemage']) : pick(['knight', 'pirate']);
 	const weeks = Array.from({length: WEEKS}, (_, w) => Math.min(5, Math.round(effort * 4 * between(0.5, 1.3) - (w > WEEKS - 3 && effort < 0.45 ? 2 : 0))));
 	return {
-		id: `${cls.id}-${i}`, classId: cls.id, name, pin: String(1000 + Math.floor(rnd() * 9000)),
+		id: `${cls.id}-${i}`, classId: cls.id, name, pin: (rnd(), demoStore().pins?.[`${cls.id}-${i}`] ?? null), // no secret until the first sign-in
 		avatar: rnd() < 0.85 ? {gender: f ? 'f' : 'm', hero, frame: 'night'} : null,
 		plus, runs, skills, mis, weeks, shield: rnd() < 0.5,
 		lastSeen: Date.now() - Math.floor(rnd() * (effort > 0.5 ? 3 : 12)) * 864e5,
@@ -67,6 +68,7 @@ export const DB = (() => {
 	const classes = CLASSES.map((c) => ({...c, code: CODES[c.id], teacherId: TEACHER.id, year: 'תשפ״ז'}));
 	const students = [];
 	classes.forEach((c) => { const n = 22 + Math.floor(rnd() * 12); for (let i = 0; i < n; i++) students.push(makeStudent(c, i)); });
+	for (const a of demoStore().added ?? []) students.push({...a, pin: demoStore().pins?.[a.id] ?? null, plus: 0, runs: {}, skills: {}, mis: {}, weeks: Array(WEEKS).fill(0), avatar: null, collection: 0, badges: 0});
 	const missions = Object.fromEntries(classes.map((c) => [c.id, {title: 'הכיתה צריכה 300 כוכבים השבוע', metric: 'stars', target: 300, now: 120 + Math.floor(rnd() * 170)}]));
 	return {teacher: TEACHER, classes, students, missions, weeks: WEEKS};
 })();

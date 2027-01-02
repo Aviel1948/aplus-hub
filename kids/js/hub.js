@@ -1,7 +1,8 @@
 // The lesson engine of the open math screen (docs/center/hub, spec 2026-12-31). About 18 minutes, one topic.
-//   grades 4–6: warm-up, question, teach, lab, example, practice, close
-//   grades 7–9: warm-up, question, lab, teach, example, practice, close   (try first, then explain)
-//   kind: 'drill' (any grade, 10-13 minutes, mostly writing): warm-up, teach, example, practice, close. No guess and no lab.
+//   grades 4–6: story + guess, one recall question, teach, lab, example, practice, close
+//   grades 7–9: story + guess, one recall question, lab, teach, example, practice, close   (try first, then explain)
+//   kind: 'drill' (any grade, 10-13 minutes, mostly writing): teach, example, practice (the recall question is its first), close. No guess and no lab.
+// A lesson never opens with a question (owner, 2027-01-02): the story or the explanation comes first.
 // A lesson folder: content.js = data only (schema: docs/center/hub/LESSON.md), scene.js = the 3D world.
 // Every step builds its own scene from zero, so any step can be opened directly and "again" always works.
 // Query: ?at=practice:2 open one step · ?still no waiting, no auto answers (pictures) · ?bot=right|wrong|help plays alone.
@@ -9,6 +10,7 @@ import {makeStage} from './stage3d.js';
 import {makeVoice, sfx} from './voice.js';
 import {makeMusic} from './music.js';
 import {math, esc, sameNum, parseNum, isLowest} from './mathtext.js';
+import {FEED, begin} from './feed.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -36,22 +38,26 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 	const HUB = (() => { try { return localStorage.getItem('ahub:hub') === '1'; } catch { return false; } })();
 	const home = () => `../../../app/learn/?g=${C.grade}${HUB ? '&hub=1' : ''}`;
 	const log = window.__hub = {id: C.id, step: '', results: [], errors: [], wait: '', done: false};
+	// What the teacher's screen hears (app/js/feed-bridge.js sends it, only for a pupil who signed in). A test run, a picture or a single step is never sent (?report: scripts/signin-test.mjs, against a made-up server).
+	const LIVE = (!FAST || Q.has('report')) && !STILL && !ACT && !Q.has('at') && !Q.has('fast'), tell0 = (type, data) => { if (LIVE) FEED.emit(type, data); };
+	if (LIVE) begin(C.id, 0);
+	const PLACE = (id) => { const [k, n] = id.split(':'); return {hook: 'open', warm: 'entry', lab: 's1', teach: `c${+n + 1}`, notes: 'c1·1', example: 'ex1', practice: 'practice', exit: 'end'}[k]; };
 	addEventListener('error', (e) => log.errors.push(String(e.message))); addEventListener('unhandledrejection', (e) => log.errors.push(String(e.reason?.stack ?? e.reason)));
 
 	// ---- The steps
 	const STEPS = [];
 	const add = (id, group, run) => STEPS.push({id, group, run});
-	const DRILL = C.kind === 'drill', gi = DRILL ? {teach: 1, example: 2, practice: 3, exit: 4} : {teach: young ? 2 : 3, example: 4, practice: 5, exit: 6};
-	const G = DRILL ? ['חימום', 'איך עושים', 'דוגמה', 'תרגול', 'סיום'] : young ? ['חימום', 'השאלה', 'לומדים', 'ניסוי', 'דוגמה', 'תרגול', 'סיום'] : ['חימום', 'השאלה', 'ניסוי', 'לומדים', 'דוגמה', 'תרגול', 'סיום'];
+	const DRILL = C.kind === 'drill', gi = DRILL ? {teach: 0, example: 1, practice: 2, exit: 3} : {teach: young ? 2 : 3, example: 4, practice: 5, exit: 6};
+	const G = DRILL ? ['איך עושים', 'דוגמה', 'תרגול', 'סיום'] : young ? ['השאלה', 'נזכרים', 'לומדים', 'ניסוי', 'דוגמה', 'תרגול', 'סיום'] : ['השאלה', 'נזכרים', 'ניסוי', 'לומדים', 'דוגמה', 'תרגול', 'סיום'];
 
 	document.body.insertAdjacentHTML('beforeend', `<div id="world"></div>
 		<header id="hud"><button class="ib" id="exit" aria-label="יציאה">${I.x}</button><ol id="steps">${G.map((g) => `<li>${g}</li>`).join('')}</ol><button class="ib" id="snd" aria-label="קול"></button><button class="ib" id="mus" aria-label="מוזיקה">${I.note}</button></header>
 		<div id="cap" aria-live="polite"></div><section id="card" hidden></section>
 		<footer id="bar"><p id="instr"></p><div id="ctl"></div><div id="acts"></div></footer>`);
 	const bar = $('#bar'), card = $('#card'), cap = $('#cap'), acts = $('#acts'), ctl = $('#ctl');
-	const S = makeStage($('#world')); S.sheet = true;
+	const S = makeStage($('#world')); S.sheet = true;  window.__stage = S;
 	S.renderer.toneMappingExposure = 1.12; S.hemi.intensity = 0.9;
-	if (!C.night) S.gradient(...SKY[C.grade]);
+	S.real(SC.sky ?? {}); // the realistic look: sun, sky, air (js/real.js). A scene may export `sky` = {el, az, cover, haze, indoor}
 	Object.defineProperty(S, 'fast', {get: () => FAST}); S.sfx = (k) => { if (!FAST) sfx(k); };
 	const setBar = () => { const b = bar.offsetHeight; html.style.setProperty('--barH', `${b}px`); S.setBottom(b + (cap.textContent ? 60 : 10)); };
 	new ResizeObserver(setBar).observe(bar); setBar();
@@ -125,7 +131,7 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 			openCard(`<div class="paper"><h3>${I.pen}${math(title)}</h3>${[...page, ...lines.slice(0, i)].map((l) => nl(l)).join('')}${nl(lines[i], true)}</div>`); card.classList.add('note'); show($('.now', card));
 			instr(lines[i].fig && !lines[i].t ? 'מעתיקים את השרטוט למחברת.' : lines[i].table ? 'מעתיקים את הטבלה למחברת.' : 'מעתיקים למחברת את השורה המסומנת.');
 			say(lines[i].s ? lines[i] : textOf(lines[i]), {nocap: true}); clear();
-			await wrote(copySec(lines[i])); quiet();
+			await wrote(copySec(lines[i])); tell0('copy', {id: `${log.step}-${title === 'פתרון לדוגמה' ? 'e' : 'n'}${i}`.slice(0, 60)}); quiet();
 		}
 	}
 	// "כתבתי" opens after a short copying time; the hub's idle clock allows 8 minutes here.
@@ -143,6 +149,7 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 			${ord ? `<div class="opts ${it.options.some((o) => String(o).length > 14) ? 'one' : ''}">${ord.map((k) => `<button class="opt" data-k="${k}">${math(it.options[k])}</button>`).join('')}</div>` : `<div class="flds">${it.fields.map(fld).join('')}</div>`}<div class="fbk" id="fb"></div>`;
 		say(it.q.s ? it.q : textOf(it.q), {nocap: true});
 		let tries = 0, helped = false; const fb = $('#fb', card);
+		const heard = (right, v) => tell0('practice', {id: key.slice(0, 60), ...(it.skill ? {skill: it.skill.slice(0, 40)} : {}), right, first: right && tries === 1 && !helped, ...(tries > 1 || (right && helped) ? {second: true} : {}), ...(v == null ? {} : {option: [].concat(v).join(' ; ').slice(0, 60)})});
 		const tell = (cls, inner, o) => { fb.className = `fbk ${cls}`; fb.innerHTML = inner; show(fb); return say(o, {nocap: true}); };
 		const steps = () => (it.sol ? `<ol class="sol">${it.sol.map((l) => `<li>${math(textOf(l))}</li>`).join('')}</ol>` : '');
 		// After the answer: compare with the notebook and tick what is there.
@@ -155,9 +162,10 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 		};
 		const res = await new Promise((done) => {
 			const help = it.hint ? btn('לא יודעים עדיין', {ghost: true}) : null;
-			if (help) help.onclick = () => { S.sfx('tok'); helped = true; help.remove(); setBar(); tell('hint', `<p>${math(textOf(it.hint))}</p>`, it.hint); SC.hint?.(S, W, ui, it, key); };
-			const good = async () => { help?.remove(); S.sfx('good'); const first = tries === 1 && !helped; tell('ok', `<p>${PLUS}<b>${first ? 'נכון.' : 'נכון, הצלחתם.'}</b> ${math(textOf(it.why))}</p>${steps()}`, it.why); SC.after?.(S, W, ui, it, true, key); instr('נכון.'); await compare(); done({first, ok: true, helped}); };
+			if (help) help.onclick = () => { S.sfx('tok'); helped = true; tell0('help', {exercise: key.slice(0, 60), kind: 'hint'}); help.remove(); setBar(); tell('hint', `<p>${math(textOf(it.hint))}</p>`, it.hint); SC.hint?.(S, W, ui, it, key); };
+			const good = async () => { heard(true); help?.remove(); S.sfx('good'); const first = tries === 1 && !helped; tell('ok', `<p>${PLUS}<b>${first ? 'נכון.' : 'נכון, הצלחתם.'}</b> ${math(textOf(it.why))}</p>${steps()}`, it.why); SC.after?.(S, W, ui, it, true, key); instr('נכון.'); await compare(); done({first, ok: true, helped}); };
 			const miss = async (note, value) => {
+				heard(false, value);
 				S.sfx('bad'); SC.wrong?.(S, W, ui, it, value, key);
 				if (tries === 1) { tell('no', `<p>${math(textOf(note))}</p>`, note); instr('קוראים את הרמז ומנסים שוב.'); return true; }
 				help?.remove(); tell('no', `<p><b>הפתרון:</b> ${math(textOf(it.why))}</p>${steps()}`, it.why); SC.after?.(S, W, ui, it, false, key); instr('עוברים על הפתרון, שלב אחרי שלב.'); await compare(); done({first: false, ok: false, helped}); return false;
@@ -206,21 +214,23 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 	function shuffle(a, seed, keep) { if (keep) return a; let n = 7; for (const c of seed) n = (n * 31 + c.charCodeAt(0)) >>> 0; const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { n = (n * 1103515245 + 12345) >>> 0; const j = n % (i + 1); [r[i], r[j]] = [r[j], r[i]]; } return r; }
 
 	// ---- Memory on this device: where I stopped (not on the shared hub screen: the next pupil starts clean).
-	const KEY = `ahub:hub2:${C.id}`, MEM = !HUB && !FAST && !Q.has('at');
+	const WHO = (() => { try { const k = JSON.parse(localStorage.getItem('ahub:student'))?.key; return k ? `:${k.slice(0, 8)}` : ''; } catch { return ''; } })(); // brothers on one tablet: each has a place of their own
+	const KEY = `ahub:hub2:${C.id}${WHO}`, MEM = !HUB && !FAST && !Q.has('at');
 	let M = {step: 0, guess: null, miss: []};
-	const saved = (() => { if (!MEM) return null; try { const v = JSON.parse(localStorage.getItem(KEY)); return v && Date.now() - v.at < 21 * 864e5 && v.step > 0 && v.n === 1 ? v : null; } catch { return null; } })();
-	const keep = () => { if (MEM) try { localStorage.setItem(KEY, JSON.stringify({...M, at: Date.now(), n: 1})); } catch {} };
+	const saved = (() => { if (!MEM) return null; try { const v = JSON.parse(localStorage.getItem(KEY)); return v && Date.now() - v.at < 21 * 864e5 && v.step > 0 && v.n === 2 ? v : null; } catch { return null; } })();
+	const keep = () => { if (MEM) try { localStorage.setItem(KEY, JSON.stringify({...M, at: Date.now(), n: 2})); } catch {} };
 	const forget = () => { try { localStorage.removeItem(KEY); } catch {} };
 	const mark = (it, r) => { if (!r.first && it.skill && !M.miss.includes(it.skill)) M.miss.push(it.skill); };
 
 	// ---- Build the list of steps
-	C.warm.forEach((it, i) => add(`warm:${i}`, 0, async () => { mark(it, await ask(it, {tag: `חימום ${i + 1} מתוך ${C.warm.length}`, key: `warm:${i}`})); }));
-	if (!DRILL) add('hook', 1, async () => {
+	const rec = C.recall ?? 0, PN = C.practice.length + (DRILL ? 1 : 0), recall = (group, tag) => add(`warm:${rec}`, group, async () => { const it = C.warm[rec]; mark(it, await ask(it, {tag, key: `warm:${rec}`})); });
+	if (!DRILL) add('hook', 0, async () => {
 		song(true); instr(C.hook.instr ?? 'מסתכלים ומקשיבים.'); await Promise.all([SC.hook(S, W, ui), say(C.hook)]); quiet();
 		const g = C.hook.guess; openCard(`<div class="tag">ניחוש. אין כאן טעות</div><h2>${math(textOf(g.q))}</h2><div class="opts ${g.options.some((o) => String(o).length > 14) ? 'one' : ''}">${g.options.map((o, k) => `<button class="opt" data-k="${k}">${math(o)}</button>`).join('')}</div><div class="onpaper">${I.pen}<span>רושמים את הניחוש במחברת.</span></div>`);
 		instr('בוחרים ניחוש.'); say(g.q.s ? g.q : textOf(g.q), {nocap: true});
 		await new Promise((r) => { const B = $$('.opt', card); B.forEach((b) => { b.onclick = () => { B.forEach((x) => x.classList.toggle('sel', x === b)); S.sfx('tok'); M.guess = +b.dataset.k; if (!acts.children.length) { const c = btn('זה הניחוש שלי'); c.onclick = () => { S.sfx('lock'); c.remove(); r(); }; if (BOT) c.click(); } }; }); if (BOT) B[0].click(); });
 	});
+	if (!DRILL) recall(1, 'נזכרים: שאלה אחת');
 	const teach = () => C.teach.forEach((t, i) => add(`teach:${i}`, gi.teach, async () => {
 		for (;;) { song(false); instr(t.title); await Promise.all([SC.teach[i](S, W, ui), say(t)]); const v = await pick([['שוב', 'again', true], ['הבנתי, ממשיכים', 'next']]); quiet(); if (v === 'next') break; fresh(); }
 	}));
@@ -235,10 +245,10 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 		const head = [{t: E.title, head: true}]; await notebook('פתרון לדוגמה', [...head, ...E.lines]);
 		mark(E.gap, await ask(E.gap, {tag: 'השורה האחרונה שלכם', key: 'example'}));
 	});
-	let streak = 0;
+	let streak = 0; if (DRILL) recall(gi.practice, `תרגול 1 מתוך ${PN}`);
 	C.practice.forEach((it, i) => add(`practice:${i}`, gi.practice, async () => {
 		if (it.skip && streak >= 2 && !Q.has('at') && !FAST) return;
-		const tag = `תרגול ${i + 1} מתוך ${C.practice.length}`, r = await ask(it, {tag, key: `practice:${i}`}); mark(it, r); streak = r.first ? streak + 1 : 0;
+		const tag = `תרגול ${i + 1 + PN - C.practice.length} מתוך ${PN}`, r = await ask(it, {tag, key: `practice:${i}`}); mark(it, r); streak = r.first ? streak + 1 : 0;
 		if (!r.ok && it.twin) { const r2 = await ask(it.twin, {tag: 'תרגיל דומה, עכשיו לבד', key: `twin:${i}`}); if (r2.first) M.miss = M.miss.filter((s) => s !== it.skill); }
 	}));
 	add('exit', gi.exit, async () => {
@@ -248,10 +258,10 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 		openCard(`<div class="paper"><h3>${I.pen}המשפט שלי</h3><div class="nl"><p>${math(textOf(C.own))}</p></div><div class="nl big now"><p>${math(textOf(C.sentence))}</p></div></div>`); card.classList.add('note'); instr('משווים למשפט שלנו ומוסיפים מה שחסר.'); say(C.sentence, {nocap: true}); await press('ממשיכים'); quiet();
 	});
 	async function finish() {
-		song(false); forget(); fresh(); log.step = 'end'; try { localStorage.setItem('ahub:hubdone', JSON.stringify([...(JSON.parse(localStorage.getItem('ahub:hubdone')) ?? []), {id: C.id, at: Date.now()}].slice(-500))); } catch {}
+		song(false); forget(); fresh(); log.step = 'end'; tell0('finish'); try { localStorage.setItem('ahub:hubdone', JSON.stringify([...(JSON.parse(localStorage.getItem('ahub:hubdone')) ?? []), {id: C.id, at: Date.now()}].slice(-500))); } catch {}
 		const o = h(`<div class="over end"><div class="sheet"><header>${LOGO}<h1>${PLUS}<span>${esc(C.endTitle ?? 'סיימתם את הלומדה')}</span></h1></header><p class="sen">${math(textOf(C.sentence))}</p>
 			<div class="two"><div><h2>פותרים בשולחן</h2><ol class="tbl">${C.table.map((x) => `<li>${math(x.q)}<span class="an" hidden>${math(x.a)}</span></li>`).join('')}</ol></div>
-			<div class="tch"><h2>קחו את המחברת למורה</h2><p><b>הנושא:</b> ${math(C.topic)}</p><p><b>${M.miss.length ? 'כדאי לחזור על:' : 'מה הלך טוב:'}</b> ${math(M.miss.length ? M.miss.join(', ') : 'כל השאלות, כבר בפעם הראשונה')}</p><p><b>שאלה לשאול:</b> ${math(C.teacherAsk)}</p><button class="lnk" id="ans">למורה: התשובות</button></div></div>
+			<div class="tch"><h2>קחו את המחברת למורה</h2><p><b>הנושא:</b> ${math(C.topic)}${C.part ? ` (${math(C.part)})` : ''}</p><p><b>${M.miss.length ? 'כדאי לחזור על:' : 'מה הלך טוב:'}</b> ${math(M.miss.length ? M.miss.join(', ') : 'כל השאלות, כבר בפעם הראשונה')}</p><p><b>שאלה לשאול:</b> ${math(C.teacherAsk)}</p><button class="lnk" id="ans">למורה: התשובות</button></div></div>
 			<div class="row">${C.challenge ? '<button class="btn ghost" id="chal">שאלת אתגר</button>' : ''}<button class="btn" id="home">עוד לומדה</button><button class="btn ghost" id="again">מההתחלה</button></div></div></div>`);
 		document.body.append(o); S.sfx('win'); $('#ans', o).onclick = () => $$('.an', o).forEach((e) => { e.hidden = !e.hidden; }); $('#home', o).onclick = () => { location.href = home(); }; $('#again', o).onclick = () => location.replace(location.pathname);
 		const ch = $('#chal', o); if (ch) ch.onclick = async () => { o.hidden = true; await ask(C.challenge, {tag: 'אתגר', key: 'challenge'}); fresh(); ch.remove(); o.hidden = false; if (BOT) log.done = true; };
@@ -261,7 +271,7 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 	const W = await SC.setup(S, C); W.C = C; window.__S = S; window.__W = W; log.probe = () => SC.probe?.(S, W) ?? []; log.steps = STEPS.map((s) => s.id);
 
 	// ---- The shared screen: ask after 3 quiet minutes (8 while writing), then go home. The next pupil starts clean.
-	if (HUB && !FAST) { let last = Date.now(), box = null; ['pointerdown', 'keydown', 'input'].forEach((e) => addEventListener(e, () => { last = Date.now(); box?.remove(); box = null; }, true)); setInterval(() => { const q = Date.now() - last - (log.wait === 'write' || $('.onpaper', card) ? 300e3 : 0) - (wantMusic && !young ? 0 : 0); if (q > 210e3) location.href = home(); else if (q > 180e3 && !box) { box = h('<div class="over soft"><div class="sheet"><h1>עוד כותבים?</h1><p class="sen">נוגעים במסך כדי להמשיך.</p></div></div>'); document.body.append(box); } }, 1000); }
+	if (HUB && !FAST) { let last = Date.now(), box = null; ['pointerdown', 'keydown', 'input'].forEach((e) => addEventListener(e, () => { last = Date.now(); box?.remove(); box = null; }, true)); setInterval(() => { const q = Date.now() - last - (log.wait === 'write' || $('.onpaper', card) ? 300e3 : 0) - (wantMusic && !young ? 0 : 0); if (q > 210e3) location.href = `${home()}&bye=1`; else if (q > 180e3 && !box) { box = h('<div class="over soft"><div class="sheet"><h1>עוד כותבים?</h1><p class="sen">נוגעים במסך כדי להמשיך.</p></div></div>'); document.body.append(box); } }, 1000); }
 	$('#exit').onclick = () => { location.href = home(); };
 
 	// ---- Opening
@@ -269,13 +279,14 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 	if (Q.has('at')) { i = STEPS.findIndex((s) => s.id === Q.get('at')); if (Q.get('at') === 'end') i = STEPS.length; if (Q.get('at') === 'challenge') { await ask(C.challenge, {tag: 'אתגר', key: 'challenge'}); return; } if (Q.get('at').startsWith('twin:')) { await ask(C.practice[+Q.get('at').slice(5)].twin, {tag: 'תרגיל דומה, עכשיו לבד', key: Q.get('at')}); return; } M.guess = 0; }
 	else {
 		const [n, wn] = WR[C.writing]; bar.hidden = true; S.setPanel(0.54, 'right'); SC.cover?.(S, W, ui);
-		const o = h(`<div class="over open"><div class="sheet">${LOGO}<p class="gr">כיתה ${HEB[C.grade]}, ${math(C.topic)}</p><h1>${math(C.title)}</h1><p class="ask">${math(C.ask)}</p><ul class="facts"><li>${I.clock}כ־${C.minutes} דקות</li><li>${I.pen.repeat(n)}${wn}</li><li>${math(C.tools)}</li></ul><div class="row"><button class="btn big" id="go">מתחילים</button>${saved ? '<button class="btn ghost big" id="on">ממשיכים מאיפה שעצרתי</button>' : ''}</div></div></div>`);
+		const o = h(`<div class="over open"><div class="sheet">${LOGO}<p class="gr">כיתה ${HEB[C.grade]}</p><p class="tpc"><b>${math(C.topic)}</b>${C.part ? `<span>${math(C.part)}</span>` : ''}</p><h1>${math(C.title)}</h1><p class="ask">${math(C.ask)}</p><ul class="facts"><li>${I.clock}כ־${C.minutes} דקות</li><li>${I.pen.repeat(n)}${wn}</li><li>${math(C.tools)}</li></ul><div class="row"><button class="btn big" id="go">מתחילים</button>${saved ? '<button class="btn ghost big" id="on">ממשיכים מאיפה שעצרתי</button>' : ''}</div></div></div>`);
 		document.body.append(o); log.step = 'open'; if (STILL) return;
 		await new Promise((r) => { $('#go', o).onclick = () => { forget(); r(); }; if (saved) $('#on', o).onclick = () => { M = {step: saved.step, guess: saved.guess, miss: saved.miss ?? []}; i = Math.min(saved.step, STEPS.length - 1); r(); }; if (BOT) r(); });
 		voice.unlock(); o.remove(); bar.hidden = false; S.setPanel(0);
 	}
+	if (!i) tell0('start');
 	for (; i < STEPS.length; i++) {
-		const s = STEPS[i]; M.step = i; keep(); log.step = s.id; fresh(); $$('#steps li').forEach((e, k) => { e.className = k < s.group ? 'done' : k === s.group ? 'now' : ''; });
+		const s = STEPS[i]; M.step = i; keep(); log.step = s.id; if (LIVE) window.AHUB_PLACE = PLACE(s.id); fresh(); $$('#steps li').forEach((e, k) => { e.className = k < s.group ? 'done' : k === s.group ? 'now' : ''; });
 		if (!s.id.startsWith('lab') && s.id !== 'hook') song(false);
 		await s.run(); if (Q.has('at') && !Q.has('on')) { log.done = true; return; }
 	}

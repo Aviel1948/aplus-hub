@@ -1,20 +1,27 @@
 // h4-hall: a concert hall seen from above. One seat = one unit square. x: seats in a row (tens on the left), z: rows (tens next to the stage).
 import {makeKit, C as COL} from '../../js/kit.js';
-const TENS = 0x3f7fd0, TENS2 = 0x35a7b5, ONES = 0xe9792b, ONES2 = 0xe3b022, RED = 0xb8434e, GREY = 0xa9adb8, NEW = 0x3fa56b, DIR = [0, 1.9, 1];
+import {mergeGeometries} from '../../vendor/BufferGeometryUtils.js';
+import {RoundedBoxGeometry} from '../../vendor/RoundedBoxGeometry.js';
+export const sky = {el: 58, az: -38, cover: 0.3, haze: 2, indoor: true};
+const TENS = 0x1f55ab, TENS2 = 0x128090, ONES = 0xd2600f, ONES2 = 0xd69a0c, RED = 0x8e1f2c, GREY = 0x8b8e96, NEW = 0x23804a, DIR = [0, 1.9, 1];
 export async function setup(S) {
 	const K = makeKit(S), {THREE} = S, W = {K};
-	S.sun.position.set(-12, 30, 14); Object.assign(S.sun.shadow.camera, {left: -26, right: 26, top: 26, bottom: -26, far: 80}); S.sun.shadow.camera.updateProjectionMatrix();
 	const start0 = K.start, front0 = K.front; K.start = () => { S.camera.near = 0.3; start0(); }; // far before front0: the kit sets it only after the projection is computed, and a wide hall is 490 units away.
 	K.front = (...a) => { S.camera.near = 8; S.camera.far = 4000; return front0(...a); };
-	const seatG = new THREE.BoxGeometry(0.74, 0.34, 0.56), backG = new THREE.BoxGeometry(0.74, 0.72, 0.15), M = new THREE.Matrix4();
+	const soft = (w, h, d, r = 0.04, n = 1) => new RoundedBoxGeometry(w, h, d, n, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), at3 = (g, x, y, z) => { g.translate(x, y, z); return g; }, turn = (pts, n = 40) => new THREE.LatheGeometry(pts.map((p) => new THREE.Vector2(...p)), n), join = (L) => mergeGeometries(L.map((g) => { const q = g.index ? g.toNonIndexed() : g; q.deleteAttribute('uv'); return q; })), M = new THREE.Matrix4(), M2 = new THREE.Matrix4();
+	// One theatre seat: a cushion, a back that leans and curves, wooden armrests on an iron foot. The cushion is what is counted.
+	const keep = (g) => { g.userData.keep = true; return g; }, seatG = keep(soft(0.66, 0.2, 0.56, 0.085)); seatG.parameters = {height: 0.2};
+	const backG = (() => { const g = soft(0.7, 0.72, 0.16, 0.075), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i) + 0.36; P.setZ(i, P.getZ(i) + y * y * 0.16 - x * x * 0.22); } g.computeVertexNormals(); g.parameters = {height: 1}; return keep(g); })();
+	const armG = keep(join([at3(soft(0.085, 0.06, 0.5, 0.025), 0, 0.62, 0), at3(new THREE.BoxGeometry(0.05, 0.58, 0.09), 0, 0.3, 0.08)])); armG.parameters = {height: 1}; const armM = K.mat(0x6b4526, {kind: 'wood'}), tint = (c, to) => c.set(to).lerp(new THREE.Color(0xc9c0b0), 0.66);
 	// A block of r rows × c seats. Its corner nearest the stage, on the left, is at (x, z).
 	W.block = (c, r, color, x, z) => {
-		const g = K.group([x, 0, z]), mat = new THREE.MeshStandardMaterial({color, roughness: 0.75}), car = new THREE.MeshStandardMaterial({color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.72), roughness: 0.95}); g.c = c; g.r = r; g.home = [x, z]; g.mat = mat;
-		g.carpet = K.mesh(new THREE.BoxGeometry(c, 0.08, r), car, [c / 2, 0.06, r / 2], {parent: g, shadow: false}); g.seats = new THREE.InstancedMesh(seatG, mat, c * r); g.backs = new THREE.InstancedMesh(backG, mat, c * r);
-		for (let i = 0, n = 0; i < r; i++) for (let j = 0; j < c; j++, n++) { g.seats.setMatrixAt(n, M.makeTranslation(j + 0.5, 0.3, i + 0.42)); g.backs.setMatrixAt(n, M.makeTranslation(j + 0.5, 0.55, i + 0.76)); }
-		for (const m of [g.seats, g.backs]) { m.castShadow = m.receiveShadow = true; g.add(m); }
+		const g = K.group([x, 0, z]), mat = K.mat(color, {kind: 'fabric', relief: 0.5}), car = K.mat(tint(new THREE.Color(), color), {kind: 'fabric', grain: 1.4}); g.c = c; g.r = r; g.home = [x, z]; g.mat = mat;
+		g.carpet = K.mesh(new THREE.BoxGeometry(c, 0.08, r), car, [c / 2, 0.06, r / 2], {parent: g, shadow: false}); g.seats = new THREE.InstancedMesh(seatG, mat, c * r); g.backs = new THREE.InstancedMesh(backG, mat, c * r); g.arms = new THREE.InstancedMesh(armG, armM, (c + 1) * r);
+		for (let i = 0, n = 0; i < r; i++) for (let j = 0; j < c; j++, n++) { g.seats.setMatrixAt(n, M.makeTranslation(j + 0.5, 0.3, i + 0.42)); g.backs.setMatrixAt(n, M.makeTranslation(j + 0.5, 0.58, i + 0.7)); }
+		for (let i = 0, n = 0; i < r; i++) for (let j = 0; j <= c; j++, n++) g.arms.setMatrixAt(n, M.makeTranslation(j === 0 ? 0.06 : j === c ? c - 0.06 : j, 0, i + 0.5));
+		for (const m of [g.seats, g.backs, g.arms]) { m.castShadow = m === g.backs; m.receiveShadow = true; g.add(m); }
 		g.hit = K.mesh(new THREE.BoxGeometry(c + 0.6, 1, r + 0.6), new THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false}), [c / 2, 0.5, r / 2], {parent: g, shadow: false}); g.hit.block = g;
-		g.paint = (to) => { mat.color.set(to); car.color.set(to).lerp(new THREE.Color(0xffffff), 0.72); return g; };
+		g.paint = (to) => { mat.color.set(to); tint(car.color, to); return g; };
 		g.mid = (dy = 1, dx = 0) => [g.position.x + c / 2 + dx, dy, g.position.z + r / 2]; return g;
 	};
 	// cut = [seats left of the cut, rows above the cut]. Blocks: A tens × tens, B ones × tens, C tens × ones, D ones × ones.
@@ -23,10 +30,18 @@ export async function setup(S) {
 		h.gap = (t, s = t) => { for (const [k, u, v] of [['A', 0, 0], ['B', 1, 0], ['C', 0, 1], ['D', 1, 1]]) if (h[k]) h[k].position.set(h[k].home[0] + u * t, 0, h[k].home[1] + v * s); return h; }; h.drop = () => h.all.forEach((b) => K.drop(b)); return h.gap(gap);
 	};
 	W.room = (c = 23, r = 14) => {
-		K.start(); K.ground(0xe6d3b3, 1600); const z = -r / 2 - 2.2, w = c + 34;
-		K.box([w, 0.9, 7], 0xb98352, [0, 0.45, z - 3.5]); K.box([w, 0.12, 0.3], 0xf3d27a, [0, 0.95, z - 0.1]); for (let i = 0; i < Math.round(w / 1.1); i++) K.cyl(0.62, 9, i % 2 ? 0xa83240 : 0xbd3d4b, [-w / 2 + 0.55 + i * 1.1, 4.5, z - 7.4]);
-		// A grand piano and a stool wait on the stage.
-		K.poly([[-1.9, 0], [1.3, 0], [1.3, 1], [0.3, 1.5], [-0.4, 2.7], [-1.5, 2.7], [-1.9, 2.2]], 0x23283a, {up: 1.6, depth: 0.35, z: 0}).position.set(0, 1.6, z - 2); K.box([3, 0.12, 0.45], 0xffffff, [-0.3, 1.9, z - 1.85]); for (const [a, b] of [[-1.6, -2.3], [1, -2.3], [-0.9, -4.3]]) K.cyl(0.1, 0.8, 0x23283a, [a, 1.3, z + b]); K.cyl(0.4, 0.5, 0x23283a, [-0.3, 1.15, z - 0.9]);
+		K.start(); const z = -r / 2 - 2.2, w = c + 130; K.mesh(new THREE.BoxGeometry(700, 0.1, 700), K.mat(0xb58f64, {kind: 'planks', grain: 4, relief: 0.3}), [0, -0.05, 0], {shadow: false});
+		// The stage: boards, a panelled front, a brass edge. Behind it a heavy curtain and a dark wall of slats.
+		const oak = K.mat(0x6d4526, {kind: 'wood'}), brass = K.mat(0xb98a35, {kind: 'metal'}); K.mesh(soft(w, 0.16, 7.5, 0.03), K.mat(0x875830, {kind: 'planks', grain: 3}), [0, 0.84, z - 3.65]); K.box([w, 0.76, 0.3], oak, [0, 0.38, z - 0.3]); K.mesh(join(Array.from({length: Math.floor(w / 2.4)}, (_, i) => at3(soft(2.1, 0.5, 0.1, 0.04), -w / 2 + 1.5 + i * 2.4, 0.4, z - 0.14))), oak); K.mesh(soft(w, 0.07, 0.12, 0.03), brass, [0, 0.93, z + 0.06]);
+		const cw = new THREE.PlaneGeometry(w, 9.2, Math.round(w * 6), 6), P = cw.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), v = (4.6 - P.getY(i)) / 9.2, f = K.model.fbm(x * 0.35, 2, 2) - 0.5; P.setZ(i, (0.34 + 0.14 * v) * Math.sin(x * 4.4 + f * 7 + v * 0.3) + 0.1 * Math.sin(x * 9.7 + 2)); } cw.computeVertexNormals(); K.mesh(cw, K.mat(0x7d1522, {kind: 'fabric', relief: 0.4, side: THREE.DoubleSide}), [0, 5.5, z - 7]);
+		K.mesh(new THREE.PlaneGeometry(700, 70), K.mat(0x3a2a22, {kind: 'plaster'}), [0, 35, z - 8.4]); K.mesh(join(Array.from({length: 90}, (_, i) => at3(new THREE.BoxGeometry(0.5, 40, 0.35), (i - 44.5) * 1.5, 20, z - 8.2))), K.mat(0x5a3c26, {kind: 'wood'}));
+		// A grand piano, its lid open, and a stool wait on the stage.
+		const pn = K.group([0, 0.92, z - 2.1]), black = K.mat(0x0b0c0f, {kind: 'plastic', roughness: 0.14, relief: 0.1}), add = (g, m, p = [0, 0, 0]) => K.mesh(g, m, p, {parent: pn}), q = new THREE.Shape(); q.moveTo(-1.6, 0); q.lineTo(1.6, 0); q.lineTo(1.6, 0.9); q.bezierCurveTo(1.6, 1.7, 0.5, 1.5, 0.35, 2.5); q.bezierCurveTo(0.25, 3.3, -0.5, 3.6, -1.05, 3.4); q.bezierCurveTo(-1.5, 3.25, -1.6, 3, -1.6, 2.6); q.closePath();
+		const slab = (h, bev = 0.02) => { const g = new THREE.ExtrudeGeometry(q, {depth: h, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 2, curveSegments: 20}); g.rotateX(-Math.PI / 2); return g; }; add(slab(0.42), black, [0, 0.8, 0]); const pl = add(slab(0.01, 0.005), K.mat(0xa9762c, {kind: 'metal'}), [0, 1.245, -0.35]); pl.scale.set(0.9, 1, 0.86);
+		const lid = add(slab(0.05), black, [-1.62, 1.27, 0]); lid.geometry.translate(1.62, 0, 0); lid.rotation.z = 0.62; const st = add(new THREE.CylinderGeometry(0.02, 0.02, 1.25, 8), brass, [1.1, 1.85, -1]); st.rotation.z = 0.25;
+		add(soft(3.24, 0.16, 0.62, 0.04), black, [0, 0.86, 0.28]); add(soft(2.9, 0.05, 0.4, 0.01), K.mat(0xe9e4d6, {kind: 'plastic'}), [0, 0.97, 0.34]); add(join(Array.from({length: 36}, (_, i) => i).filter((i) => ![2, 6].includes(i % 7)).map((i) => at3(new THREE.BoxGeometry(0.045, 0.05, 0.24), -1.4 + i * 0.08, 1.01, 0.26))), black); add(soft(1.5, 0.5, 0.04, 0.02), black, [0, 1.5, -0.25]).rotation.x = -0.3;
+		for (const [a, b] of [[-1.35, -0.15], [1.35, -0.15], [-0.7, -2.9]]) { add(turn([[0.001, 0.06], [0.06, 0.06], [0.07, 0.2], [0.05, 0.25], [0.11, 0.6], [0.13, 0.8], [0.001, 0.8]], 20), black, [a, 0, b]); add(new THREE.SphereGeometry(0.06, 12, 8), brass, [a, 0.05, b]); }
+		const sl = K.group([0, 0.92, z - 0.95]); K.mesh(soft(0.95, 0.17, 0.5, 0.07, 2), K.mat(0x17171b, {kind: 'fabric'}), [0, 0.56, 0], {parent: sl}); K.mesh(join([[-0.4, -0.18], [0.4, -0.18], [-0.4, 0.18], [0.4, 0.18]].map(([a, b]) => at3(new THREE.CylinderGeometry(0.035, 0.025, 0.5, 10), a, 0.25, b))), black, [0, 0, 0], {parent: sl});
 	};
 	W.cam = (c, r, o = {}) => K.front([[-c / 2 - (o.left ?? 2.6), 0, -r / 2 - (o.back ?? 2.4)], [c / 2 + (o.right ?? 1), 0.8, r / 2 + (o.fore ?? 0.6)]], {dir: DIR, ...o});
 	W.eq = (t, p, cls = 'big') => K.label(K.ltr(t), p, cls);
@@ -66,7 +81,7 @@ export function notes(S, W) { const h = (W.room(13, 12), W.hall(13, 12, {cut: [1
 export async function lab(S, W, ui) {
 	const {K, C} = W, G = 1.8; let cut = [14, 14], h, held = false; W.room(); W.cam(23, 14, {right: 8.5, left: 3}); const tags = [];
 	const build = () => { h?.drop(); const [p, q] = cut; h = W.hall(23, 14, {cut, colors: q < 14 ? FOUR : [TENS, TENS2, TENS, TENS2]}); tags.splice(0).forEach((t) => t.remove()); tags.push(K.label(`${p}`, [h.x + p / 2, 0.5, -8], p === 20 ? 'y' : ''), K.label(`${23 - p}`, [h.x + p + (23 - p) / 2, 0.5, -8], p === 20 ? 'y' : '')); if (q < 14) tags.push(K.label(`${q}`, [-12.7, 0.5, -7 + q / 2], q === 10 ? 'y' : ''), K.label(`${14 - q}`, [-12.7, 0.5, -7 + q + (14 - q) / 2], q === 10 ? 'y' : '')); };
-	const rope = (along) => { const g = K.group([0, 0, 0]), e = along ? 7.9 : 12.5, a = along ? [0, 1.1, -e] : [-e, 1.1, 0], b = along ? [0, 1.1, e] : [e, 1.1, 0]; g.add(K.bar(a, b, COL.yellow, 0.12)); K.ball(0.55, COL.yellow, along ? [0, 1.1, 7.9] : [12.5, 1.1, 0], {parent: g}); K.mesh(new S.THREE.BoxGeometry(along ? 2.6 : 2 * e + 2, 1, along ? 2 * e + 2 : 2.6), new S.THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false}), [0, 1.1, 0], {parent: g, shadow: false}); return g; };
+	const rope = (along) => { const g = K.group([0, 0, 0]), e = along ? 7.9 : 12.5, a = along ? [0, 1.1, -e] : [-e, 1.1, 0], b = along ? [0, 1.1, e] : [e, 1.1, 0]; g.add(K.bar(a, b, COL.yellow, 0.12)); K.ball(0.55, K.mat(0xf0b400, {kind: 'plastic'}), along ? [0, 1.1, 7.9] : [12.5, 1.1, 0], {parent: g}); K.mesh(new S.THREE.BoxGeometry(along ? 2.6 : 2 * e + 2, 1, along ? 2 * e + 2 : 2.6), new S.THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false}), [0, 1.1, 0], {parent: g, shadow: false}); return g; };
 	const pull = async (i, goal, say) => {
 		const r = rope(i === 0), n = i ? 14 : 23, set = (v) => { cut[i] = v; r.position[i ? 'z' : 'x'] = -n / 2 + v; build(); ui.read([[i ? 'שורות' : 'מושבים בשורה', `\`${v} + ${n - v}\``, v === goal]]); }; set(i ? 6 : 14); ui.instr(say.t, say);
 		const stop = ui.drag([r], {normal: [0, 1, 0], at: [0, 1.1, 0], start: () => { held = true; }, end: () => { held = false; }, on: (p) => { const v = Math.max(1, Math.min(n - 1, Math.round((i ? p.z : p.x) + n / 2))); if (v !== cut[i]) { S.sfx('tok'); set(v); } }}); await ui.until(() => cut[i] === goal && !held, () => set(goal)); stop(); K.drop(r); S.sfx('good'); await S.wait(0.6);

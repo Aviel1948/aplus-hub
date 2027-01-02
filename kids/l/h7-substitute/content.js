@@ -5,7 +5,7 @@ const SUBS = 'הצבה בביטוי', NEG = 'הצבה של מספר שלילי',
 const wagons = (k, x) => { const a = 58, g = 12; return svg(k * (a + g) + 28, 92, Array.from({length: k}, (_, i) => `<rect x="${20 + i * (a + g)}" y="14" width="${a}" height="46" rx="4" fill="#cfe0f6" stroke="#17223f" stroke-width="2.5"/><circle cx="${34 + i * (a + g)}" cy="68" r="7" fill="#17223f"/><circle cx="${64 + i * (a + g)}" cy="68" r="7" fill="#17223f"/>${txt(49 + i * (a + g), 45, x, {ltr: 1, s: 22})}`).join('') + line(8, 77, k * (a + g) + 20, 77, {w: 3}), `${k} קרונות שווים`); };
 export default {
 	id: 'h7-substitute', kind: 'drill', grade: 7, subject: 'math', minutes: 13, writing: 'lots', tools: 'מחברת ועיפרון',
-	title: 'מציבים מספר', topic: 'ערך של ביטוי אלגברי',
+	title: 'מציבים מספר', topic: 'משתנים וביטויים אלגבריים', part: 'הצבת מספר בביטוי',
 	ask: 'בכל קרון יש אותו מספר ארגזים, x. איך יודעים כמה ארגזים יש ברכבת כולה?',
 	warm: [
 		{kind: 'num', flat: true, skill: 'סדר פעולות', q: {t: 'כמה זה `20 − 3 · 4`?', s: 'כמה זה עשרים פחות שלוש כפול ארבע?'}, fields: [{a: 8, traps: {68: 'חיסרתם לפני הכפל. הכפל קודם לחיסור.', 12: '12 הוא רק הכפל. מחסרים אותו מ־20.', 13: 'חיסרתם 3 ועוד 4. בין 3 ל־4 יש כפל.'}}], hint: 'קודם כפל, אחר כך חיסור.', why: {t: '`20 − 12 = 8`', s: 'עשרים פחות שתים עשרה הם שמונה.'}},

@@ -6,6 +6,8 @@ import {SUPABASE_URL, TEACHER_EMAIL_DOMAIN} from './config.js';
 import {LESSONS, CLASSES as CLASS_LIST} from './lessons-data.js';
 import {rankOf, nextRank, WEEK, SAVED_MIN, LIVE, PHASES, placeName} from './model.js';
 import {supa, rpc, ensureSignedIn, ensureStudent, deviceId} from './sb.js';
+import {demoStore} from './demo-store.js';
+import {randomSecret, kindOf} from './secret.js';
 
 export const DEMO = !SUPABASE_URL;
 const client = supa;
@@ -29,7 +31,16 @@ const ME = 'ahub:student', TEACH = 'ahub:teacher-session';
 export const me = () => { try { return JSON.parse(localStorage.getItem(ME)); } catch { return null; } };
 const setMe = (s) => { localStorage.setItem(ME, JSON.stringify(s)); localStorage.setItem('ahub:nick', s.name); };
 export const teacherSession = () => { try { return JSON.parse(sessionStorage.getItem(TEACH) ?? localStorage.getItem(TEACH)); } catch { return null; } };
-export function logout() { localStorage.removeItem(ME); localStorage.removeItem(TEACH); sessionStorage.removeItem(TEACH); sb?.auth.signOut(); }
+// Signing out forgets everything of this pupil on the device (the next one on a shared tablet starts clean), and the device's sign-in to the server.
+export async function logout() {
+	if (!DEMO && me()?.key) { await (await import('./open.js')).leave(); return; } // open entry: the device stays signed in, so many pupils on one tablet do not use up the sign-in limit
+	for (const k of [ME, TEACH, 'ahub:nick', 'ahub:avatar', 'hero-drawn', 'ahub:feed']) localStorage.removeItem(k);
+	sessionStorage.removeItem(TEACH);
+	if (!DEMO) try { await (await client()).auth.signOut({scope: 'local'}); } catch {}
+}
+// The secret of a demo pupil (pictures up to grade 7, digits from grade 8), kept in this browser.
+const demoSecret = (s) => { const pin = randomSecret(s.classId.startsWith('z-') ? 'pics' : 'digits'); demoStore((d) => { (d.pins ??= {})[s.id] = pin; }); s.pin = pin; return pin; };
+const need = (kind) => Object.assign(new Error('need_pin'), {kind: kind === 'pics' ? 'pics' : 'digits'});
 
 // ── S2 · Student join ──────────────────────────────────────────────────────
 // Errors: bad_code · name_taken_need_pin · bad_pin. Success → {student, pin|null}.
@@ -85,16 +96,17 @@ export async function joinStudent(code, studentId, pin = null) {
 		const s = DB.students.find((x) => x.id === studentId && x.classId === cls?.id);
 		if (!s) throw new Error('not_enrolled');
 		const seen = me()?.id === s.id;
-		if (!seen && s.pin && pin === null) throw new Error('need_pin');
+		if (!seen && s.pin && pin === null) throw need(kindOf(s.pin));
 		if (!seen && s.pin && pin !== s.pin) throw new Error('bad_pin');
-		const fresh = !s.pin; if (fresh) s.pin = String(1000 + Math.floor(Math.random() * 9000));
+		const fresh = !s.pin; if (fresh) demoSecret(s);
 		setMe({id: s.id, name: s.name, code, classId: cls.id, classTitle: cls.title});
 		return {student: me(), pin: fresh ? s.pin : null};
 	}
 	await ensureSignedIn();
 	let row;
-	try { row = (await rpc('join_student', {p_code: code, p_student_id: studentId, p_pin: pin || null, p_device_id: deviceId()}))?.[0]; }
+	try { row = (await rpc('join_student', {p_code: code, p_student_id: studentId, p_pin: pin || 'new', p_device_id: deviceId()}))?.[0]; }
 	catch { throw new Error('server'); }
+	if (row?.status === 'need_pin') throw need(row.pin); // the server says which kind: pictures or digits
 	if (row?.status !== 'ok') throw new Error(row?.status ?? 'server');
 	// The class code stays on this device only, to sign in again to the class's next lesson.
 	setMe({id: row.student_id, name: row.display_label, code, classId: slugOf(row.class_title, row.class_id), classUuid: row.class_id, classTitle: row.class_title});
@@ -111,18 +123,17 @@ export async function joinNewStudent(code, first, last) {
 		if (!cls) throw new Error('bad_code');
 		const name = `${first.trim()} ${last.trim()}`;
 		let s = DB.students.find((x) => x.classId === cls.id && x.name === name);
-		if (!s) { s = {id: 'new-' + Date.now(), name, classId: cls.id}; DB.students.push(s); }
-		setMe({id: s.id, name: s.name, code, classId: cls.id, classTitle: cls.title});
-		return {student: me(), pin: null};
+		if (!s) { s = {id: 'new-' + Date.now(), name, classId: cls.id}; demoStore((d) => { (d.added ??= []).push({...s}); }); DB.students.push(s); }
+		return joinStudent(code, s.id);
 	}
 	await ensureSignedIn();
 	let row;
 	try { row = (await rpc('join_new_student', {p_code: code, p_first: first, p_last: last, p_device_id: deviceId()}))?.[0]; }
 	catch { throw new Error('server'); }
-	if (row?.status === 'exists') return joinStudent(code, row.student_id);
+	if (row?.status === 'exists' || row?.status === 'need_pin') return joinStudent(code, row.student_id).catch((e) => { throw Object.assign(e, {id: row.student_id}); });
 	if (row?.status !== 'ok') throw new Error(row?.status ?? 'server');
 	setMe({id: row.student_id, name: row.display_label, code, classId: slugOf(row.class_title, row.class_id), classUuid: row.class_id, classTitle: row.class_title});
-	return {student: me(), pin: null};
+	return {student: me(), pin: row.pin};
 }
 
 // ── The class roster (teacher) ─────────────────────────────────────────────
@@ -410,7 +421,7 @@ export async function setMission(classId, metric, target) {
 
 // A new personal code for a student who forgot theirs (the old one stops working).
 export async function resetPin(studentId) {
-	if (DEMO) return String(1000 + Math.floor(Math.random() * 9000));
+	if (DEMO) { const {DB} = await demo(); return demoSecret(DB.students.find((x) => x.id === studentId)); }
 	return rpc('reset_student_pin', {p_student_id: studentId});
 }
 
@@ -520,3 +531,8 @@ export const quiz = {
 	end: (quizId) => rpc('quiz_end', {p_quiz_id: quizId}),
 	openFor: (sessionId) => rpc('quiz_open_for', {p_class_session_id: sessionId}),
 };
+
+// ── The data area (app/admin/data/) ────────────────────────────────────────
+export const usageReport = () => rpc('usage_report');
+export const usageEvents = (after) => rpc('usage_events', {p_after: after});
+export const hidePupil = (classUuid, id) => rpc('enroll_student', {p_class_id: classUuid, p_student_id: id, p_active: false});

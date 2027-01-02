@@ -15,6 +15,8 @@ export function supa() {
 		}
 		return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 			db: {schema: 'api'},
+			// What is sent while the page closes still arrives (up to the browser's limit for such calls).
+			global: {fetch: (u, o = {}) => fetch(u, document.visibilityState === 'hidden' && String(o.body ?? '').length < 50000 ? {...o, keepalive: true} : o)},
 			auth: {persistSession: true, autoRefreshToken: true, storageKey: 'ahub-auth'},
 		});
 	})();
@@ -61,7 +63,11 @@ export async function ensureStudent(local) {
 	ensureStudent.why = null;
 	try {
 		const now = (await rpc('me'))?.[0];
-		if (now) return now;
+		if (now && (!local?.id || now.student_id === local.id)) return now;
+		if (local?.key) { // open entry: the device's own key
+			ensureStudent.why = await (await import('./open.js')).back(local);
+			return ensureStudent.why === 'ok' ? (await rpc('me'))?.[0] ?? null : null;
+		}
 		if (!local?.code || !local?.id) { ensureStudent.why = 'no_code'; return null; }
 		const r = (await rpc('join_student', {p_code: local.code, p_student_id: local.id, p_pin: null, p_device_id: deviceId()}))?.[0];
 		if (r?.status !== 'ok') { ensureStudent.why = r?.status ?? 'server'; return null; }

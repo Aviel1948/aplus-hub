@@ -10,20 +10,25 @@
 //      "eyes on me" pause);
 //   3. uploads notebook photos (any image the student picks in the lesson) to the private bucket;
 //   4. asks the product-market-fit question once per lesson, at its end.
-// A lesson opened with no student signed in on this device goes to the sign-in screen first (pick your
+// An open lesson with nobody on the device asks for a name and a grade first (app/learn/?next=). Another lesson
+// opened with no student signed in on this device goes to the sign-in screen first (pick your
 // name from the class list), and comes back here: so every lesson run is saved to a student.
 // With no server (config.js empty) or ?preview (a teacher looking), it does nothing and the lesson
 // works exactly as before.
 import {SUPABASE_URL} from './config.js';
 import {PMF} from './model.js';
-import {supa, rpc, ensureStudent} from './sb.js';
+import {supa, rpc, ensureStudent, ensureSignedIn} from './sb.js';
 import * as Quiz from './class-quiz.js';
 
 // ?preview: a teacher looking at the lesson. Nothing is sent, even if a student once signed in on this device.
 // Open access (code 1111 on the sign-in screen, for 12 hours): the same, for a class that cannot sign in.
 const OPEN = (() => { try { const t = Number(localStorage.getItem('ahub:open')); return t > 0 && Date.now() - t < 12 * 3600e3; } catch { return false; } })();
 const PREVIEW = OPEN || new URLSearchParams(location.search).has('preview');
+const has = (k) => { try { return !!(localStorage.getItem(k) ?? sessionStorage.getItem(k)); } catch { return false; } };
+const TEACHER = has('ahub:teacher-session'), RUN = /[?&](bot|still|at|act|fast)\b/.test(location.search) && !/[?&]report\b/.test(location.search); // a teacher looking, or a test run
 const me = PREVIEW ? null : (() => { try { return JSON.parse(localStorage.getItem('ahub:student')); } catch { return null; } })();
+// The math lessons (kids/l/) are open to everyone, and every lesson is open to a pupil who came in with a name and a grade (app/js/open.js).
+const FREE = /\/kids\/l\//.test(location.pathname) || !!me?.key;
 // To the sign-in screen, and back to this lesson after it.
 function toJoin(code) {
 	const u = new URL('../join/', import.meta.url);
@@ -61,26 +66,31 @@ const lessonFromPath = () => /\/l\/([a-z0-9-]+)\//.exec(location.pathname)?.[1] 
 
 if (SUPABASE_URL && !PREVIEW) start().catch(() => {});
 
+function notYet() { toast('העבודה בלומדה הזו עוד לא נשמרת אצל המורה'); }
 async function start() {
 	const lesson = lessonFromPath();
 	if (!lesson) return;
-	if (!me?.id) return toJoin(null); // nobody signed in on this device
-	const c = await supa();
-	const {data: {session: auth}} = await c.auth.getSession();
-	if (!auth) return toJoin(me.code); // signed out on this device
-	let who = await ensureStudent(me);
-	if (!who) return ensureStudent.why === 'server' ? undefined : toJoin(me.code); // offline: the lesson works on its own
-	let attempt = await rpc('start_attempt', {p_lesson_id: lesson}).catch(() => null);
-	if (!attempt) return notOpen(); // this lesson is not open to the class
-	const FEED = await feed();
-	if (!FEED) return;
-	const PEND = `ahub:feed-pending:${lesson}`;
+	if (!me) { // nobody on this device yet: a name first, then back to this lesson
+		if (!FREE) return toJoin(null);
+		if (TEACHER || RUN) return;
+		const u = new URL('../learn/', import.meta.url); u.searchParams.set('next', location.pathname); return location.replace(u.href);
+	}
+	// From here on everything the pupil does is kept on the device first, and sent when the server answers.
+	// What is waiting belongs to one pupil: on a shared tablet it must never go out under the next pupil's name.
+	const PEND = `ahub:feed-pending:${lesson}:${me.key ?? me.id}`;
 	const queue = (() => { try { return JSON.parse(localStorage.getItem(PEND)) ?? []; } catch { return []; } })();
-	let last = Date.now(), busy = false, soonT = 0;
-	const save = () => { try { localStorage.setItem(PEND, JSON.stringify(queue.slice(-500))); } catch {} };
-
+	let last = Date.now(), busy = false, soonT = 0, c = null, who = null, attempt = null;
+	const save = () => { try { queue.length ? localStorage.setItem(PEND, JSON.stringify(queue.slice(-1500))) : localStorage.removeItem(PEND); } catch {} };
+	const connect = async () => { // → 'ok' | 'later' | 'out' (sign in again) | 'closed' (not open to the class)
+		attempt = null;
+		try { c = await supa(); await ensureSignedIn(); } catch { return 'later'; }
+		who = await ensureStudent(me);
+		if (!who) return ensureStudent.why === 'server' ? 'later' : 'out';
+		try { attempt = await rpc('start_attempt', {p_lesson_id: lesson}); } catch (e) { if (/^(42501|22023)$/.test(e.code ?? '')) return 'closed'; }
+		return attempt ? 'ok' : 'later';
+	};
 	const flush = async () => {
-		if (busy || !queue.length) return;
+		if (busy || !queue.length || !attempt) return;
 		busy = true;
 		try {
 			while (queue.length) {
@@ -88,20 +98,22 @@ async function start() {
 				try {
 					await rpc('emit_events', {p_attempt_id: attempt, p_events: batch});
 				} catch (e) {
+					if (/^(22|23|54)/.test(e.code ?? '')) { queue.splice(0, batch.length); continue; } // the server will never take these
 					if (e.code !== '42501') break; // offline or busy: try again later
-					// The lesson of the class was closed and a new one opened: sign in to it again.
-					who = await ensureStudent(me);
-					attempt = who ? await rpc('start_attempt', {p_lesson_id: lesson}).catch(() => null) : null;
-					if (who) listen(who);
-					if (!attempt) { queue.length = 0; break; }
-					continue;
+					// The class session changed (every few hours): sign in to the new one and go on.
+					const r = await connect();
+					if (r === 'ok') { listen(who); continue; }
+					if (r === 'later') up(); else if (!me.key) queue.length = 0;
+					break;
 				}
 				queue.splice(0, batch.length); // accepted, duplicates and refused alike: the server decided
+				save();
 			}
 		} finally { busy = false; save(); }
 	};
 
-	FEED.send = (e) => {
+	let FEED = null;
+	const take = (e) => {
 		const {type, t, lesson: _l, who: _w, num: _n, ...payload} = e;
 		if (['concept', 'practice', 'guided'].includes(type) && payload.ms === undefined) payload.ms = Date.now() - last;
 		const data = clean(type, payload);
@@ -110,29 +122,42 @@ async function start() {
 		queue.push({id: crypto.randomUUID(), type, at: new Date(t ?? Date.now()).toISOString(), data});
 		save();
 		// Sent right away: the teacher's live screen follows the class as it happens.
-		if (['start', 'entry', 'help', 'section', 'final', 'achievement', 'finish', 'survey'].includes(type)) flush();
-		else { clearTimeout(soonT); soonT = setTimeout(flush, 400); }
+		// An open pupil has no live screen, so the answers go together every few seconds and 500 pupils are an easy load.
+		if ((me.key ? ['start', 'final', 'achievement', 'finish', 'survey'] : ['start', 'entry', 'help', 'section', 'final', 'achievement', 'finish', 'survey']).includes(type)) flush();
+		else if (!me.key) { clearTimeout(soonT); soonT = setTimeout(flush, 400); }
 		if (type === 'achievement') setTimeout(() => survey(FEED, lesson), 2500);
 	};
+	feed().then((F) => { if (!F) { take({type: 'start', t: performance.timeOrigin}); addEventListener('ahub:finish', () => take({type: 'finish', t: Date.now()}), {once: true}); return; } F.send = take; // a lesson with no feed of its own: at least who came, and who finished
 	// Events the lesson sent before this bridge was ready (the lesson keeps its own copy).
 	try {
 		const early = (JSON.parse(localStorage.getItem('ahub:feed') ?? '[]') ?? []).filter((e) => e.t >= performance.timeOrigin - 1000); // this page load only (a lesson's own id may differ from its folder)
-		for (const e of early) FEED.send(e);
-	} catch {}
-	setInterval(flush, 5000);
+		for (const e of early) take(e);
+	} catch {} FEED = F; });
+	save();
+	setInterval(flush, me.key ? 8000 : 5000);
+	document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 	addEventListener('pagehide', flush);
-	addEventListener('online', flush);
-	flush();
+	addEventListener('online', () => { if (attempt) flush(); else { clearTimeout(upT); up(); } });
+	let gap = 12000, upT = 0, lived = false;
+	async function up() {
+		const r = await connect();
+		if (r === 'ok') { gap = 12000; await flush(); if (!lived && !me.key) { lived = true; live(); } return; }
+		if (r === 'later') { clearTimeout(upT); upT = setTimeout(up, gap * (.7 + Math.random() * .6)); gap = Math.min(gap * 1.7, 180000); return; }
+		if (r === 'out') return FREE ? notYet() : toJoin(me.code);
+		if (!me.key) { queue.length = 0; save(); }
+		FREE ? notYet() : notOpen(); // this lesson is not open to the class
+	}
+	up();
 	// ── The class game (lessons with a quest, e.g. the colony): the server checks the answers
 	// already sent, rolls the capsule and keeps every crystal. Events are sent first, since a capsule
 	// is earned by a right answer the server has seen.
 	const drain = async () => { for (let i = 0; i < 40 && queue.length; i++) { await flush(); if (queue.length) await new Promise((r) => setTimeout(r, 150)); } };
-	window.AHUB_QUEST = {
+	const quest = () => { window.AHUB_QUEST = {
 		async open(pick) { await drain(); return rpc('quest_open', {p_attempt_id: attempt, p_pick: pick}); },
 		async target(logId, label) { return rpc('quest_target', {p_attempt_id: attempt, p_log_id: logId, p_label: label}); },
 		async board() { return rpc('quest_board'); },
 	};
-	window.dispatchEvent(new CustomEvent('ahub:quest-ready'));
+	window.dispatchEvent(new CustomEvent('ahub:quest-ready')); };
 
 	// ── Live class: the teacher's actions, for the class and for this student ──
 	// The channels follow the session the student is in (it can change when they sign in again).
@@ -143,7 +168,7 @@ async function start() {
 		window.dispatchEvent(new CustomEvent('ahub:intervention', {detail: i}));
 	};
 	async function listen(w) {
-		if (!w?.class_session_id || on === w.class_session_id) return;
+		if (me.key || !w?.class_session_id || on === w.class_session_id) return; // no live screen for open pupils
 		on = w.class_session_id;
 		try {
 			for (const ch of chans) c.removeChannel(ch);
@@ -151,13 +176,15 @@ async function start() {
 			chans = [
 				c.channel(`session:${w.class_session_id}:control`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).on('broadcast', {event: 'quiz'}, ({payload}) => Quiz.handle(payload)).subscribe(),
 				c.channel(`session:${w.class_session_id}:student:${w.student_id}`, {config: {private: true}}).on('broadcast', {event: 'action'}, onAction).subscribe(),
-				c.channel(`session:${w.class_session_id}:league`, {config: {private: true}}).on('broadcast', {event: 'state'}, ({payload}) => League.update(payload)).on('broadcast', {event: 'quest'}, ({payload}) => window.dispatchEvent(new CustomEvent('ahub:quest', {detail: payload}))).subscribe(),
+				c.channel(`session:${w.class_session_id}:league`, {config: {private: true}}).on('broadcast', {event: 'state'}, ({payload}) => { if (!FREE) League.update(payload); }).on('broadcast', {event: 'quest'}, ({payload}) => window.dispatchEvent(new CustomEvent('ahub:quest', {detail: payload}))).subscribe(),
 			];
-			League.load(await rpc('session_board').catch(() => null));
+			if (!FREE) League.load(await rpc('session_board').catch(() => null));
 		} catch {}
 	}
 	// The server is the truth for "eyes on me": checked on load, when the tab comes back, and every
 	// few seconds while paused, so a missed "resume" never leaves a student stuck.
+	async function live() {
+	quest();
 	const check = async () => { try { const st = await rpc('session_state'); pause(!!st?.paused, true); } catch {} Quiz.sync(); };
 	pauseCheck = check;
 	await check();
@@ -179,7 +206,7 @@ async function start() {
 
 	// ── The help button: always there, so a student can ask the teacher for help (and only then is
 	// "asked for help" shown on the live screen). ──
-	helpButton(() => FEED.send({type: 'help', t: Date.now(), kind: 'hand'}));
+	if (!FREE) helpButton(() => take({type: 'help', t: Date.now(), kind: 'hand'}));
 
 	// ── Notebook photos: any image the student picks goes to the private bucket, under the key the
 	// server gives for this run; the server checks the file is there and gives the pluses once. ──
@@ -196,6 +223,7 @@ async function start() {
 			} catch {}
 		}
 	}, true);
+	}
 }
 
 // ── What the student sees ─────────────────────────────────────────────────

@@ -5,7 +5,7 @@ const TH = 'עשרות כפול מאות', HU = 'עשרות כפול עשרות'
 const cells = (c, r, each, side, top) => { const x0 = 66, y0 = 34, w = 62, h = 34; return svg(x0 + c * w + 14, y0 + r * h + 12, `<rect x="${x0}" y="${y0}" width="${c * w}" height="${r * h}" fill="#ffe9d6"/>${Array.from({length: c + 1}, (_, i) => line(x0 + i * w, y0, x0 + i * w, y0 + r * h, {w: 2})).join('')}${Array.from({length: r + 1}, (_, i) => line(x0, y0 + i * h, x0 + c * w, y0 + i * h, {w: 2})).join('')}${Array.from({length: c * r}, (_, i) => txt(x0 + (i % c + 0.5) * w, y0 + (Math.floor(i / c) + 0.5) * h + 6, each, {s: 16, ltr: 1})).join('')}${Array.from({length: c}, (_, i) => txt(x0 + (i + 0.5) * w, y0 - 9, top, {s: 16, ltr: 1})).join('')}${Array.from({length: r}, (_, i) => txt(x0 - 12, y0 + (i + 0.5) * h + 6, side, {s: 16, a: 'end', ltr: 1})).join('')}`, `מלבן של ${r} שורות ו־${c} טורים, ובכל משבצת ${each}`); };
 export default {
 	id: 'h4-tens', kind: 'drill', grade: 4, subject: 'math', minutes: 13, writing: 'lots', tools: 'מחברת ועיפרון',
-	title: 'עשרות כפול מאות', topic: 'כפל בעל פה בעשרות ובמאות שלמות',
+	title: 'עשרות כפול מאות', topic: 'כפל בעשרות ובמאות שלמות', part: 'חישוב בעל פה',
 	ask: 'על הרציף 30 קרטונים, ובכל קרטון 400 עפרונות. איך יודעים כמה עפרונות יש, בלי תרגיל במאונך?',
 	warm: [
 		{kind: 'num', flat: true, skill: '10 פעמים 100', q: {t: 'כמה הם `10 × 100`?', s: 'כמה הם עשר פעמים מאה?'}, fields: [{a: 1000, traps: {110: 'חיברתם 10 ועוד 100. כאן לוקחים 10 פעמים 100.', 100: '100 זה פעם אחת. לוקחים 10 פעמים.', 10000: 'זה כבר `100 × 100`. סופרים 10 מאות: 100, 200, 300…'}}], hint: {t: 'סופרים במאות: 100, 200, 300, עד 10 מאות.', s: 'סופרים במאות: מאה, מאתיים, שלוש מאות, עד עשר מאות.'}, why: {t: '10 מאות הן אלף: `10 × 100 = 1,000`', s: 'עשר מאות הן אלף.'}},
