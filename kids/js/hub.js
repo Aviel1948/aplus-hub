@@ -258,7 +258,7 @@ export async function runHub({content: C, scene: SC, base = './'}) {
 		openCard(`<div class="paper"><h3>${I.pen}המשפט שלי</h3><div class="nl"><p>${math(textOf(C.own))}</p></div><div class="nl big now"><p>${math(textOf(C.sentence))}</p></div></div>`); card.classList.add('note'); instr('משווים למשפט שלנו ומוסיפים מה שחסר.'); say(C.sentence, {nocap: true}); await press('ממשיכים'); quiet();
 	});
 	async function finish() {
-		song(false); forget(); fresh(); log.step = 'end'; tell0('finish'); try { localStorage.setItem('ahub:hubdone', JSON.stringify([...(JSON.parse(localStorage.getItem('ahub:hubdone')) ?? []), {id: C.id, at: Date.now()}].slice(-500))); } catch {}
+		song(false); forget(); fresh(); log.step = 'end'; tell0('finish'); try { localStorage.setItem('ahub:hubdone', JSON.stringify([...(JSON.parse(localStorage.getItem('ahub:hubdone')) ?? []), {id: C.id, at: Date.now(), k: WHO.slice(1)}].slice(-500))); } catch {}
 		const o = h(`<div class="over end"><div class="sheet"><header>${LOGO}<h1>${PLUS}<span>${esc(C.endTitle ?? 'סיימתם את הלומדה')}</span></h1></header><p class="sen">${math(textOf(C.sentence))}</p>
 			<div class="two"><div><h2>פותרים בשולחן</h2><ol class="tbl">${C.table.map((x) => `<li>${math(x.q)}<span class="an" hidden>${math(x.a)}</span></li>`).join('')}</ol></div>
 			<div class="tch"><h2>קחו את המחברת למורה</h2><p><b>הנושא:</b> ${math(C.topic)}${C.part ? ` (${math(C.part)})` : ''}</p><p><b>${M.miss.length ? 'כדאי לחזור על:' : 'מה הלך טוב:'}</b> ${math(M.miss.length ? M.miss.join(', ') : 'כל השאלות, כבר בפעם הראשונה')}</p><p><b>שאלה לשאול:</b> ${math(C.teacherAsk)}</p><button class="lnk" id="ans">למורה: התשובות</button></div></div>

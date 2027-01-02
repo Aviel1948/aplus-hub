@@ -30,7 +30,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}h1,h2,h3,p{margin:
 #grade{width:min(1240px,94vw);margin:0 auto;padding:18px 0 50px;display:grid;gap:22px}
 .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.gs{display:flex;gap:6px}.gs button{width:52px;height:52px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 2px var(--line);font-weight:900;font-size:22px}.gs button[aria-pressed=true]{background:var(--g);color:#fff;box-shadow:none}
 .find{flex:1 1 220px;max-width:420px;margin-inline-start:auto;height:52px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 2px var(--line);padding:0 18px;font-size:19px;font-weight:500}
-.doors{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.doors button{min-height:76px;border:0;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px var(--g);color:var(--gd);font-weight:900;font-size:clamp(19px,2.3vw,27px);padding:8px 14px}.doors button[aria-pressed=true]{background:var(--g);color:#fff}
+.doors{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.doors button{min-height:76px;border:0;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px var(--g);color:var(--gd);font-weight:900;font-size:clamp(19px,2.3vw,27px);padding:8px 14px}.doors button[aria-pressed=true]{background:var(--g);color:#fff}
 .main{display:grid;grid-template-columns:1.55fr 1fr;gap:18px}.L{display:block;position:relative;background:#fff;border-radius:18px;overflow:hidden;text-decoration:none;box-shadow:inset 0 0 0 2px var(--line)}.L .im{display:block;width:100%;aspect-ratio:96/57;object-fit:cover;background:var(--gl)}.L .im svg{width:100%;height:100%;display:block}.L:active{scale:.985}
 .L .tx{padding:14px 18px 17px;display:grid;gap:5px}.L h3{font-weight:900;font-size:22px;line-height:1.2;text-wrap:balance}.tp{font-weight:900;font-size:19px;line-height:1.25;color:var(--gd)}.pt{font-size:16px;color:var(--soft)}.did{position:absolute;z-index:1;top:10px;inset-inline-end:10px;background:#14786a;color:#fff;border-radius:10px;padding:6px 12px;font-weight:900;font-size:16px}.L p{font-size:17px;line-height:1.45;color:var(--soft)}.fa{display:flex;flex-wrap:wrap;gap:4px 16px;font-weight:700;font-size:16px;color:var(--soft);align-items:center}.fa span{display:inline-flex;gap:5px;align-items:center}.fa svg{width:18px;height:18px;color:var(--g)}.fa svg+svg{margin-inline-start:-6px}
 .L.big{display:flex;flex-direction:column}.L.big .im{flex:1;min-height:200px;max-height:46vh}.L.big .tx{padding:20px 26px 24px;gap:8px}.L.big h3{font-size:clamp(30px,3.9vw,50px);line-height:1.05;letter-spacing:-.01em}.L.big p{font-size:21px;color:var(--in)}.L.big .wk{position:absolute;top:0;inset-inline-start:26px;background:var(--y);font-weight:900;font-size:18px;padding:9px 16px;border-radius:0 0 10px 10px}
@@ -57,20 +57,20 @@ dialog{border:0;border-radius:20px;padding:24px;max-width:min(480px,92vw);color:
 	<div class="low"><div class="goal" id="goal"></div><div><button class="ln" id="high">כיתות י׳ עד י״ב</button></div></div></section>
 <main id="grade" hidden>
 	<div class="bar"><button class="lg" id="lg" aria-label="A⁺-Hub, לבחירת כיתה"><img src="../../kids/brand/logo-blue.svg" alt=""></button><button class="ln" id="back">כל הכיתות</button><div class="gs" id="gs" role="group" aria-label="כיתה"></div><input class="find" id="find" type="search" placeholder="מחפשים נושא, למשל שברים" aria-label="חיפוש נושא" autocomplete="off"></div>
-	<div class="me" data-me></div><div class="doors" id="doors"><button data-d="now">מה לומדים עכשיו</button><button data-d="test">יש לי מבחן</button><button data-d="any">תפתיעו אותי</button></div>
+	<div class="me" data-me></div><div class="doors" id="doors"><button data-d="now">מה לומדים עכשיו</button><button data-d="all">כל הנושאים</button></div>
 	<div id="out"></div><div id="shelves"></div>
 	<div class="foot"><span id="kept"></span><a href="../join/">יש לי קוד מהמורה</a><button id="tch">למורים: בחירת הלומדה של השבוע</button></div>
 </main>
 <script type="importmap">{"imports":{"three":"../../kids/vendor/three.module.js"}}</script>
 <script type="module">
-import {HUB} from '../js/hub-data.js?v=2701021831';
-import {LIBRARY, GRADES, gradeName, timeText, WRITING} from '../js/library.js?v=2701021831';
-import {cover} from '../js/covers.js?v=2701021831';
-import {me, logout} from '../js/api.js?v=2701021831';
-import {NAME, tidy, people, register, choose, sendLeft, secretForMe, back, leave as leaveOpen} from '../js/open.js?v=2701021831';
-import {rpc, ensureStudent} from '../js/sb.js?v=2701021831';
-import {secretPad, secretHtml, isPics} from '../js/secret.js?v=2701021831';
-import {SUPABASE_URL} from '../js/config.js?v=2701021831';
+import {HUB} from '../js/hub-data.js?v=2701021903';
+import {LIBRARY, GRADES, gradeName, timeText, WRITING} from '../js/library.js?v=2701021903';
+import {cover} from '../js/covers.js?v=2701021903';
+import {me, logout} from '../js/api.js?v=2701021903';
+import {NAME, tidy, people, register, choose, sendLeft, secretForMe, back, leave as leaveOpen} from '../js/open.js?v=2701021903';
+import {rpc, ensureStudent} from '../js/sb.js?v=2701021903';
+import {secretPad, secretHtml, isPics} from '../js/secret.js?v=2701021903';
+import {SUPABASE_URL} from '../js/config.js?v=2701021903';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const Q = new URLSearchParams(location.search), LS = {get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }};
 try { if (Q.get('hub') === '1') localStorage.setItem('ahub:hub', '1'); if (Q.get('hub') === '0') localStorage.removeItem('ahub:hub'); } catch {}
@@ -81,32 +81,37 @@ const facts = (min, w) => `<div class="fa"><span>${CLK}${min}</span>${w == null 
 const norm = (t) => String(t ?? '').replace(/["'׳״.,:?־\-–]/g, '').toLowerCase();
 
 // ---- Lessons of a grade
-let DONE = new Set(); const did = (id) => (DONE.has(id) ? '<span class="did">סיימתם</span>' : '');
+let DONE = new Set();
+// What this device remembers of the pupil: lessons finished here, and a lesson left in the middle (center/js/hub.js writes both).
+const mine = () => me()?.key?.slice(0, 8) ?? '', local = () => (mine() ? (LS.get('ahub:hubdone') ?? []).filter((d) => d.k === mine()).map((d) => d.id) : []);
+const unfinished = (L) => { if (!mine() || SHARED) return null; let b = null, at = Date.now() - 21 * 864e5; for (const l of L) { const v = LS.get(`ahub:hub2:${l.id}:${mine()}`); if (v?.step > 0 && v.n === 2 && v.at > at) { b = l; at = v.at; } } return b; };
+const byStep = (a, b) => (a.step ?? 1) - (b.step ?? 1);
+const did = (id) => (DONE.has(id) ? '<span class="did">סיימתם</span>' : '');
 const month = new Date().getMonth() + 1, week = Math.floor((Date.now() / 864e5 + 4) / 7); // a new week starts on Sunday
 const order = (L) => { const near = (l) => { if (l.months.includes(month)) return 0; const d = l.months.map((m) => (month - m + 12) % 12); return 1 + Math.min(...d); }; return L.slice().sort((a, b) => near(a) - near(b)); };
 const weekly = (g, L) => { const t = LS.get('ahub:week')?.[g]; if (t && t.w === week && L.some((l) => l.id === t.id)) return {l: L.find((l) => l.id === t.id), t: true}; const now = L.filter((l) => l.months.includes(month)), P = now.length ? now : order(L).slice(0, 3); return {l: P[week % P.length], t: false}; };
 const card = (l, big, tag = '') => `<a class="L${big ? ' big' : ''}" href="${root}${l.path}" data-id="${l.id}">${tag ? `<span class="wk">${tag}</span>` : ''}<img class="im" src="${root}${l.cover}" alt="" loading="lazy">${did(l.id)}<div class="tx"><span class="tp">${esc(l.topic)}</span>${big ? `<span class="pt">${esc(l.part)}</span>` : ''}<h3>${esc(l.title)}</h3>${big ? `<p>${esc(l.ask)}</p>` : ''}${facts(`כ־${l.min} דקות`, l.w)}${big ? '<span class="go">מתחילים</span>' : ''}</div>${teacher ? `<button class="set" data-set="${l.id}">ללומדה של השבוע</button>` : ''}</a>`;
 const row = (l) => `<a class="L" href="${root}${l.path}">${did(l.id)}<img class="im" src="${root}${l.cover}" alt="" loading="lazy"><div class="tx"><span class="tp">${esc(l.topic)}</span><span class="pt">${esc(l.part)}</span><p>${esc(l.title)}</p>${facts(`כ־${l.min} דקות`, l.w)}</div>${teacher ? `<button class="set" data-set="${l.id}">ללומדה של השבוע</button>` : ''}</a>`;
 const old = (l) => `<a class="L" href="${root}${l.path}${l.open || me()?.key ? '' : '?preview'}">${did(l.id)}<div class="im">${cover(l.id)}</div><div class="tx"><h3>${esc(l.title)}</h3>${facts(timeText(l).replace('דק׳', 'דקות'), l.w)}</div></a>`;
-let g = null, door = 'now', teacher = false, lucky = null;
+let g = null, door = 'now', teacher = false;
 function draw() {
-	$('#home').hidden = !!g; $('#grade').hidden = !g; document.documentElement.dataset.g = g ?? 8; if (!g) { goal(); return; }
+	local().forEach((id) => DONE.add(id)); $('#home').hidden = !!g; $('#grade').hidden = !g; document.documentElement.dataset.g = g ?? 8; if (!g) { goal(); return; }
 	const L = HUB.filter((l) => l.grade === g), more = LIBRARY.filter((l) => !l.hub && (l.gradeId === g || (l.up && l.gradeId < g))), q = norm($('#find').value).trim();
 	$('#gs').innerHTML = (g > 9 ? GRADES.filter((x) => x.id > 9) : GRADES.filter((x) => x.id <= 9)).map((x) => `<button data-g="${x.id}" aria-pressed="${x.id === g}" aria-label="כיתה ${x.name}">${x.name}</button>`).join('');
 	$('#doors').hidden = !L.length || !!q; $('#tch').hidden = !L.length; $$('#doors button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.d === door));
 	let o = '';
 	if (q) { const W = q.split(/\s+/), hit = (t) => W.every((w) => norm(t).includes(w)), H = HUB.filter((l) => hit(`${l.title} ${l.topic} ${l.part} ${l.ask} ${l.words}`)).sort((a, b) => Math.abs(a.grade - g) - Math.abs(b.grade - g)), M = LIBRARY.filter((l) => !l.hub && l.gradeId <= Math.max(g, 9) && l.hay && W.every((w) => l.hay.includes(w))); o = H.length + M.length ? `<div class="rows">${H.map((l) => row({...l, title: l.grade === g ? l.title : `${l.title} (כיתה ${gradeName(l.grade)})`})).join('')}</div>${M.length ? `<div class="shelf" style="margin-top:22px"><h2>עוד לומדות</h2><div class="r">${M.map(old).join('')}</div></div>` : ''}` : '<p class="none">לא מצאנו לומדה בנושא הזה. אפשר לחפש במילה אחרת, או לשאול את המורה.</p>'; }
 	else if (!L.length) o = '';
-	else if (door === 'test') o = `<div class="rows">${order(L).map(row).join('')}</div>`;
-	else { const wk = weekly(g, L), one = door === 'any' ? lucky ?? L[0] : wk.l, rest = order(L.filter((l) => l !== one)).slice(0, 3); o = `<div class="main">${card(one, true, door === 'any' ? '' : wk.t ? 'המורה בחר/ה לשבוע' : 'הלומדה של השבוע')}<div class="side">${rest.map((l) => card(l)).join('')}</div></div>`; }
+	else if (door === 'all') { const T = new Map(); for (const l of order(L)) { if (!T.has(l.topic)) T.set(l.topic, []); T.get(l.topic).push(l); } o = `<div class="rows">${[...T.values()].map((A) => A.slice().sort(byStep).map(row).join('')).join('')}</div>`; }
+	else { const wk = weekly(g, L), un = unfinished(L), one = un ?? wk.l, rest = order(L.filter((l) => l !== one)).slice(0, 3); o = `<div class="main">${card(one, true, un ? 'ממשיכים מאיפה שעצרתם' : wk.t ? 'המורה בחר/ה לשבוע' : 'הלומדה של השבוע')}<div class="side">${rest.map((l) => card(l)).join('')}</div></div>`; }
 	$('#out').innerHTML = o;
 	const ph = more.filter((l) => l.subject === 'פיזיקה'), mt = more.filter((l) => l.subject !== 'פיזיקה'), S = (t, A) => (A.length ? `<section class="shelf"><h2>${t}</h2><div class="r">${A.map(old).join('')}</div></section>` : '');
 	$('#shelves').innerHTML = q ? '' : S(L.length ? 'עוד במתמטיקה' : 'מתמטיקה', mt) + S('פיזיקה', ph); $('#shelves').style.cssText = 'display:grid;gap:26px';
 }
 const pick = (n) => { if (!who(n)) return; g = n; door = 'now'; $('#find').value = ''; teacher = false; draw(); drawMe(); scrollTo(0, 0); try { history.replaceState(null, '', g ? `?g=${g}` : location.pathname); } catch {} };
 $('#back').onclick = $('#lg').onclick = () => pick(null); $('#high').onclick = () => pick(10); $('#gs').onclick = (e) => { const b = e.target.closest('[data-g]'); if (b) pick(+b.dataset.g); }; $('#find').oninput = draw;
-$('#doors').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; door = b.dataset.d; if (door === 'any') { const L = HUB.filter((l) => l.grade === g && l !== lucky); lucky = L[Math.floor(Math.random() * L.length)]; } draw(); };
-$('#tch').onclick = () => { teacher = !teacher; door = teacher ? 'test' : 'now'; draw(); scrollTo(0, 0); };
+$('#doors').onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; door = b.dataset.d; draw(); };
+$('#tch').onclick = () => { teacher = !teacher; door = teacher ? 'all' : 'now'; draw(); scrollTo(0, 0); };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-set]'); if (!b) return; e.preventDefault(); const w = LS.get('ahub:week') ?? {}; w[HUB.find((l) => l.id === b.dataset.set).grade] = {id: b.dataset.set, w: week}; LS.set('ahub:week', w); teacher = false; door = 'now'; draw(); scrollTo(0, 0); });
 // The shared goal: every finished lesson adds a plus, on the colour of its grade. No names.
 function goal() { const D = (LS.get('ahub:hubdone') ?? []).filter((d) => Math.floor((d.at / 864e5 + 4) / 7) === week), n = Math.max(60, Math.ceil(D.length / 20) * 20); $('#goal').innerHTML = `<div class="sq" aria-hidden="true">${Array.from({length: n}, (_, i) => `<i${D[i] ? ` style="background-color:${COLORS[D[i].id[1]] ?? '#FFC928'}"` : ''}></i>`).join('')}</div><span>${D.length ? `השבוע סיימו כאן ${D.length === 1 ? 'לומדה אחת' : `${D.length} לומדות`}. כל לומדה מוסיפה פלוס.` : 'כל לומדה שמסיימים מוסיפה פלוס.'}</span>`; }
@@ -144,7 +149,7 @@ drawMe(); if (who()) here(); addEventListener('pageshow', (e) => { if (e.persist
 
 // ---- The six solids. Real buttons sit under them, so touch, keyboard and screen readers all work.
 $('#btns').innerHTML = [4, 5, 6, 7, 8, 9].map((n) => `<button class="pg" data-g="${n}" aria-label="כיתה ${gradeName(n)}">${gradeName(n)}</button>`).join(''); const B = $$('.pg'); B.forEach((b) => { b.onclick = () => pick(+b.dataset.g); });
-import('../../kids/js/home3d.js?v=2701021831').then((m) => m.home($('#home'), B, COLORS, pick)).catch((e) => { console.error(e); B.forEach((b, i) => { b.style.cssText = `left:${90 - i * 16}%;top:55%`; }); });
+import('../../kids/js/home3d.js?v=2701021903').then((m) => m.home($('#home'), B, COLORS, pick)).catch((e) => { console.error(e); B.forEach((b, i) => { b.style.cssText = `left:${90 - i * 16}%;top:55%`; }); });
 if (SHARED) { let last = Date.now(); for (const e of ['pointerdown', 'keydown', 'wheel', 'input']) addEventListener(e, () => { last = Date.now(); }, {passive: true}); addEventListener('scroll', () => { last = Date.now(); }, {passive: true}); setInterval(() => { if (Date.now() - last > 90e3 && me()) leave(); }, 3000); }
 </script>
 </body>
